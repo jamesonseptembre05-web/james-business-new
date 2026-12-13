@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} - JAMES BUSINESS{% endblock %}
+{% block content %}
+
+<div style="max-width:900px;margin:auto;background:white;padding:25px;border-radius:12px;">
+  <h1>{{ product.name }}</h1>
+  {% if product.image %}
+    <img src="{{ url_for('static', filename='uploads/' ~ product.image) }}" alt="{{ product.name }}" style="width:100%;max-height:400px;object-fit:contain;">
+  {% endif %}
+  <p>{{ product.description }}</p>
+  <h2 style="color:#128653;">{{ "{:,.0f}".format(product.price).replace(",", " ") }} GDS</h2>
+  <a href="{{ url_for('order', product_id=product.id) }}" class="btn">Kòmande kounye a</a>
+  <p><a href="{{ url_for('home') }}">Retounen nan akèy</a></p>
+</div>
+{% endblock %}
