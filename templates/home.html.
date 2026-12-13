@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ht">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAMES BUSINESS</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f4f7fb;color:#17243a}
+header{background:#071b36;color:white;padding:22px 5%;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+header h1{margin:0;font-size:25px}nav a{color:white;text-decoration:none;margin:8px}
+.hero{background:linear-gradient(120deg,#071b36,#123e65);color:white;padding:65px 7%;text-align:center}
+.hero h2{font-size:34px;margin:0 0 12px}.hero p{font-size:18px}
+.btn{display:inline-block;background:#18a66a;color:white;padding:13px 22px;border-radius:7px;text-decoration:none;font-weight:bold;margin-top:12px}
+section{padding:35px 6%}h2{text-align:center;color:#071b36}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}
+.card{background:white;border-radius:12px;padding:18px;box-shadow:0 3px 14px #0001}
+.card img{width:100%;height:180px;object-fit:contain;background:#eef2f7;border-radius:8px}
+.card h3{color:#071b36}.price{font-weight:bold;color:#128653;font-size:20px}
+footer{background:#071b36;color:white;text-align:center;padding:25px}
+</style>
+</head>
+<body>
+<header>
+<h1>JAMES BUSINESS</h1>
+<nav><a href="/">Akèy</a><a href="#produits">Pwodwi</a><a href="#contact">Kontak</a><a href="/login">Admin</a></nav>
+</header>
+<div class="hero">
+<h2>JAMES BUSINESS</h2>
+<p>La puissance au service de votre récolte</p>
+<p>Moulin, motè, pyès rezèv ak ekipman pou pwodwi sèk.</p>
+<a class="btn" href="#produits">Dekouvri pwodwi nou yo</a>
+</div>
+<section id="produits">
+<h2>Pwodwi nou yo</h2>
+<div class="products">
+{% for p in products %}
+<div class="card">
+{% if p.image %}
+<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">
+{% else %}
+<div style="height:180px;background:#eef2f7;display:grid;place-items:center;color:#52647b">JAMES BUSINESS</div>
+{% endif %}
+<h3>{{ p.name }}</h3>
+<p>{{ p.description }}</p>
+<p class="price">{{ "{:,.0f}".format(p.price).replace(",", " ") }} GDS</p>
+<a class="btn" href="{{ url_for('product_detail', product_id=p.id) }}">Gade detay</a>
+<a class="btn" href="{{ url_for('order', product_id=p.id) }}">Kòmande</a>
+</div>
+{% else %}
+<p>Pa gen pwodwi ki disponib pou kounye a.</p>
+{% endfor %}
+</div>
+</section>
+<section id="contact">
+<h2>Kontakte nou</h2>
+<p style="text-align:center">Adrès: {{ biz.address }}</p>
+<p style="text-align:center">MonCash: {{ biz.moncash }} | NatCash: {{ biz.natcash }}</p>
+<p style="text-align:center">Non kont: {{ biz.account_name }}</p>
+</section>
+<footer>© 2026 JAMES BUSINESS — Tout dwa rezève.</footer>
+</body>
+</html>
