@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ht">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}JAMES BUSINESS{% endblock %}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f4f7fb; color: #17243a; }
+    header { background: #071b36; color: white; padding: 20px 5%; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+    header a { color: white; text-decoration: none; margin: 8px; }
+    main { padding: 25px 6%; min-height: 70vh; }
+    footer { background: #071b36; color: white; text-align: center; padding: 22px; }
+    .btn { display: inline-block; background: #18a66a; color: white; padding: 12px 18px; border-radius: 7px; text-decoration: none; }
+    input, textarea, select { padding: 12px; max-width: 100%; margin: 6px 0; }
+  </style>
+</head>
+<body>
+<header>
+  <h2>JAMES BUSINESS</h2>
+  <nav>
+    <a href="/">Akèy</a>
+    <a href="/#produits">Pwodwi</a>
+    <a href="/#contact">Kontak</a>
+    <a href="/admin">Admin</a>
+  </nav>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <p>{{ message }}</p>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer>© 2026 JAMES BUSINESS — La puissance au service de votre récolte.</footer>
+</body>
+</html>
