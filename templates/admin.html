@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}Administrasyon - JAMES BUSINESS{% endblock %}
+
+{% block content %}
+<div style="max-width:1100px;margin:25px auto;padding:20px;">
+
+    <h1>Tablo Administrasyon JAMES BUSINESS</h1>
+    <p>Byenveni nan espas administratè a.</p>
+    <a href="{{ url_for('home') }}">Wè sit la</a> |
+    <a href="{{ url_for('logout') }}">Dekonekte</a>
+
+    <hr>
+
+    <h2>Ajoute yon nouvo pwodwi</h2>
+    <form method="POST" action="{{ url_for('save_product') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <p>Non pwodwi</p>
+        <input name="name" required style="width:100%;padding:10px;">
+
+        <p>Kalite pwodwi</p>
+        <input name="category" style="width:100%;padding:10px;">
+
+        <p>Deskripsyon</p>
+        <textarea name="description" style="width:100%;padding:10px;"></textarea>
+
+        <p>Pri an GDS</p>
+        <input type="number" name="price" min="0" required style="width:100%;padding:10px;">
+
+        <p>Kantite nan stok</p>
+        <input type="number" name="stock" min="0" value="0" style="width:100%;padding:10px;">
+
+        <p>Foto pwodwi</p>
+        <input type="file" name="image" accept="image/*">
+
+        <p><button type="submit" style="padding:12px 22px;background:#128653;color:white;border:0;border-radius:8px;">Ajoute pwodwi</button></p>
+    </form>
+
+    <hr>
+
+    <h2>Pwodwi yo</h2>
+    {% for product in products %}
+    <div style="background:white;padding:15px;margin:12px 0;border-radius:10px;">
+        <h3>{{ product.name }}</h3>
+        <p>Pri: {{ "{:,.0f}".format(product.price).replace(",", " ") }} GDS</p>
+        <p>Stok: {{ product.stock }}</p>
+        <p>Vizibilite: {% if product.visible %}Vizib{% else %}Kache{% endif %}</p>
+
+        <form method="POST" action="{{ url_for('visibility', pid=product.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit">Montre / Kache</button>
+        </form>
+
+        <form method="POST" action="{{ url_for('delete_product', pid=product.id) }}" style="display:inline;" onsubmit="return confirm('Ou vle efase pwodwi sa a?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" style="background:#c62828;color:white;">Efase</button>
+        </form>
+    </div>
+    {% else %}
+    <p>Poko gen pwodwi.</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Kòmann kliyan yo</h2>
+    {% for order in orders %}
+    <div style="background:white;padding:15px;margin:12px 0;border-radius:10px;">
+        <h3>Kòmann #{{ order.id }}</h3>
+        <p>Kliyan: {{ order.customer }}</p>
+        <p>Telefòn: {{ order.phone }}</p>
+        <p>Adrès: {{ order.address }}</p>
+        <p>Peman: {{ order.method }}</p>
+        <p>Referans: {{ order.reference }}</p>
+        <p>Total: {{ "{:,.0f}".format(order.total).replace(",", " ") }} GDS</p>
+        <p>Estati: {{ order.status }}</p>
+
+        <form method="POST" action="{{ url_for('order_status', oid=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <select name="status">
+                <option>Resevwa</option>
+                <option>Peman verifye</option>
+                <option>An preparasyon</option>
+                <option>An livrezon</option>
+                <option>Livre</option>
+                <option>Anile</option>
+            </select>
+            <button type="submit">Mete ajou</button>
+        </form>
+    </div>
+    {% else %}
+    <p>Poko gen kòmann.</p>
+    {% endfor %}
+
+    <hr>
+
+    <h2>Enfòmasyon biznis la</h2>
+    <form method="POST" action="{{ url_for('save_settings') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <p>Non biznis</p>
+        <input name="business_name" value="JAMES BUSINESS" style="width:100%;padding:10px;">
+
+        <p>Slogan</p>
+        <input name="slogan" value="La puissance au service de votre récolte" style="width:100%;padding:10px;">
+
+        <p>Adrès</p>
+        <input name="address" value="Delmas 33, toupre Hôpital La Paix" style="width:100%;padding:10px;">
+
+        <p>MonCash</p>
+        <input name="moncash" value="4782 71 34" style="width:100%;padding:10px;">
+
+        <p>NatCash</p>
+        <input name="natcash" value="3369 99 16" style="width:100%;padding:10px;">
+
+        <p>Non sou kont yo</p>
+        <input name="account_name" value="Septembre Jameson" style="width:100%;padding:10px;">
+
+        <p><button type="submit" style="padding:12px 22px;background:#102a43;color:white;border:0;border-radius:8px;">Anrejistre enfòmasyon yo</button></p>
+    </form>
+
+</div>
+{% endblock %}
