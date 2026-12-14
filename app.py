@@ -532,10 +532,10 @@ def download_backup():
                         )
             archive.writestr(
                 "BACKUP_README.txt",
-                "JAMES BUSINESS backup\\n"
-                f"Created: {stamp}\\n"
-                "Contains the SQLite database and uploaded files.\\n"
-                "Keep this ZIP private because it may contain customer and business data.\\n"
+                "JAMES BUSINESS backup\n"
+                f"Created: {stamp}\n"
+                "Contains the SQLite database and uploaded files.\n"
+                "Keep this ZIP private because it may contain customer and business data.\n"
             )
 
     archive_buffer.seek(0)
