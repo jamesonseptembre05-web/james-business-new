@@ -12,6 +12,7 @@ from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
+from werkzeug.security import generate_password_hash, check_password_hash
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
@@ -166,6 +167,16 @@ def init_db():
             image TEXT DEFAULT '',
             visible INTEGER NOT NULL DEFAULT 1
         );
+        CREATE TABLE IF NOT EXISTS staff_accounts(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT NOT NULL UNIQUE,
+            full_name TEXT NOT NULL,
+            role TEXT NOT NULL CHECK(role IN ('codirector','employee')),
+            department TEXT NOT NULL DEFAULT 'Jeneral',
+            password_hash TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
         """)
         add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
         add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
@@ -209,11 +220,39 @@ def init_db():
 init_db()
 
 
+def account_is_active():
+    user_id = session.get("user_id")
+    if not user_id:
+        return session.get("role") == "owner"
+    with connect() as c:
+        row = c.execute(
+            "SELECT active, role FROM staff_accounts WHERE id=?", (user_id,)
+        ).fetchone()
+    return bool(row and row["active"] and row["role"] == session.get("role"))
+
+
 def admin_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if not session.get("admin"):
+        if not session.get("admin") or not account_is_active():
+            session.clear()
             return redirect(url_for("login", next=request.path))
+        if session.get("role") == "employee":
+            return redirect(url_for("employee_dashboard"))
+        if session.get("role") not in ("owner", "codirector"):
+            abort(403)
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def owner_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin") or not account_is_active():
+            session.clear()
+            return redirect(url_for("login", next=request.path))
+        if session.get("role") != "owner":
+            abort(403)
         return fn(*args, **kwargs)
     return wrapper
 
@@ -263,6 +302,8 @@ def inject_settings():
     def translate(key):
         return TRANSLATIONS.get(language, {}).get(key, TRANSLATIONS["ht"].get(key, key))
     return {"biz": settings(), "admin_logged": bool(session.get("admin")),
+            "current_role": session.get("role", ""),
+            "current_name": session.get("full_name", "Direktè prensipal"),
             "lang": language, "languages": LANGUAGES, "t": translate}
 
 
@@ -379,14 +420,40 @@ def order(product_id):
 @limiter.limit("5 per 15 minutes")
 def login():
     if request.method == "POST":
+        username = request.form.get("username", "").strip().lower()[:60]
         password = request.form.get("password", "")
-        if ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
+        if username == "direkte" and ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
             session.clear()
-            session["admin"] = True
+            session.update({"admin": True, "role": "owner",
+                            "full_name": "Direktè prensipal"})
             session.permanent = True
             return redirect(url_for("admin"))
-        flash("Modpas la pa kòrèk.", "error")
+        with connect() as c:
+            account = c.execute(
+                "SELECT * FROM staff_accounts WHERE username=? AND active=1",
+                (username,),
+            ).fetchone()
+        if account and check_password_hash(account["password_hash"], password):
+            session.clear()
+            session.update({
+                "admin": True, "role": account["role"],
+                "user_id": account["id"], "full_name": account["full_name"],
+                "department": account["department"],
+            })
+            session.permanent = True
+            if account["role"] == "employee":
+                return redirect(url_for("employee_dashboard"))
+            return redirect(url_for("admin"))
+        flash("Non itilizatè a oswa modpas la pa kòrèk.", "error")
     return render_template("login.html")
+
+
+@app.get("/anplwaye")
+def employee_dashboard():
+    if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
+        session.clear()
+        return redirect(url_for("login"))
+    return render_template("employee.html")
 
 
 @app.get("/logout")
@@ -402,7 +469,82 @@ def admin():
         products = c.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
         orders = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
         members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
-    return render_template("admin.html", products=products, orders=orders, members=members)
+        staff = c.execute(
+            "SELECT id, username, full_name, role, department, active, created_at "
+            "FROM staff_accounts ORDER BY id DESC"
+        ).fetchall() if session.get("role") == "owner" else []
+    return render_template("admin.html", products=products, orders=orders,
+                           members=members, staff=staff)
+
+
+@app.post("/admin/staff")
+@owner_required
+def add_staff_account():
+    username = request.form.get("username", "").strip().lower()[:60]
+    full_name = request.form.get("full_name", "").strip()[:120]
+    role = request.form.get("role", "employee")
+    department = request.form.get("department", "Jeneral").strip()[:80]
+    password = request.form.get("password", "")
+    if not username or not username.replace("_", "").replace("-", "").isalnum():
+        flash("Non itilizatè a dwe gen lèt, chif, tirè oswa souliye sèlman.", "error")
+        return redirect(url_for("admin") + "#kont-anplwaye")
+    if len(password) < 10:
+        flash("Modpas la dwe gen omwen 10 karaktè.", "error")
+        return redirect(url_for("admin") + "#kont-anplwaye")
+    if not full_name or role not in ("codirector", "employee"):
+        abort(400)
+    with connect() as c:
+        if role == "codirector":
+            exists = c.execute(
+                "SELECT id FROM staff_accounts WHERE role='codirector' AND active=1"
+            ).fetchone()
+            if exists:
+                flash("Gen yon ko-direktris/ko-direktè aktif deja. Revoke ansyen kont lan anvan.", "error")
+                return redirect(url_for("admin") + "#kont-anplwaye")
+        try:
+            c.execute("""
+                INSERT INTO staff_accounts
+                (username, full_name, role, department, password_hash)
+                VALUES (?, ?, ?, ?, ?)
+            """, (username, full_name, role, department, generate_password_hash(password)))
+        except sqlite3.IntegrityError:
+            flash("Non itilizatè sa a deja egziste.", "error")
+            return redirect(url_for("admin") + "#kont-anplwaye")
+    flash("Kont la kreye. Bay moun nan non itilizatè ak modpas li an sekirite.", "success")
+    return redirect(url_for("admin") + "#kont-anplwaye")
+
+
+@app.post("/admin/staff/<int:staff_id>/revoke")
+@owner_required
+def revoke_staff_account(staff_id):
+    with connect() as c:
+        result = c.execute(
+            "UPDATE staff_accounts SET active=0 WHERE id=?", (staff_id,)
+        )
+        if result.rowcount == 0:
+            abort(404)
+    flash("Aksè kont sa a revoke. Moun nan pap kapab konekte ankò.", "success")
+    return redirect(url_for("admin") + "#kont-anplwaye")
+
+
+@app.post("/admin/staff/<int:staff_id>/restore")
+@owner_required
+def restore_staff_account(staff_id):
+    with connect() as c:
+        row = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
+        if not row:
+            abort(404)
+        if row["role"] == "codirector":
+            other = c.execute(
+                "SELECT id FROM staff_accounts WHERE role='codirector' AND active=1 AND id<>?",
+                (staff_id,),
+            ).fetchone()
+            if other:
+                flash("Gen yon lòt ko-direktè aktif deja.", "error")
+                return redirect(url_for("admin") + "#kont-anplwaye")
+        c.execute("UPDATE staff_accounts SET active=1 WHERE id=?", (staff_id,))
+    flash("Kont la aktive ankò.", "success")
+    return redirect(url_for("admin") + "#kont-anplwaye")
 
 
 @app.post("/admin/order/<int:oid>/offer")
