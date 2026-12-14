@@ -25,9 +25,9 @@
   </a>
 
   <details class="site-menu">
-    <summary aria-label="Louvri meni" title="Meni">
+    <summary aria-label="{{ t('open_menu') }}" title="{{ t('menu') }}">
       <span class="menu-dots"><i></i><i></i><i></i></span>
-      <b class="menu-hint">MENI</b>
+      <b class="menu-hint">{{ t("menu") }}</b>
     </summary>
 
     <nav class="menu-panel">
@@ -38,10 +38,10 @@
         <a href="{{ url_for('set_language', language='es') }}">🇪🇸 Español</a>
       </div>
       <a href="{{ url_for('home') }}">{{ t("home") }}</a>
-      <a href="{{ url_for('shop') }}">Boutik</a>
-      <a href="{{ url_for('gallery') }}">Galri Foto</a>
-      <a href="{{ url_for('team') }}">Ekip Nou</a>
-      <a href="{{ url_for('contact') }}">Kontak</a>
+      <a href="{{ url_for('shop') }}">{{ t("shop") }}</a>
+      <a href="{{ url_for('gallery') }}">{{ t("gallery") }}</a>
+      <a href="{{ url_for('team') }}">{{ t("team") }}</a>
+      <a href="{{ url_for('contact') }}">{{ t("contact") }}</a>
       {% if admin_logged %}
         <a href="/admin">{{ t("admin") }}</a>
         <a href="/logout">{{ t("logout") }}</a>
