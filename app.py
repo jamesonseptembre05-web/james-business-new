@@ -215,11 +215,19 @@ def allowed_file(filename):
 
 
 def save_image(file):
-    if not file or not file.filename or not allowed_file(file.filename):
+    if not file or not file.filename:
         return ""
+    if not allowed_file(file.filename):
+        raise ValueError("Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
     file.save(UPLOAD_DIR / name)
     return name
+
+
+def check_image_upload(file):
+    if file and file.filename and not allowed_file(file.filename):
+        return "Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP."
+    return ""
 
 
 @app.after_request
@@ -296,10 +304,14 @@ def order(product_id):
         except ValueError:
             quantity = 1
 
+        proof_file = request.files.get("proof")
+        upload_error = check_image_upload(proof_file)
         if not customer or not phone or not address or method not in ("MonCash", "NatCash") or not reference:
-            flash("Tanpri ranpli tout chan yo.", "error")
+            flash("Tanpri ranpli tout chan obligatwa yo.", "error")
+        elif upload_error:
+            flash(upload_error, "error")
         else:
-            proof = save_image(request.files.get("proof"))
+            proof = save_image(proof_file)
             total = int(product["price"]) * quantity
             with connect() as c:
                 c.execute("""
@@ -362,7 +374,12 @@ def save_product():
         stock = max(0, int(request.form.get("stock", "0")))
     except ValueError:
         stock = 0
-    image = save_image(request.files.get("image"))
+    image_file = request.files.get("image")
+    upload_error = check_image_upload(image_file)
+    if upload_error:
+        flash(upload_error, "error")
+        return redirect(url_for("admin"))
+    image = save_image(image_file)
     with connect() as c:
         c.execute("""
             INSERT INTO products
@@ -398,7 +415,12 @@ def edit_product(pid):
         row = c.execute("SELECT image FROM products WHERE id=?", (pid,)).fetchone()
         if not row:
             abort(404)
-        image = save_image(request.files.get("image")) or row["image"]
+        image_file = request.files.get("image")
+        upload_error = check_image_upload(image_file)
+        if upload_error:
+            flash(upload_error, "error")
+            return redirect(url_for("admin"))
+        image = save_image(image_file) or row["image"]
         c.execute("""
             UPDATE products
             SET name=?, category=?, description=?, price=?, stock=?, image=?, price_visible=?
