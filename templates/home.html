@@ -1,41 +1,4 @@
-{% extends "base.html" %} {% block content %}
- BUSINESS
-Fòs ak pèfòmans
-pou chak rekòt.
-La puissance au service de votre récolte. Dekouvri moulin nou yo ki fèt pou rann travay ou pi fasil.
 
 Dekouvri pwodwi yo →
 KaliteEkipman solid
-PèfòmansTravay efikas
-KonfyansSwivi kòmann
-⚙
-★
-JAMES BUSINESSLa puissance au service
-✓ Ekipman agrikòl
-✓ Plizyè metòd peman
-✓ Sèvis livrezon
-✓ Sipò kliyan
-JAMES BUSINESS STORE
-Moulin nou yo
-Chwazi ekipman ki koresponn ak bezwen ou.
-
-PWODWI NOU YO
-{% for p in products %}
-{% if p.image %} {{ p.name }} {% else %}
-⚙ JAMES BUSINESS
-{% endif %} {{ p.category or 'Moulin' }}
-{{ p.name }}
-{{ p.description }}
-
-{% if p.price_visible and p.price %} {{ "{:,}".format(p.price).replace(",", " ") }} GDS {% else %} Sou demann {% endif %} ↗
-{% else %}
-Pa gen pwodwi pou montre kounye a.
-
-{% endfor %}
-BEZWEN ÈD?
-Ann jwenn bon ekipman
-pou aktivite w.
-Kontakte ekip JAMES BUSINESS pou plis enfòmasyon sou pwodwi yo.
-
-Pale sou WhatsApp ↗
-{% endblock %}
+PèfòmansTrav
