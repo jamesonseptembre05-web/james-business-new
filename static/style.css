@@ -401,3 +401,27 @@ footer a{color:#b6e45d!important}
  .admin-product-image,.admin-product-placeholder{width:88px;height:82px}
  .admin-order-grid{grid-template-columns:1fr}
 }
+
+
+/* PAGES SEPARE JAMES BUSINESS */
+.home-links{max-width:1180px;margin:30px auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:0 12px}
+.home-link-card{display:flex;flex-direction:column;gap:10px;min-height:190px;padding:22px;background:#fff;border:1px solid #e1e8f0;border-radius:16px;box-shadow:0 8px 24px #071b360b;color:#14243a}
+.home-link-card>span{font-size:30px;color:#86b82f}
+.home-link-card b{font:800 18px Manrope;color:#071b36}
+.home-link-card small{font-size:12px;line-height:1.6;color:#718096}
+.home-link-card strong{margin-top:auto;color:#527d1d;font-size:12px}
+.inner-page{max-width:1180px;margin:34px auto 55px;padding:0 22px;min-height:45vh}
+.page-heading{padding:35px;border-radius:20px;background:linear-gradient(120deg,#071b36,#16436a);color:#fff;margin-bottom:25px}
+.page-heading h1{font:800 36px Manrope;margin:8px 0}
+.page-heading p{color:#d0dce8;line-height:1.7;margin:0;max-width:720px}
+.gallery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.gallery-card{overflow:hidden;background:#fff;border:1px solid #e1e8f0;border-radius:15px}
+.gallery-card img{display:block;width:100%;height:230px;object-fit:cover}
+.gallery-card b{display:block;padding:14px;color:#071b36}
+.info-panel{padding:28px;background:#fff;border:1px solid #e1e8f0;border-radius:16px;line-height:1.8;box-shadow:0 8px 24px #071b360b}
+.contact-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.contact-card{padding:22px;background:#fff;border:1px solid #e1e8f0;border-radius:15px}
+.contact-card b{display:block;color:#071b36;margin-bottom:8px}
+.contact-card p{color:#617187;line-height:1.7}
+@media(max-width:800px){.home-links{grid-template-columns:repeat(2,minmax(0,1fr));margin:20px 0}.gallery-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.home-links{grid-template-columns:1fr 1fr;gap:9px;padding:0 4%}.home-link-card{min-height:170px;padding:15px}.home-link-card b{font-size:15px}.page-heading{padding:25px 20px}.page-heading h1{font-size:29px}.inner-page{padding:0 4%;margin:22px auto 40px}.gallery-grid,.contact-grid{grid-template-columns:1fr}}
