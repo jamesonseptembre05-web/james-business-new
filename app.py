@@ -1,12 +1,16 @@
 import os
 import sqlite3
 import secrets
+import io
+import zipfile
+import tempfile
+from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
 
 from flask import (
     Flask, render_template, request, redirect,
-    url_for, session, flash, abort
+    url_for, session, flash, abort, send_file
 )
 from flask_wtf.csrf import CSRFProtect
 from flask_limiter import Limiter
@@ -499,6 +503,50 @@ def logout():
     session.clear()
     flash("Ou dekonekte.", "success")
     return redirect(url_for("home"))
+
+@app.get("/admin/backup")
+@owner_required
+def download_backup():
+    """Create a private ZIP backup of the SQLite database and uploaded files."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    archive_buffer = io.BytesIO()
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
+        source = sqlite3.connect(DB_PATH)
+        snapshot = sqlite3.connect(str(snapshot_path))
+        try:
+            source.backup(snapshot)
+        finally:
+            snapshot.close()
+            source.close()
+
+        with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.write(snapshot_path, "james_business.db")
+            if UPLOAD_DIR.exists():
+                for file_path in UPLOAD_DIR.rglob("*"):
+                    if file_path.is_file():
+                        archive.write(
+                            file_path,
+                            str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
+                        )
+            archive.writestr(
+                "BACKUP_README.txt",
+                "JAMES BUSINESS backup\\n"
+                f"Created: {stamp}\\n"
+                "Contains the SQLite database and uploaded files.\\n"
+                "Keep this ZIP private because it may contain customer and business data.\\n"
+            )
+
+    archive_buffer.seek(0)
+    return send_file(
+        archive_buffer,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=f"james_business_backup_{stamp}.zip",
+        max_age=0,
+    )
+
 
 @app.get("/admin")
 @admin_required
