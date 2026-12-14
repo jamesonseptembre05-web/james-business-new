@@ -3,12 +3,6 @@
 {% block content %}
 <div class="inner-page">
   <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>Boutik nou</h1><p>Dekouvri tout pwodwi nou yo. Chwazi yon kategori oswa gade tout atik yo.</p></header>
-  <nav class="category-filter" aria-label="Kategori pwodwi">
-    <a class="{% if not selected_category %}active{% endif %}" href="{{ url_for('shop') }}">Tout pwodwi yo</a>
-    {% for category in categories %}
-      <a class="{% if selected_category == category.category %}active{% endif %}" href="{{ url_for('shop', category=category.category) }}">{{ category.category }}</a>
-    {% endfor %}
-  </nav>
   <div class="products">
     {% for p in products %}
     <article class="product-card">
