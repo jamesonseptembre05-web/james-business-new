@@ -11,6 +11,16 @@
     <a class="btn" href="{{ url_for('home') }}">Wè sit piblik la ↗</a>
   </div>
 
+  {% if current_role == 'owner' %}
+  <section class="admin-section" id="sovgad">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">SEKIRITE DONE</span><h2>Sovgad biznis la</h2>
+      <p>Telechaje yon kopi bazdone a ansanm ak foto ki sou sit la. Kenbe fichye ZIP la yon kote prive.</p></div>
+    </div>
+    <a class="admin-submit" style="display:inline-block;text-decoration:none" href="{{ url_for('download_backup') }}">Telechaje sovgad la ↓</a>
+  </section>
+  {% endif %}
+
   <nav class="admin-tabs" aria-label="Seksyon administrasyon">
     <a href="#ajoute">Ajoute pwodwi</a>
     <a href="#pwodwi">Pwodwi yo</a>
