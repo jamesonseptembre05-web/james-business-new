@@ -284,26 +284,11 @@ def home():
 
 @app.get("/boutik")
 def shop():
-    selected_category = request.args.get("category", "").strip()
     with connect() as c:
-        categories = c.execute(
-            "SELECT DISTINCT category FROM products "
-            "WHERE visible=1 AND TRIM(COALESCE(category, ''))<>'' "
-            "ORDER BY category COLLATE NOCASE"
+        products = c.execute(
+            "SELECT * FROM products WHERE visible=1 ORDER BY id DESC"
         ).fetchall()
-        if selected_category:
-            products = c.execute(
-                "SELECT * FROM products WHERE visible=1 AND category=? ORDER BY id DESC",
-                (selected_category,),
-            ).fetchall()
-        else:
-            products = c.execute(
-                "SELECT * FROM products WHERE visible=1 ORDER BY id DESC"
-            ).fetchall()
-    return render_template(
-        "shop.html", products=products, categories=categories,
-        selected_category=selected_category,
-    )
+    return render_template("shop.html", products=products)
 
 
 @app.get("/galri")
