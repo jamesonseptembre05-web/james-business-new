@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Boutik - JAMES BUSINESS{% endblock %}
+{% block content %}
+<div class="inner-page">
+  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>Boutik nou</h1><p>Chwazi moulen oswa ekipman ki adapte ak bezwen travay ou.</p></header>
+  <div class="products">
+    {% for p in products %}
+    <article class="product-card">
+      <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
+        {% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">{% else %}<div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>{% endif %}
+        <span class="tag">{{ p.category or 'Moulin' }}</span>
+      </a>
+      <div class="product-info"><h3>{{ p.name }}</h3><p>{{ p.description }}</p>
+        <div class="product-bottom"><strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask') }}{% endif %}</strong><a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a></div>
+        <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
+      </div>
+    </article>
+    {% else %}<p>{{ t('no_products') }}</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}
