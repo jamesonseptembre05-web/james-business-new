@@ -16,6 +16,7 @@
     <a href="#pwodwi">Pwodwi yo</a>
     <a href="#ekip">Ekip nou</a>
     {% if current_role == 'owner' %}<a href="#kont-anplwaye">Kont anplwaye</a>{% endif %}
+    <a href="#travay-ekip">Travay ekip la</a>
     <a href="#koman">Kòmann ak peman</a>
     <a href="#biznis">Enfòmasyon biznis</a>
   </nav>
@@ -196,6 +197,49 @@
     </div>
   </section>
   {% endif %}
+
+  <section class="admin-section" id="travay-ekip">
+    <div class="admin-section-head"><div><span class="eyebrow">ÒGANIZASYON</span><h2>Travay ekip la</h2>
+      <p>Bay anplwaye ki gen kont aktif travay, epi swiv pwogrè yo.</p></div><span class="admin-count">{{ tasks|length }} travay</span></div>
+    <form class="admin-form" method="POST" action="{{ url_for('create_staff_task') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>+ Bay yon travay</h3>
+      <div class="admin-fields">
+        <label>Tit travay la <input name="title" required maxlength="160" placeholder="Egzanp: Rele kliyan ki fè kòmann"></label>
+        <label>Anplwaye ki responsab
+          <select name="assigned_to" required>
+            <option value="">Chwazi anplwaye</option>
+            {% for person in active_staff if person.role == 'employee' %}
+            <option value="{{ person.id }}">{{ person.full_name }} — {{ person.department }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Dat limit (si genyen) <input type="date" name="due_date"></label>
+        <label class="wide">Detay travay la <textarea name="description" maxlength="1000" rows="3" placeholder="Eksplike sa anplwaye a dwe fè..."></textarea></label>
+      </div>
+      <button class="admin-submit" type="submit">Bay travay la</button>
+    </form>
+    <div class="admin-order-list">
+      {% for task in tasks %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
+        <p><b>Responsab:</b> {{ task.assignee }} · <b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
+        <p>{{ task.description or 'Pa gen lòt detay.' }}</p>
+        <form class="admin-form compact" method="POST" action="{{ url_for('admin_update_task', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Eta travay la
+            <select name="status">
+              {% for state in ['An atant','An kou','Fini'] %}
+              <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="admin-secondary" type="submit">Mete eta ajou</button>
+        </form>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen travay ki bay anplwaye.</p>{% endfor %}
+    </div>
+  </section>
 
   <section class="admin-section" id="koman">
     <div class="admin-section-head"><div><span class="eyebrow">SÈVIS KLIYAN</span><h2>Kòmann ak verifikasyon peman</h2>
