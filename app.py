@@ -40,6 +40,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 LANGUAGES = ("ht", "fr", "en", "es")
 TRANSLATIONS = {
  "ht": {
+  "gallery_title":"Galri Foto","gallery_intro":"Foto pwodwi ak ekipman ki disponib nan boutik nou an.","view_product":"Gade detay pwodwi a →","no_gallery":"Poko gen foto pwodwi. Foto yo ap parèt isit la lè administratè a ajoute yo.","team_title":"Ekip nou","team_intro":"Yon ekip ki la pou akonpaye w, reponn kesyon w epi ede w jwenn pwodwi ki koresponn ak bezwen w.","team_empty":"N ap prezante manm ekip nou yo isit la.","commitment":"Angajman nou","commitment_p1":"JAMES BUSINESS konsantre sou ekipman pou moulen ak solisyon ki ede kliyan travay pwodwi agrikòl ak lòt pwodwi sèk.","commitment_p2":"Nou la pou ede w jwenn enfòmasyon sou pwodwi yo, chwazi ekipman ki koresponn ak bezwen w, epi jwenn sipò pou kòmann ou.","talk_to_us":"Pale ak nou →",
   "home":"Akèy","shop":"Boutik","gallery":"Galri Foto","team":"Ekip Nou","contact":"Kontak","admin":"Admin","logout":"Soti",
   "payments":"Plizyè metòd peman","contact_us":"Kontakte nou","rights":"Tout dwa rezève.",
   "hero_title":"Tout sa w bezwen, yon sèl kote.","discover":"Dekouvri pwodwi yo →",
@@ -59,6 +60,7 @@ TRANSLATIONS = {
   "menu":"Meni","open_menu":"Louvri meni"
  },
  "fr": {
+  "gallery_title":"Galerie photos","gallery_intro":"Photos des produits et équipements disponibles dans notre boutique.","view_product":"Voir les détails du produit →","no_gallery":"Aucune photo pour le moment. Les photos apparaîtront ici lorsque l’administrateur en ajoutera.","team_title":"Notre équipe","team_intro":"Une équipe à votre écoute pour vous accompagner, répondre à vos questions et vous aider à trouver les produits adaptés à vos besoins.","team_empty":"Les membres de notre équipe seront présentés ici.","commitment":"Notre engagement","commitment_p1":"JAMES BUSINESS se concentre sur les équipements de broyage et les solutions qui aident ses clients à transformer des produits agricoles et d’autres produits secs.","commitment_p2":"Nous vous aidons à obtenir des informations sur nos produits, à choisir l’équipement adapté à vos besoins et à suivre votre commande.","talk_to_us":"Parlez avec nous →",
   "home":"Accueil","shop":"Boutique","gallery":"Galerie photos","team":"Notre équipe","contact":"Contact","admin":"Administration","logout":"Déconnexion",
   "payments":"Plusieurs moyens de paiement","contact_us":"Contactez-nous","rights":"Tous droits réservés.",
   "hero_title":"Tout ce qu’il vous faut, au même endroit.","discover":"Découvrir les produits →",
@@ -78,6 +80,7 @@ TRANSLATIONS = {
   "menu":"Menu","open_menu":"Ouvrir le menu"
  },
  "en": {
+  "gallery_title":"Photo Gallery","gallery_intro":"Photos of products and equipment available in our store.","view_product":"View product details →","no_gallery":"There are no product photos yet. Photos will appear here when the administrator adds them.","team_title":"Our Team","team_intro":"A team ready to support you, answer your questions, and help you find products that meet your needs.","team_empty":"Our team members will be introduced here.","commitment":"Our Commitment","commitment_p1":"JAMES BUSINESS focuses on milling equipment and solutions that help customers process agricultural and other dry products.","commitment_p2":"We are here to provide product information, help you choose suitable equipment, and support your order.","talk_to_us":"Talk to us →",
   "home":"Home","shop":"Shop","gallery":"Photo gallery","team":"Our team","contact":"Contact","admin":"Administration","logout":"Log out",
   "payments":"Multiple payment methods","contact_us":"Contact us","rights":"All rights reserved.",
   "hero_title":"Everything you need, all in one place.","discover":"Discover our products →",
@@ -97,6 +100,7 @@ TRANSLATIONS = {
   "menu":"Menu","open_menu":"Open menu"
  },
  "es": {
+  "gallery_title":"Galería de fotos","gallery_intro":"Fotos de los productos y equipos disponibles en nuestra tienda.","view_product":"Ver detalles del producto →","no_gallery":"Todavía no hay fotos de productos. Aparecerán aquí cuando el administrador las añada.","team_title":"Nuestro equipo","team_intro":"Un equipo dispuesto a acompañarle, responder sus preguntas y ayudarle a encontrar los productos adecuados para sus necesidades.","team_empty":"Aquí presentaremos a los miembros de nuestro equipo.","commitment":"Nuestro compromiso","commitment_p1":"JAMES BUSINESS se especializa en equipos de molienda y soluciones para procesar productos agrícolas y otros productos secos.","commitment_p2":"Estamos aquí para ofrecer información sobre los productos, ayudarle a elegir el equipo adecuado y apoyar su pedido.","talk_to_us":"Hable con nosotros →",
   "home":"Inicio","shop":"Tienda","gallery":"Galería de fotos","team":"Nuestro equipo","contact":"Contacto","admin":"Administración","logout":"Cerrar sesión",
   "payments":"Varios métodos de pago","contact_us":"Contáctenos","rights":"Todos los derechos reservados.",
   "hero_title":"Todo lo que necesita, en un solo lugar.","discover":"Descubrir productos →",
