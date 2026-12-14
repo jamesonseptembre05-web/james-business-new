@@ -1,59 +1,95 @@
 {% extends "base.html" %}
 {% block content %}
 
-<section class="hero">
+<section class="hero hero-redesign">
   <div class="hero-copy">
-    <span class="eyebrow">JAMES BUSINESS STORE</span>
+    <span class="eyebrow">JAMES BUSINESS · ÉQUIPEMENTS AGRICOLES</span>
     <h1>{{ t('hero_title') }}</h1>
-    <p>La puissance au service de votre récolte. Dekouvri moulin nou yo ak ekipman ki fèt pou rann travay ou pi fasil.</p>
-    <a class="btn" href="#boutik">{{ t('discover') }}</a>
-
+    <p>La puissance au service de votre récolte. Dekouvri moulen ak ekipman solid pou ede w travay pi vit, pi byen, ak plis efikasite.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{{ url_for('shop') }}">Dekouvri pwodwi yo <span aria-hidden="true">↗</span></a>
+      <a class="hero-secondary-link" href="{{ url_for('contact') }}">Pale ak ekip nou an</a>
+    </div>
     <div class="hero-stats">
-      <div><b>{{ t('quality') }}</b><small>{{ t('solid') }}</small></div>
-      <div><b>{{ t('performance') }}</b><small>{{ t('efficient') }}</small></div>
-      <div><b>{{ t('trust') }}</b><small>{{ t('tracking') }}</small></div>
+      <div><b>Solid</b><small>Ekipman dirab</small></div>
+      <div><b>Pèfòmans</b><small>Travay efikas</small></div>
+      <div><b>Konfyans</b><small>Sèvis kliyan</small></div>
     </div>
   </div>
 
-  <div class="hero-art" aria-label="Ekipman moulin agrikòl">
-    {% if products and products[0].image %}
-      <img src="{{ url_for('static', filename='uploads/' ~ products[0].image) }}"
-           alt="{{ products[0].name }}"
-           style="width:100%;height:100%;max-height:340px;object-fit:cover;border-radius:18px;">
-    {% else %}
-      <div class="orbit"></div>
-      <div class="machine-icon">⚙</div>
-    {% endif %}
-    <div class="float-card">
-      <span>★</span>
-      <div><b>JAMES BUSINESS</b><small>{{ t('quality') }}</small></div>
+  <div class="hero-art hero-art-redesign" aria-label="Ekipman moulin agrikòl">
+    <div class="hero-image-frame">
+      {% if products and products[0].image %}
+        <img src="{{ url_for('static', filename='uploads/' ~ products[0].image) }}"
+             alt="{{ products[0].name }}">
+      {% else %}
+        <div class="hero-machine-placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
+      {% endif %}
     </div>
+    <div class="hero-float-note"><span class="hero-note-icon">✦</span><span><b>Fòs pou rekòt ou</b><small>Kalite · Pèfòmans · Fyab</small></span></div>
+    <div class="hero-index">01 <i></i> AGRI SOLUTIONS</div>
+  </div>
+  <div class="hero-decoration" aria-hidden="true"></div>
+</section>
+
+<div class="trust trust-redesign">
+  <span><i>✓</i> Ekipman agrikòl</span>
+  <span><i>✓</i> Plizyè metòd peman</span>
+  <span><i>✓</i> Sèvis livrezon</span>
+  <span><i>✓</i> Sipò kliyan</span>
+</div>
+
+<section class="section home-products-section" id="boutik">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">SELEKSYON JAMES BUSINESS</span>
+      <h2>Pwodwi nou yo</h2>
+      <p>Chwazi ekipman ki koresponn ak bezwen aktivite ou.</p>
+    </div>
+    <a class="btn home-all-products" href="{{ url_for('shop') }}">Tout pwodwi yo ↗</a>
+  </div>
+  <div class="products">
+    {% for p in products %}
+    <article class="product-card">
+      <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
+        {% if p.image %}
+          <img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}" loading="lazy">
+        {% else %}
+          <div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
+        {% endif %}
+        <span class="tag">{{ p.category or 'Ekipman agrikòl' }}</span>
+      </a>
+      <div class="product-info">
+        <h3>{{ p.name }}</h3>
+        <p>{{ p.description }}</p>
+        <div class="product-bottom">
+          <strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask') }}{% endif %}</strong>
+          <a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}" aria-label="Gade {{ p.name }}">↗</a>
+        </div>
+        <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
+      </div>
+    </article>
+    {% else %}
+      <p>{{ t('no_products') }}</p>
+    {% endfor %}
   </div>
 </section>
 
-<div class="trust">
-  <span>✓ {{ t('agri') }}</span>
-  <span>✓ {{ t('payments') }}</span>
-  <span>✓ {{ t('delivery') }}</span>
-  <span>✓ {{ t('support') }}</span>
-</div>
-
-<section class="home-links">
-  <a class="home-link-card" href="{{ url_for('shop') }}"><span>⚙</span><b>Vizite boutik la</b><small>Gade tout moulen ak ekipman nou yo.</small><strong>Wè pwodwi yo →</strong></a>
-  <a class="home-link-card" href="{{ url_for('gallery') }}"><span>▧</span><b>Galri foto</b><small>Gade foto pwodwi ak ekipman yo.</small><strong>Gade galri a →</strong></a>
-  <a class="home-link-card" href="{{ url_for('team') }}"><span>♧</span><b>Ekip nou</b><small>Aprann plis sou sèvis JAMES BUSINESS.</small><strong>Aprann plis →</strong></a>
-  <a class="home-link-card" href="{{ url_for('contact') }}"><span>✆</span><b>Kontakte nou</b><small>Poze kesyon oswa mande enfòmasyon.</small><strong>Kontakte nou →</strong></a>
+<section class="home-links home-links-redesign" aria-label="Dekouvri JAMES BUSINESS">
+  <a class="home-link-card" href="{{ url_for('gallery') }}"><span>▧</span><b>Galri foto</b><small>Gade pwodwi ak ekipman nou yo.</small><strong>Gade galri a ↗</strong></a>
+  <a class="home-link-card" href="{{ url_for('team') }}"><span>♧</span><b>Ekip nou</b><small>Rankontre moun k ap sèvi kliyan nou yo.</small><strong>Aprann plis ↗</strong></a>
+  <a class="home-link-card" href="{{ url_for('contact') }}"><span>✆</span><b>Kontakte nou</b><small>Poze kesyon oswa mande plis detay.</small><strong>Pale avèk nou ↗</strong></a>
 </section>
 
 {% if members %}
-<section class="section" id="equipe-akey">
+<section class="section team-home-section" id="equipe-akey">
   <div class="section-head">
     <div>
-      <span class="eyebrow">JAMES BUSINESS</span>
+      <span class="eyebrow">MOUN KI DÈYÈ SÈVIS LA</span>
       <h2>Jesyonè ak ekip nou</h2>
       <p>Men kèk moun k ap travay pou sèvi kliyan nou yo.</p>
     </div>
-    <a class="btn" href="{{ url_for('team') }}">Wè tout ekip la →</a>
+    <a class="btn" href="{{ url_for('team') }}">Wè tout ekip la ↗</a>
   </div>
   <div class="team-grid">
     {% for member in members %}
@@ -74,13 +110,13 @@
 </section>
 {% endif %}
 
-<section class="cta">
+<section class="cta cta-redesign">
   <div>
     <span class="eyebrow">{{ t('need_help') }}</span>
     <h2>{{ t('find_equipment') }}</h2>
     <p>{{ t('contact_team') }}</p>
   </div>
-  <a class="btn light" href="{{ url_for('contact') }}">Kontakte nou →</a>
+  <a class="btn light" href="{{ url_for('contact') }}">Kontakte nou ↗</a>
 </section>
 
 {% endblock %}
