@@ -276,7 +276,10 @@ def home():
         featured = c.execute(
             "SELECT * FROM products WHERE visible=1 ORDER BY id DESC LIMIT 3"
         ).fetchall()
-    return render_template("home.html", products=featured)
+        members = c.execute(
+            "SELECT * FROM team_members WHERE visible=1 ORDER BY id DESC LIMIT 4"
+        ).fetchall()
+    return render_template("home.html", products=featured, members=members)
 
 
 @app.get("/boutik")
