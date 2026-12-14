@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Espas anplwaye - JAMES BUSINESS{% endblock %}
+{% block content %}
+<section class="admin-page">
+  <div class="admin-hero">
+    <div>
+      <span class="eyebrow">JAMES BUSINESS · ESPAS TRAVAY</span>
+      <h1>Byenveni, {{ current_name }}</h1>
+      <p>Kont ou konekte kòm anplwaye. Responsablite ou: {{ session.get('department', 'Jeneral') }}.</p>
+    </div>
+    <a class="btn" href="{{ url_for('logout') }}">Dekonekte</a>
+  </div>
+  <section class="admin-section">
+    <h2>Espas pèsonèl ou</h2>
+    <p>Kont sa a gen aksè limite. Pou resevwa travay oswa jwenn plis otorizasyon, kontakte Direktè prensipal JAMES BUSINESS la.</p>
+  </section>
+</section>
+{% endblock %}
