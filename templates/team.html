@@ -3,6 +3,15 @@
 {% block content %}
 <div class="inner-page">
   <header class="page-heading"><span class="eyebrow">JAMES BUSINESS</span><h1>Ekip nou</h1><p>La puissance au service de votre récolte.</p></header>
+
+  <section class="team-grid">
+    {% for member in members %}
+    <article class="team-card">
+      {% if member.image %}<img src="{{ url_for('static', filename='uploads/' ~ member.image) }}" alt="{{ member.name }}">{% else %}<div class="team-photo-placeholder">JB</div>{% endif %}
+      <div class="team-card-body"><h2>{{ member.name }}</h2><strong>{{ member.role }}</strong>{% if member.bio %}<p>{{ member.bio }}</p>{% endif %}</div>
+    </article>
+    {% else %}<p class="team-empty">N ap prezante manm ekip nou yo isit la.</p>{% endfor %}
+  </section>
   <section class="info-panel">
     <h2>Angajman nou</h2>
     <p>JAMES BUSINESS konsantre sou ekipman pou moulen ak solisyon ki ede kliyan travay pwodwi agrikòl ak lòt pwodwi sèk.</p>
