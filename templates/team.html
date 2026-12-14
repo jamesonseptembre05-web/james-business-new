@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Ekip Nou - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t("team_title") }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page">
-  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS</span><h1>Ekip nou</h1><p>Yon ekip ki la pou akonpaye w, reponn kesyon w epi ede w jwenn pwodwi ki koresponn ak bezwen w.</p></header>
+  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS</span><h1>{{ t("team_title") }}</h1><p>{{ t("team_intro") }}</p></header>
 
   <section class="team-grid">
     {% for member in members %}
@@ -10,13 +10,13 @@
       {% if member.image %}<img src="{{ url_for('static', filename='uploads/' ~ member.image) }}" alt="{{ member.name }}">{% else %}<div class="team-photo-placeholder">JB</div>{% endif %}
       <div class="team-card-body"><h2>{{ member.name }}</h2><strong>{{ member.role }}</strong>{% if member.bio %}<p>{{ member.bio }}</p>{% endif %}</div>
     </article>
-    {% else %}<p class="team-empty">N ap prezante manm ekip nou yo isit la.</p>{% endfor %}
+    {% else %}<p class="team-empty">{{ t("team_empty") }}</p>{% endfor %}
   </section>
   <section class="info-panel">
-    <h2>Angajman nou</h2>
-    <p>JAMES BUSINESS konsantre sou ekipman pou moulen ak solisyon ki ede kliyan travay pwodwi agrikòl ak lòt pwodwi sèk.</p>
-    <p>Nou la pou ede w jwenn enfòmasyon sou pwodwi yo, chwazi ekipman ki koresponn ak bezwen w, epi jwenn sipò pou kòmann ou.</p>
-    <a class="btn" href="{{ url_for('contact') }}">Pale ak nou →</a>
+    <h2>{{ t("commitment") }}</h2>
+    <p>{{ t("commitment_p1") }}</p>
+    <p>{{ t("commitment_p2") }}</p>
+    <a class="btn" href="{{ url_for('contact') }}">{{ t("talk_to_us") }}</a>
   </section>
 </div>
 {% endblock %}
