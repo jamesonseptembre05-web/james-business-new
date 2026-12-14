@@ -14,6 +14,7 @@
   <nav class="admin-tabs" aria-label="Seksyon administrasyon">
     <a href="#ajoute">Ajoute pwodwi</a>
     <a href="#pwodwi">Pwodwi yo</a>
+    <a href="#ekip">Ekip nou</a>
     <a href="#koman">Kòmann ak peman</a>
     <a href="#biznis">Enfòmasyon biznis</a>
   </nav>
@@ -93,6 +94,48 @@
       {% else %}
       <p class="admin-empty">Poko gen pwodwi.</p>
       {% endfor %}
+    </div>
+  </section>
+
+
+  <section class="admin-section" id="ekip">
+    <div class="admin-section-head"><div><span class="eyebrow">EKIP JAMES BUSINESS</span><h2>Jere ekip nou</h2><p>Ajoute moun, fonksyon ak foto; modifye oswa efase yo nenpòt lè.</p></div><span class="admin-count">{{ members|length }} manm</span></div>
+    <form class="admin-form" method="POST" action="{{ url_for('add_team_member') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>+ Ajoute yon moun nan ekip la</h3>
+      <div class="admin-fields">
+        <label>Non konplè <input name="name" required maxlength="120" placeholder="Non moun nan"></label>
+        <label>Fonksyon <input name="role" required maxlength="120" placeholder="Egzanp: Direktè, Responsab lavant"></label>
+        <label class="wide">Prezantasyon <textarea name="bio" maxlength="1000" rows="3" placeholder="Ti prezantasyon (si ou vle)"></textarea></label>
+        <label class="wide">Foto moun nan <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+      </div>
+      <button class="admin-submit" type="submit">Ajoute manm ekip la</button>
+    </form>
+    <div class="admin-product-list">
+      {% for member in members %}
+      <article class="admin-product">
+        <div class="admin-product-top">
+          {% if member.image %}<img class="admin-product-image" src="{{ url_for('static', filename='uploads/' ~ member.image) }}" alt="{{ member.name }}">
+          {% else %}<div class="admin-product-placeholder">👤<small>PA GEN FOTO</small></div>{% endif %}
+          <div class="admin-product-summary"><h3>{{ member.name }}</h3><p>{{ member.role }}</p></div>
+        </div>
+        <details class="edit-details"><summary>Modifye non, fonksyon oswa foto</summary>
+          <form class="admin-form compact" method="POST" action="{{ url_for('edit_team_member', member_id=member.id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="admin-fields">
+              <label>Non <input name="name" required maxlength="120" value="{{ member.name }}"></label>
+              <label>Fonksyon <input name="role" required maxlength="120" value="{{ member.role }}"></label>
+              <label class="wide">Prezantasyon <textarea name="bio" maxlength="1000" rows="3">{{ member.bio }}</textarea></label>
+              <label class="wide">Ranplase foto (kite vid pou konsève foto aktyèl la) <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+            </div>
+            <button class="admin-submit" type="submit">Sove chanjman yo</button>
+          </form>
+        </details>
+        <form method="POST" action="{{ url_for('delete_team_member', member_id=member.id) }}" onsubmit="return confirm('Ou vle efase manm sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="admin-danger" type="submit">Efase manm sa a</button>
+        </form>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen manm. Ajoute premye moun nan anlè a.</p>{% endfor %}
     </div>
   </section>
 
