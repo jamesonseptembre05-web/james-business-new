@@ -436,7 +436,7 @@ def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()[:60]
         password = request.form.get("password", "")
-        if username == "direkte" and ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
+        if username == "directeur" and ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
             session.clear()
             session.update({"admin": True, "role": "owner",
                             "full_name": "Direktè prensipal"})
