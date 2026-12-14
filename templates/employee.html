@@ -11,8 +11,29 @@
     <a class="btn" href="{{ url_for('logout') }}">Dekonekte</a>
   </div>
   <section class="admin-section">
-    <h2>Espas pèsonèl ou</h2>
-    <p>Kont sa a gen aksè limite. Pou resevwa travay oswa jwenn plis otorizasyon, kontakte Direktè prensipal JAMES BUSINESS la.</p>
+    <div class="admin-section-head"><div><span class="eyebrow">TRAVAY OU</span><h2>Travay mwen</h2>
+      <p>Men travay Direktè oswa Ko-direktris la ba ou. Ou ka mete eta chak travay ajou.</p></div>
+      <span class="admin-count">{{ tasks|length }} travay</span></div>
+    <div class="admin-order-list">
+      {% for task in tasks %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
+        <p>{{ task.description or 'Pa gen lòt detay.' }}</p>
+        <p><b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
+        <form class="admin-form compact" method="POST" action="{{ url_for('employee_update_task', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Eta travay la
+            <select name="status">
+              {% for state in ['An atant','An kou','Fini'] %}
+              <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="admin-submit" type="submit">Mete travay la ajou</button>
+        </form>
+      </article>
+      {% else %}<p class="admin-empty">Ou poko resevwa okenn travay. Kontakte responsab ou.</p>{% endfor %}
+    </div>
   </section>
 </section>
 {% endblock %}
