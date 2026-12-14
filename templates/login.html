@@ -9,13 +9,19 @@
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <label>Non itilizatè</label>
-        <input type="text" name="username" placeholder="Pou Direktè prensipal la: direkte" autocomplete="username" required
-        style="width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
+        <label for="username">Non itilizatè</label>
+        <input id="username" type="text" name="username" placeholder="Non itilizatè Direktè: directeur" autocomplete="username" required
+        style="box-sizing:border-box;width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
-        <label>{{ t('admin_password') }}</label>
-        <input type="password" name="password" placeholder="{{ t('enter_password') }}" autocomplete="current-password" required
-        style="width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
+        <label for="password"> {{ t('admin_password') }}</label>
+        <div style="position:relative;margin:12px 0;">
+            <input id="password" type="password" name="password" placeholder="{{ t('enter_password') }}" autocomplete="current-password" required
+            style="box-sizing:border-box;width:100%;padding:13px 58px 13px 13px;border:1px solid #ccc;border-radius:8px;margin:0;">
+            <button id="togglePassword" type="button" aria-label="Afficher le mot de passe" aria-pressed="false"
+            style="position:absolute;right:8px;top:50%;transform:translateY(-50%);padding:7px 9px;background:#eef3f8;color:#102a43;border:0;border-radius:6px;cursor:pointer;font-size:13px;">
+                Afficher
+            </button>
+        </div>
 
         <button type="submit" style="width:100%;padding:13px;background:#128653;color:white;border:0;border-radius:8px;">
             {{ t('login') }}
@@ -26,4 +32,23 @@
         <a href="{{ url_for('home') }}">{{ t('back_home') }}</a>
     </p>
 </div>
+
+<script>
+(function () {
+    const password = document.getElementById("password");
+    const toggle = document.getElementById("togglePassword");
+    if (!password || !toggle) return;
+
+    toggle.addEventListener("click", function () {
+        const showing = password.type === "password";
+        password.type = showing ? "text" : "password";
+        toggle.textContent = showing ? "Masquer" : "Afficher";
+        toggle.setAttribute("aria-pressed", showing ? "true" : "false");
+        toggle.setAttribute(
+            "aria-label",
+            showing ? "Masquer le mot de passe" : "Afficher le mot de passe"
+        );
+    });
+})();
+</script>
 {% endblock %}
