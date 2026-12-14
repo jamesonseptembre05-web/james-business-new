@@ -1,1 +1,189 @@
 
+<!doctype html>
+<html lang="ht">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071b36">
+  <meta name="description" content="JAMES BUSINESS — Ekipman moulin ak solisyon pou rekòt ou.">
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
+
+  <title>JAMES BUSINESS</title>
+
+  <style>
+    .top {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 78px;
+      padding: 12px 5%;
+      background: #fff;
+    }
+
+    .site-menu {
+      position: relative;
+      margin-left: auto;
+    }
+
+    .site-menu summary {
+      list-style: none;
+      cursor: pointer;
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: #071b36;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .site-menu summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .site-menu summary span {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #9acb3c;
+    }
+
+    nav.menu-panel {
+      display: none;
+      position: absolute;
+      top: 57px;
+      right: 0;
+      min-width: 220px;
+      padding: 10px;
+      background: white;
+      border: 1px solid #e5ebf2;
+      border-radius: 13px;
+      box-shadow: 0 15px 40px #071b3625;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .site-menu[open] nav.menu-panel {
+      display: flex;
+    }
+
+    nav.menu-panel a {
+      display: block;
+      padding: 13px 15px;
+      border-radius: 8px;
+      color: #14243a;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    nav.menu-panel a:hover {
+      background: #eff5e5;
+      color: #618d22;
+    }
+
+    @media(max-width:520px) {
+      .top {
+        min-height: 70px;
+      }
+
+      .mark {
+        width: 39px;
+        height: 39px;
+      }
+
+      .site-menu summary {
+        width: 42px;
+        height: 42px;
+      }
+
+      nav.menu-panel {
+        min-width: 205px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<header class="top">
+  <a class="brand" href="/">
+    <span class="mark">JB</span>
+    <span>
+      JAMES <b>BUSINESS</b>
+      <small>LA PUISSANCE AU SERVICE DE VOTRE RÉCOLTE</small>
+    </span>
+  </a>
+
+  <details class="site-menu">
+    <summary aria-label="Louvri meni" title="Meni">
+      <span></span>
+      <span></span>
+      <span></span>
+    </summary>
+
+    <nav class="menu-panel">
+      <a href="/">Akèy</a>
+      <a href="/#boutik">Boutik</a>
+      <a href="/#contact">Kontak</a>
+
+      {% if admin_logged %}
+        <a href="/admin">Administrasyon</a>
+        <a href="/logout">Soti</a>
+      {% else %}
+        <a href="/login">Admin</a>
+      {% endif %}
+    </nav>
+  </details>
+</header>
+
+{% with messages=get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div class="messages">
+      {% for cat,msg in messages %}
+        <div class="msg {{cat}}">{{msg}}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<main>
+  {% block content %}{% endblock %}
+</main>
+
+<footer id="contact">
+  <div>
+    <h3>JAMES BUSINESS</h3>
+    <p>{{ biz.get('slogan','La puissance au service de votre récolte.') }}</p>
+    <p>{{ biz.get('address','Delmas 33, près de Hôpital La Paix') }}</p>
+  </div>
+
+  <div>
+    <b>Plizyè metòd peman</b>
+    <p>MonCash: {{ biz.get('moncash','') }}</p>
+    <p>NatCash: {{ biz.get('natcash','') }}</p>
+    <small>Kont: {{ biz.get('account_name','') }}</small>
+  </div>
+
+  <div>
+    <b>Kontakte nou</b>
+    <p>
+      WhatsApp:
+      <a href="https://wa.me/50947827134" target="_blank" rel="noopener">
+        +509 4782 7134
+      </a>
+    </p>
+  </div>
+</footer>
+
+<div class="copyright">
+  © JAMES BUSINESS — Tout dwa rezève.
+</div>
+
+</body>
+</html>
