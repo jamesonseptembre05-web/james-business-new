@@ -37,7 +37,25 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 LANGUAGES = ("ht", "fr", "en", "es")
 TRANSLATIONS = {
- "ht": {},
+ "ht": {
+  "home":"Akèy","shop":"Boutik","contact":"Kontak","admin":"Admin","logout":"Soti",
+  "payments":"Plizyè metòd peman","contact_us":"Kontakte nou","rights":"Tout dwa rezève.",
+  "hero_title":"Fòs ak pèfòmans pou chak rekòt.","discover":"Dekouvri pwodwi yo →",
+  "quality":"Kalite","solid":"Ekipman solid","performance":"Pèfòmans","efficient":"Travay efikas",
+  "trust":"Konfyans","tracking":"Swivi kòmann","agri":"Ekipman agrikòl","delivery":"Sèvis livrezon",
+  "support":"Sipò kliyan","mills":"Moulen nou yo","choose":"Chwazi ekipman ki koresponn ak bezwen ou.",
+  "our_products":"PWODWI NOU YO","order_now":"Kòmande kounye a","ask":"Sou demann","no_products":"Pa gen pwodwi pou montre kounye a.",
+  "need_help":"BEZWEN ÈD?","find_equipment":"Ann jwenn bon ekipman pou aktivite w.",
+  "contact_team":"Kontakte ekip JAMES BUSINESS pou plis enfòmasyon sou pwodwi yo.",
+  "whatsapp":"Pale sou WhatsApp ↗","back_home":"Retounen nan akèy","place_order":"Fè kòmann ou",
+  "fullname":"Non konplè","your_name":"Non ou","phone":"Nimewo telefòn","your_phone":"Telefòn ou",
+  "address":"Adrès livrezon","delivery_where":"Ki kote pou livre pwodwi a?","quantity":"Kantite",
+  "payment_method":"Mwayen peman","choose_payment":"Chwazi peman","account":"Non kont",
+  "reference":"Referans tranzaksyon","reference_hint":"Antre nimewo referans lan","send_order":"Voye kòmann mwen",
+  "admin_space":"Espas Administratè","admin_intro":"Antre modpas ou pou jere JAMES BUSINESS.",
+  "admin_password":"Modpas administratè","enter_password":"Antre modpas ou","login":"Konekte",
+  "menu":"Meni","open_menu":"Louvri meni"
+ },
  "fr": {
   "home":"Accueil","shop":"Boutique","contact":"Contact","admin":"Administration","logout":"Déconnexion",
   "payments":"Plusieurs moyens de paiement","contact_us":"Contactez-nous","rights":"Tous droits réservés.",
