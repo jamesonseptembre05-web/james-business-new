@@ -157,6 +157,14 @@ def init_db():
             key TEXT PRIMARY KEY,
             value TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS team_members(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            role TEXT NOT NULL DEFAULT '',
+            bio TEXT DEFAULT '',
+            image TEXT DEFAULT '',
+            visible INTEGER NOT NULL DEFAULT 1
+        );
         """)
         add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
         add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
@@ -290,7 +298,9 @@ def gallery():
 
 @app.get("/ekip")
 def team():
-    return render_template("team.html")
+    with connect() as c:
+        members = c.execute("SELECT * FROM team_members WHERE visible=1 ORDER BY id DESC").fetchall()
+    return render_template("team.html", members=members)
 
 
 @app.get("/kontak")
@@ -384,7 +394,64 @@ def admin():
     with connect() as c:
         products = c.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
         orders = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
-    return render_template("admin.html", products=products, orders=orders)
+        members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
+    return render_template("admin.html", products=products, orders=orders, members=members)
+
+
+@app.post("/admin/team")
+@admin_required
+def add_team_member():
+    name = request.form.get("name", "").strip()[:120]
+    role = request.form.get("role", "").strip()[:120]
+    bio = request.form.get("bio", "").strip()[:1000]
+    image_file = request.files.get("image")
+    upload_error = check_image_upload(image_file)
+    if not name or not role:
+        flash("Non ak fonksyon manm ekip la obligatwa.", "error")
+        return redirect(url_for("admin") + "#ekip")
+    if upload_error:
+        flash(upload_error, "error")
+        return redirect(url_for("admin") + "#ekip")
+    image = save_image(image_file)
+    with connect() as c:
+        c.execute("INSERT INTO team_members(name, role, bio, image) VALUES(?,?,?,?)", (name, role, bio, image))
+    flash("Manm ekip la ajoute.", "success")
+    return redirect(url_for("admin") + "#ekip")
+
+@app.post("/admin/team/<int:member_id>/edit")
+@admin_required
+def edit_team_member(member_id):
+    name = request.form.get("name", "").strip()[:120]
+    role = request.form.get("role", "").strip()[:120]
+    bio = request.form.get("bio", "").strip()[:1000]
+    if not name or not role:
+        flash("Non ak fonksyon manm ekip la obligatwa.", "error")
+        return redirect(url_for("admin") + "#ekip")
+    with connect() as c:
+        row = c.execute("SELECT image FROM team_members WHERE id=?", (member_id,)).fetchone()
+        if not row: abort(404)
+        image_file = request.files.get("image")
+        upload_error = check_image_upload(image_file)
+        if upload_error:
+            flash(upload_error, "error")
+            return redirect(url_for("admin") + "#ekip")
+        image = save_image(image_file) or row["image"]
+        c.execute("UPDATE team_members SET name=?, role=?, bio=?, image=? WHERE id=?", (name, role, bio, image, member_id))
+    flash("Enfòmasyon manm ekip la modifye.", "success")
+    return redirect(url_for("admin") + "#ekip")
+
+@app.post("/admin/team/<int:member_id>/delete")
+@admin_required
+def delete_team_member(member_id):
+    with connect() as c:
+        row = c.execute("SELECT image FROM team_members WHERE id=?", (member_id,)).fetchone()
+        if not row: abort(404)
+        c.execute("DELETE FROM team_members WHERE id=?", (member_id,))
+    if row["image"]:
+        try: (UPLOAD_DIR / row["image"]).unlink(missing_ok=True)
+        except OSError: pass
+    flash("Manm ekip la efase.", "success")
+    return redirect(url_for("admin") + "#ekip")
 
 
 @app.post("/admin/product")
