@@ -9,7 +9,7 @@
     <p>{{ p.description }}</p>
     <h2 style="color:#128653;">{{ "{:,.0f}".format(p.price).replace(",", " ") }} GDS</h2>
 
-    <form method="POST">
+    <form method="POST" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label>{{ t('fullname') }}</label>
@@ -37,6 +37,9 @@
 
         <label>{{ t('reference') }}</label>
         <input name="reference" required placeholder="{{ t('reference_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
+
+        <label>Foto prèv peman (JPG, PNG oswa WEBP; maksimòm 5 MB)</label>
+        <input type="file" name="proof" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
 
         <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">
             {{ t('send_order') }}
