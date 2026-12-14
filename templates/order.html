@@ -3,7 +3,7 @@
 
 {% block content %}
 <div style="max-width:600px;margin:30px auto;background:white;padding:25px;border-radius:15px;">
-    <h1>Fè kòmann ou</h1>
+    <h1>{{ t('place_order') }}</h1>
 
     <h2>{{ p.name }}</h2>
     <p>{{ p.description }}</p>
@@ -12,34 +12,34 @@
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <label>Non konplè</label>
-        <input name="customer" required placeholder="Non ou" style="width:100%;padding:12px;margin:8px 0;">
+        <label>{{ t('fullname') }}</label>
+        <input name="customer" required placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
 
-        <label>Nimewo telefòn</label>
-        <input name="phone" required placeholder="Telefòn ou" style="width:100%;padding:12px;margin:8px 0;">
+        <label>{{ t('phone') }}</label>
+        <input name="phone" required placeholder="{{ t('your_phone') }}" style="width:100%;padding:12px;margin:8px 0;">
 
-        <label>Adrès livrezon</label>
-        <textarea name="address" required placeholder="Ki kote pou livre pwodwi a?" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+        <label>{{ t('address') }}</label>
+        <textarea name="address" required placeholder="{{ t('delivery_where') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
 
-        <label>Kantite</label>
+        <label>{{ t('quantity') }}</label>
         <input type="number" name="quantity" value="1" min="1" required style="width:100%;padding:12px;margin:8px 0;">
 
-        <label>Mwayen peman</label>
+        <label>{{ t('payment_method') }}</label>
         <select name="method" required style="width:100%;padding:12px;margin:8px 0;">
-            <option value="">Chwazi peman</option>
+            <option value="">{{ t('choose_payment') }}</option>
             <option value="MonCash">MonCash</option>
             <option value="NatCash">NatCash</option>
         </select>
 
         <p>MonCash: 4782 71 34</p>
         <p>NatCash: 3369 99 16</p>
-        <p>Non kont: Septembre Jameson</p>
+        <p>{{ t('account') }}: Septembre Jameson</p>
 
-        <label>Referans tranzaksyon</label>
-        <input name="reference" required placeholder="Antre nimewo referans lan" style="width:100%;padding:12px;margin:8px 0;">
+        <label>{{ t('reference') }}</label>
+        <input name="reference" required placeholder="{{ t('reference_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
 
         <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">
-            Voye kòmann mwen
+            {{ t('send_order') }}
         </button>
     </form>
 </div>
