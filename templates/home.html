@@ -26,7 +26,7 @@
     {% endif %}
     <div class="float-card">
       <span>★</span>
-      <div><b>JAMES BUSINESS</b><small>Kalite ak fyab</small></div>
+      <div><b>JAMES BUSINESS</b><small>{{ t('quality') }}</small></div>
     </div>
   </div>
 </section>
@@ -42,7 +42,7 @@
   <div class="section-head">
     <div>
       <span class="eyebrow">JAMES BUSINESS STORE</span>
-      <h2>Moulen nou yo</h2>
+      <h2>{{ t('mills') }}</h2>
       <p>{{ t('choose') }}</p>
     </div>
     <span class="pill">{{ t('our_products') }}</span>
@@ -71,7 +71,7 @@
             {% if p.price_visible and p.price %}
               {{ "{:,}".format(p.price).replace(",", " ") }} GDS
             {% else %}
-              Sou demann
+              {{ t('ask') }}
             {% endif %}
           </strong>
           <a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a>
