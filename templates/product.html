@@ -1,15 +1,29 @@
 {% extends "base.html" %}
 {% block title %}{{ product.name }} - JAMES BUSINESS{% endblock %}
 {% block content %}
-
-<div style="max-width:900px;margin:auto;background:white;padding:25px;border-radius:12px;">
-  <h1>{{ product.name }}</h1>
-  {% if product.image %}
-    <img src="{{ url_for('static', filename='uploads/' ~ product.image) }}" alt="{{ product.name }}" style="width:100%;max-height:400px;object-fit:contain;">
-  {% endif %}
-  <p>{{ product.description }}</p>
-  <h2 style="color:#128653;">{{ "{:,.0f}".format(product.price).replace(",", " ") }} GDS</h2>
-  <a href="{{ url_for('order', product_id=product.id) }}" class="btn">{{ t('order_now') }}</a>
-  <p><a href="{{ url_for('home') }}">{{ t('back_home') }}</a></p>
+<div class="inner-page product-page">
+  <a class="back-link" href="{{ url_for('shop') }}">← Retounen nan boutik la</a>
+  <section class="product-detail-layout">
+    <div class="product-detail-visual">
+      {% if product.image %}
+        <img src="{{ url_for('static', filename='uploads/' ~ product.image) }}" alt="{{ product.name }}">
+      {% else %}
+        <div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
+      {% endif %}
+    </div>
+    <div class="product-detail-copy">
+      <span class="eyebrow">JAMES BUSINESS · PWODWI</span>
+      <h1>{{ product.name }}</h1>
+      <p>{{ product.description }}</p>
+      {% if product.price_visible and product.price %}
+        <div class="detail-price">{{ "{:,}".format(product.price).replace(",", " ") }} GDS</div>
+      {% else %}
+        <div class="detail-price">Pri sou demann</div>
+      {% endif %}
+      <a href="{{ url_for('order', product_id=product.id) }}" class="btn detail-order-btn">{{ t('order_now') }} →</a>
+      <p class="detail-help">Ou bezwen plis enfòmasyon? Kontakte ekip nou an anvan ou pase kòmann.</p>
+      <a class="detail-contact-link" href="{{ url_for('contact') }}">Kontakte nou</a>
+    </div>
+  </section>
 </div>
 {% endblock %}
