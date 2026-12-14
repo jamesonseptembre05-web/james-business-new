@@ -131,9 +131,3 @@ footer{border-top:3px solid var(--green)}
  .team-home-section{margin:20px 4%;padding:25px 15px}
  .cta-redesign:after{font-size:130px;right:0;top:0}
 }
-
-
-/* Multi-category shop navigation */
-.category-filter{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 28px}
-.category-filter a{display:inline-flex;align-items:center;padding:10px 16px;border:1px solid #dce4ed;border-radius:999px;background:#fff;color:#14243a;text-decoration:none;font-size:.92rem;font-weight:700;transition:background .2s,color .2s,border-color .2s}
-.category-filter a:hover,.category-filter a.active{background:#102e55;border-color:#102e55;color:#fff}
