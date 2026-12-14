@@ -1,4 +1,94 @@
 
-Dekouvri pwodwi yo →
-KaliteEkipman solid
-PèfòmansTrav
+{% extends "base.html" %}
+{% block content %}
+
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">JAMES BUSINESS STORE</span>
+    <h1>Fòs ak pèfòmans<br><em>pou chak rekòt.</em></h1>
+    <p>La puissance au service de votre récolte. Dekouvri moulin nou yo ak ekipman ki fèt pou rann travay ou pi fasil.</p>
+    <a class="btn" href="#boutik">Dekouvri pwodwi yo →</a>
+
+    <div class="hero-stats">
+      <div><b>Kalite</b><small>Ekipman solid</small></div>
+      <div><b>Pèfòmans</b><small>Travay efikas</small></div>
+      <div><b>Konfyans</b><small>Swivi kòmann</small></div>
+    </div>
+  </div>
+
+  <div class="hero-art" aria-label="Ekipman moulin agrikòl">
+    <div class="orbit"></div>
+    <div class="machine-icon">⚙</div>
+    <div class="float-card">
+      <span>★</span>
+      <div><b>JAMES BUSINESS</b><small>Kalite ak fyab</small></div>
+    </div>
+  </div>
+</section>
+
+<div class="trust">
+  <span>✓ Ekipman agrikòl</span>
+  <span>✓ Plizyè metòd peman</span>
+  <span>✓ Sèvis livrezon</span>
+  <span>✓ Sipò kliyan</span>
+</div>
+
+<section class="section" id="boutik">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">JAMES BUSINESS STORE</span>
+      <h2>Moulin nou yo</h2>
+      <p>Chwazi ekipman ki koresponn ak bezwen ou.</p>
+    </div>
+    <span class="pill">PWODWI NOU YO</span>
+  </div>
+
+  <div class="products">
+    {% for p in products %}
+    <article class="product-card">
+      <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
+        {% if p.image %}
+          <img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">
+        {% else %}
+          <div class="placeholder">
+            <span>⚙</span>
+            <small>JAMES BUSINESS</small>
+          </div>
+        {% endif %}
+        <span class="tag">{{ p.category or 'Moulin' }}</span>
+      </a>
+
+      <div class="product-info">
+        <h3>{{ p.name }}</h3>
+        <p>{{ p.description }}</p>
+
+        <div class="product-bottom">
+          <strong>
+            {% if p.price_visible and p.price %}
+              {{ "{:,}".format(p.price).replace(",", " ") }} GDS
+            {% else %}
+              Sou demann
+            {% endif %}
+          </strong>
+          <a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a>
+        </div>
+
+        <a class="btn" href="{{ url_for('order', product_id=p.id) }}">Kòmande kounye a</a>
+      </div>
+    </article>
+    {% else %}
+      <p>Pa gen pwodwi pou montre kounye a.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="cta">
+  <div>
+    <span class="eyebrow">BEZWEN ÈD?</span>
+    <h2>Ann jwenn bon ekipman<br>pou aktivite w.</h2>
+    <p>Kontakte ekip JAMES BUSINESS pou plis enfòmasyon sou pwodwi yo.</p>
+  </div>
+  <a class="btn light" href="https://wa.me/50947827134" target="_blank" rel="noopener">Pale sou WhatsApp ↗</a>
+</section>
+
+{% endblock %}
