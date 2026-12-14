@@ -141,6 +141,12 @@
       <a href="{{ url_for('team') }}">Ekip Nou</a>
       <a href="{{ url_for('contact') }}">Kontak</a>
 
+      <a href="{{ url_for('customer_auth.customer_register') }}">Kreye kont kliyan</a>
+      <a href="{{ url_for('customer_auth.customer_login') }}">Konekte kòm kliyan</a>
+      {% if session.get('customer_id') %}
+        <a href="{{ url_for('customer_auth.customer_account') }}">Kont mwen</a>
+        <a href="{{ url_for('customer_auth.customer_logout') }}">Dekonekte kliyan</a>
+      {% endif %}
       {% if admin_logged %}
         <a href="/admin">{{ t("admin") }}</a>
         <a href="/logout">{{ t("logout") }}</a>
