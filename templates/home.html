@@ -3,9 +3,9 @@
 
 <section class="hero hero-redesign">
   <div class="hero-copy">
-    <span class="eyebrow">JAMES BUSINESS · ÉQUIPEMENTS AGRICOLES</span>
+    <span class="eyebrow">JAMES BUSINESS · BOUTIK AK PWODWI DIVER</span>
     <h1>{{ t('hero_title') }}</h1>
-    <p>La puissance au service de votre récolte. Dekouvri moulen ak ekipman solid pou ede w travay pi vit, pi byen, ak plis efikasite.</p>
+    <p>Dekouvri yon varyete pwodwi pou lakay ou, biznis ou ak aktivite pwofesyonèl ou. Nou la pou ede w jwenn sa w bezwen.</p>
     <div class="hero-actions">
       <a class="btn" href="{{ url_for('shop') }}">Dekouvri pwodwi yo <span aria-hidden="true">↗</span></a>
       <a class="hero-secondary-link" href="{{ url_for('contact') }}">Pale ak ekip nou an</a>
@@ -17,7 +17,7 @@
     </div>
   </div>
 
-  <div class="hero-art hero-art-redesign" aria-label="Ekipman moulin agrikòl">
+  <div class="hero-art hero-art-redesign" aria-label="Pwodwi JAMES BUSINESS">
     <div class="hero-image-frame">
       {% if products and products[0].image %}
         <img src="{{ url_for('static', filename='uploads/' ~ products[0].image) }}"
@@ -26,14 +26,14 @@
         <div class="hero-machine-placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
       {% endif %}
     </div>
-    <div class="hero-float-note"><span class="hero-note-icon">✦</span><span><b>Fòs pou rekòt ou</b><small>Kalite · Pèfòmans · Fyab</small></span></div>
+    <div class="hero-float-note"><span class="hero-note-icon">✦</span><span><b>Sa w bezwen, pi fasil</b><small>Kalite · Chwa · Sèvis</small></span></div>
     <div class="hero-index">01 <i></i> AGRI SOLUTIONS</div>
   </div>
   <div class="hero-decoration" aria-hidden="true"></div>
 </section>
 
 <div class="trust trust-redesign">
-  <span><i>✓</i> Ekipman agrikòl</span>
+  <span><i>✓</i> Plizyè kategori pwodwi</span>
   <span><i>✓</i> Plizyè metòd peman</span>
   <span><i>✓</i> Sèvis livrezon</span>
   <span><i>✓</i> Sipò kliyan</span>
@@ -44,7 +44,7 @@
     <div>
       <span class="eyebrow">SELEKSYON JAMES BUSINESS</span>
       <h2>Pwodwi nou yo</h2>
-      <p>Chwazi ekipman ki koresponn ak bezwen aktivite ou.</p>
+      <p>Dekouvri pwodwi nou yo nan diferan kategori, pou plizyè bezwen.</p>
     </div>
     <a class="btn home-all-products" href="{{ url_for('shop') }}">Tout pwodwi yo ↗</a>
   </div>
