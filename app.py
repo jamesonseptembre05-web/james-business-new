@@ -40,7 +40,7 @@ ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 LANGUAGES = ("ht", "fr", "en", "es")
 TRANSLATIONS = {
  "ht": {
-  "home":"Akèy","shop":"Boutik","contact":"Kontak","admin":"Admin","logout":"Soti",
+  "home":"Akèy","shop":"Boutik","gallery":"Galri Foto","team":"Ekip Nou","contact":"Kontak","admin":"Admin","logout":"Soti",
   "payments":"Plizyè metòd peman","contact_us":"Kontakte nou","rights":"Tout dwa rezève.",
   "hero_title":"Tout sa w bezwen, yon sèl kote.","discover":"Dekouvri pwodwi yo →",
   "quality":"Kalite","solid":"Ekipman solid","performance":"Pèfòmans","efficient":"Travay efikas",
@@ -59,7 +59,7 @@ TRANSLATIONS = {
   "menu":"Meni","open_menu":"Louvri meni"
  },
  "fr": {
-  "home":"Accueil","shop":"Boutique","contact":"Contact","admin":"Administration","logout":"Déconnexion",
+  "home":"Accueil","shop":"Boutique","gallery":"Galerie photos","team":"Notre équipe","contact":"Contact","admin":"Administration","logout":"Déconnexion",
   "payments":"Plusieurs moyens de paiement","contact_us":"Contactez-nous","rights":"Tous droits réservés.",
   "hero_title":"Tout ce qu’il vous faut, au même endroit.","discover":"Découvrir les produits →",
   "quality":"Qualité","solid":"Équipement solide","performance":"Performance","efficient":"Travail efficace",
@@ -78,7 +78,7 @@ TRANSLATIONS = {
   "menu":"Menu","open_menu":"Ouvrir le menu"
  },
  "en": {
-  "home":"Home","shop":"Shop","contact":"Contact","admin":"Administration","logout":"Log out",
+  "home":"Home","shop":"Shop","gallery":"Photo gallery","team":"Our team","contact":"Contact","admin":"Administration","logout":"Log out",
   "payments":"Multiple payment methods","contact_us":"Contact us","rights":"All rights reserved.",
   "hero_title":"Everything you need, all in one place.","discover":"Discover our products →",
   "quality":"Quality","solid":"Durable equipment","performance":"Performance","efficient":"Efficient work",
@@ -97,7 +97,7 @@ TRANSLATIONS = {
   "menu":"Menu","open_menu":"Open menu"
  },
  "es": {
-  "home":"Inicio","shop":"Tienda","contact":"Contacto","admin":"Administración","logout":"Cerrar sesión",
+  "home":"Inicio","shop":"Tienda","gallery":"Galería de fotos","team":"Nuestro equipo","contact":"Contacto","admin":"Administración","logout":"Cerrar sesión",
   "payments":"Varios métodos de pago","contact_us":"Contáctenos","rights":"Todos los derechos reservados.",
   "hero_title":"Todo lo que necesita, en un solo lugar.","discover":"Descubrir productos →",
   "quality":"Calidad","solid":"Equipo resistente","performance":"Rendimiento","efficient":"Trabajo eficiente",
