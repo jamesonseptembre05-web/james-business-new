@@ -38,51 +38,11 @@
   <span>✓ {{ t('support') }}</span>
 </div>
 
-<section class="section" id="boutik">
-  <div class="section-head">
-    <div>
-      <span class="eyebrow">JAMES BUSINESS STORE</span>
-      <h2>{{ t('mills') }}</h2>
-      <p>{{ t('choose') }}</p>
-    </div>
-    <span class="pill">{{ t('our_products') }}</span>
-  </div>
-
-  <div class="products">
-    {% for p in products %}
-    <article class="product-card">
-      <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
-        {% if p.image %}
-          <img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">
-        {% else %}
-          <div class="placeholder">
-            <span>⚙</span>
-            <small>JAMES BUSINESS</small>
-          </div>
-        {% endif %}
-        <span class="tag">{{ p.category or 'Moulin' }}</span>
-      </a>
-
-      <div class="product-info">
-        <h3>{{ p.name }}</h3>
-        <p>{{ p.description }}</p>
-        <div class="product-bottom">
-          <strong>
-            {% if p.price_visible and p.price %}
-              {{ "{:,}".format(p.price).replace(",", " ") }} GDS
-            {% else %}
-              {{ t('ask') }}
-            {% endif %}
-          </strong>
-          <a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a>
-        </div>
-        <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
-      </div>
-    </article>
-    {% else %}
-      <p>{{ t('no_products') }}</p>
-    {% endfor %}
-  </div>
+<section class="home-links">
+  <a class="home-link-card" href="{{ url_for('shop') }}"><span>⚙</span><b>Vizite boutik la</b><small>Gade tout moulen ak ekipman nou yo.</small><strong>Wè pwodwi yo →</strong></a>
+  <a class="home-link-card" href="{{ url_for('gallery') }}"><span>▧</span><b>Galri foto</b><small>Gade foto pwodwi ak ekipman yo.</small><strong>Gade galri a →</strong></a>
+  <a class="home-link-card" href="{{ url_for('team') }}"><span>♧</span><b>Ekip nou</b><small>Aprann plis sou sèvis JAMES BUSINESS.</small><strong>Aprann plis →</strong></a>
+  <a class="home-link-card" href="{{ url_for('contact') }}"><span>✆</span><b>Kontakte nou</b><small>Poze kesyon oswa mande enfòmasyon.</small><strong>Kontakte nou →</strong></a>
 </section>
 
 <section class="cta">
@@ -91,7 +51,7 @@
     <h2>{{ t('find_equipment') }}</h2>
     <p>{{ t('contact_team') }}</p>
   </div>
-  <a class="btn light" href="https://wa.me/50947827134" target="_blank" rel="noopener">{{ t('whatsapp') }}</a>
+  <a class="btn light" href="{{ url_for('contact') }}">Kontakte nou →</a>
 </section>
 
 {% endblock %}
