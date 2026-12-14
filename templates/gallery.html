@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}Galri Foto - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t("gallery_title") }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page">
-  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS</span><h1>Galri Foto</h1><p>Foto pwodwi ak ekipman ki disponib nan boutik nou an.</p></header>
+  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS</span><h1>{{ t("gallery_title") }}</h1><p>{{ t("gallery_intro") }}</p></header>
   <div class="gallery-grid">
-    {% for p in products if p.image %}<a class="gallery-card" href="{{ url_for('product_detail', product_id=p.id) }}"><img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}" loading="lazy"><b>{{ p.name }}</b><span>Gade detay pwodwi a →</span></a>
-    {% else %}<div class="info-panel">Poko gen foto pwodwi. Foto yo ap parèt isit la lè administratè a ajoute yo.</div>{% endfor %}
+    {% for p in products if p.image %}<a class="gallery-card" href="{{ url_for('product_detail', product_id=p.id) }}"><img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}" loading="lazy"><b>{{ p.name }}</b><span>{{ t("view_product") }}</span></a>
+    {% else %}<div class="info-panel">{{ t("no_gallery") }}</div>{% endfor %}
   </div>
 </div>
 {% endblock %}
