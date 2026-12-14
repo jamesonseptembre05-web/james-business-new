@@ -1,6 +1,6 @@
 
 <!doctype html>
-<html lang="ht">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,10 +10,10 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=4">
 
-  <title>JAMES BUSINESS</title>
+  <title>{% block title %}JAMES BUSINESS{% endblock %}</title>
 
   <style>
-    .top {
+    .language-picker { display:grid; grid-template-columns:1fr 1fr; gap:4px; padding:6px; border-bottom:1px solid #e5ebf2; margin-bottom:5px; }\n    .language-picker a { font-size:12px !important; padding:9px !important; white-space:nowrap; }\n    .top {
       position: sticky;
       top: 0;
       z-index: 100;
@@ -128,15 +128,21 @@
     </summary>
 
     <nav class="menu-panel">
-      <a href="/">Akèy</a>
-      <a href="/#boutik">Boutik</a>
-      <a href="/#contact">Kontak</a>
+      <div class="language-picker" aria-label="Language">
+        <a href="{{ url_for('set_language', language='ht') }}">🇭🇹 Kreyòl</a>
+        <a href="{{ url_for('set_language', language='fr') }}">🇫🇷 Français</a>
+        <a href="{{ url_for('set_language', language='en') }}">🇺🇸 English</a>
+        <a href="{{ url_for('set_language', language='es') }}">🇪🇸 Español</a>
+      </div>
+      <a href="/">{{ t("home") }}</a>
+      <a href="/#boutik">{{ t("shop") }}</a>
+      <a href="/#contact">{{ t("contact") }}</a>
 
       {% if admin_logged %}
-        <a href="/admin">Administrasyon</a>
-        <a href="/logout">Soti</a>
+        <a href="/admin">{{ t("admin") }}</a>
+        <a href="/logout">{{ t("logout") }}</a>
       {% else %}
-        <a href="/login">Admin</a>
+        <a href="/login">{{ t("admin") }}</a>
       {% endif %}
     </nav>
   </details>
@@ -164,14 +170,14 @@
   </div>
 
   <div>
-    <b>Plizyè metòd peman</b>
+    <b>{{ t("payments") }}</b>
     <p>MonCash: {{ biz.get('moncash','') }}</p>
     <p>NatCash: {{ biz.get('natcash','') }}</p>
     <small>Kont: {{ biz.get('account_name','') }}</small>
   </div>
 
   <div>
-    <b>Kontakte nou</b>
+    <b>{{ t("contact_us") }}</b>
     <p>
       WhatsApp:
       <a href="https://wa.me/50947827134" target="_blank" rel="noopener">
@@ -182,7 +188,7 @@
 </footer>
 
 <div class="copyright">
-  © JAMES BUSINESS — Tout dwa rezève.
+  © JAMES BUSINESS — {{ t("rights") }}
 </div>
 
 </body>
