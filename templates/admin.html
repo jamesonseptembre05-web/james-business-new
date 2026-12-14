@@ -15,6 +15,7 @@
     <a href="#ajoute">Ajoute pwodwi</a>
     <a href="#pwodwi">Pwodwi yo</a>
     <a href="#ekip">Ekip nou</a>
+    {% if current_role == 'owner' %}<a href="#kont-anplwaye">Kont anplwaye</a>{% endif %}
     <a href="#koman">Kòmann ak peman</a>
     <a href="#biznis">Enfòmasyon biznis</a>
   </nav>
@@ -138,6 +139,63 @@
       {% else %}<p class="admin-empty">Poko gen manm. Ajoute premye moun nan anlè a.</p>{% endfor %}
     </div>
   </section>
+
+  {% if current_role == 'owner' %}
+  <section class="admin-section" id="kont-anplwaye">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">AKSÈ AK SEKIRITE</span><h2>Kont ko-direktè ak anplwaye</h2>
+      <p>Se Direktè prensipal la sèlman ki kapab kreye, aktive oswa revoke kont sa yo.</p></div>
+      <span class="admin-count">{{ staff|length }} kont</span>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('add_staff_account') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>+ Kreye yon kont pèsonèl</h3>
+      <div class="admin-fields">
+        <label>Non konplè <input name="full_name" required maxlength="120" placeholder="Non moun nan"></label>
+        <label>Non itilizatè <input name="username" required maxlength="60" autocomplete="off" placeholder="Egzanp: marie_j"></label>
+        <label>Fonksyon ak nivo aksè
+          <select name="role" required>
+            <option value="employee">Anplwaye</option>
+            <option value="codirector">Ko-direktris / Ko-direktè</option>
+          </select>
+        </label>
+        <label>Depatman / responsablite <input name="department" maxlength="80" placeholder="Egzanp: Lavant, Livrezon, Kontablite"></label>
+        <label class="wide">Modpas inisyal (omwen 10 karaktè)
+          <input type="password" name="password" required minlength="10" autocomplete="new-password">
+        </label>
+      </div>
+      <p><small>Kont ko-direktè a gen aksè nan administrasyon biznis la, men li pa ka jere kont lòt moun. Ou ka revoke aksè li nenpòt lè. Gen yon sèl ko-direktè aktif alafwa.</small></p>
+      <button class="admin-submit" type="submit">Kreye kont la</button>
+    </form>
+    <div class="admin-product-list">
+      {% for person in staff %}
+      <article class="admin-product">
+        <div class="admin-product-summary">
+          <h3>{{ person.full_name }}</h3>
+          <p>@{{ person.username }} · {% if person.role == 'codirector' %}Ko-direktris / Ko-direktè{% else %}Anplwaye{% endif %}</p>
+          <p>Responsablite: {{ person.department }}</p>
+          <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">
+            {% if person.active %}Kont aktif{% else %}Aksè revoke{% endif %}
+          </span>
+        </div>
+        {% if person.active %}
+        <form method="POST" action="{{ url_for('revoke_staff_account', staff_id=person.id) }}" onsubmit="return confirm('Ou vle revoke aksè kont sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="admin-danger" type="submit">Revoke aksè</button>
+        </form>
+        {% else %}
+        <form method="POST" action="{{ url_for('restore_staff_account', staff_id=person.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="admin-secondary" type="submit">Reaktive kont</button>
+        </form>
+        {% endif %}
+      </article>
+      {% else %}
+      <p class="admin-empty">Poko gen kont pèsonèl pou ko-direktè oswa anplwaye.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
   <section class="admin-section" id="koman">
     <div class="admin-section-head"><div><span class="eyebrow">SÈVIS KLIYAN</span><h2>Kòmann ak verifikasyon peman</h2>
