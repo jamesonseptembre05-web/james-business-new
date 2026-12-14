@@ -2,13 +2,13 @@
 {% block title %}Boutik - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page">
-  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>Boutik nou</h1><p>Dekouvri tout pwodwi nou yo. Chwazi yon kategori oswa gade tout atik yo.</p></header>
+  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>Boutik nou</h1><p>Dekouvri tout pwodwi ki disponib yo. Chwazi yon atik pou wè detay li oswa pase kòmann.</p></header>
   <div class="products">
     {% for p in products %}
     <article class="product-card">
       <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
         {% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">{% else %}<div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>{% endif %}
-        <span class="tag">{{ p.category or 'Divès pwodwi' }}</span>
+        <span class="tag">PWODWI DISPONIB</span>
       </a>
       <div class="product-info"><h3>{{ p.name }}</h3><p>{{ p.description }}</p>
         <div class="product-bottom"><strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask') }}{% endif %}</strong><a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a></div>
