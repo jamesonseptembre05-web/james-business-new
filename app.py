@@ -35,6 +35,68 @@ limiter = Limiter(
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
+LANGUAGES = ("ht", "fr", "en", "es")
+TRANSLATIONS = {
+ "ht": {},
+ "fr": {
+  "home":"Accueil","shop":"Boutique","contact":"Contact","admin":"Administration","logout":"Déconnexion",
+  "payments":"Plusieurs moyens de paiement","contact_us":"Contactez-nous","rights":"Tous droits réservés.",
+  "hero_title":"La force et la performance pour chaque récolte.","discover":"Découvrir les produits →",
+  "quality":"Qualité","solid":"Équipement solide","performance":"Performance","efficient":"Travail efficace",
+  "trust":"Confiance","tracking":"Suivi des commandes","agri":"Équipement agricole","delivery":"Service de livraison",
+  "support":"Assistance client","mills":"Nos moulins","choose":"Choisissez l’équipement adapté à vos besoins.",
+  "our_products":"NOS PRODUITS","order_now":"Commander maintenant","ask":"Sur demande","no_products":"Aucun produit à afficher pour le moment.",
+  "need_help":"BESOIN D’AIDE ?","find_equipment":"Trouvons le bon équipement pour votre activité.",
+  "contact_team":"Contactez l’équipe JAMES BUSINESS pour plus d’informations sur nos produits.",
+  "whatsapp":"Discuter sur WhatsApp ↗","back_home":"Retour à l’accueil","place_order":"Passer votre commande",
+  "fullname":"Nom complet","your_name":"Votre nom","phone":"Numéro de téléphone","your_phone":"Votre téléphone",
+  "address":"Adresse de livraison","delivery_where":"Où faut-il livrer le produit ?","quantity":"Quantité",
+  "payment_method":"Mode de paiement","choose_payment":"Choisir un mode de paiement","account":"Titulaire du compte",
+  "reference":"Référence de transaction","reference_hint":"Saisissez le numéro de référence","send_order":"Envoyer ma commande",
+  "admin_space":"Espace administrateur","admin_intro":"Saisissez votre mot de passe pour gérer JAMES BUSINESS.",
+  "admin_password":"Mot de passe administrateur","enter_password":"Saisissez votre mot de passe","login":"Se connecter",
+  "menu":"Menu","open_menu":"Ouvrir le menu"
+ },
+ "en": {
+  "home":"Home","shop":"Shop","contact":"Contact","admin":"Administration","logout":"Log out",
+  "payments":"Multiple payment methods","contact_us":"Contact us","rights":"All rights reserved.",
+  "hero_title":"Power and performance for every harvest.","discover":"Discover our products →",
+  "quality":"Quality","solid":"Durable equipment","performance":"Performance","efficient":"Efficient work",
+  "trust":"Trust","tracking":"Order tracking","agri":"Agricultural equipment","delivery":"Delivery service",
+  "support":"Customer support","mills":"Our mills","choose":"Choose the equipment that fits your needs.",
+  "our_products":"OUR PRODUCTS","order_now":"Order now","ask":"On request","no_products":"No products to display right now.",
+  "need_help":"NEED HELP?","find_equipment":"Let's find the right equipment for your work.",
+  "contact_team":"Contact the JAMES BUSINESS team for more information about our products.",
+  "whatsapp":"Chat on WhatsApp ↗","back_home":"Back to home","place_order":"Place your order",
+  "fullname":"Full name","your_name":"Your name","phone":"Phone number","your_phone":"Your phone",
+  "address":"Delivery address","delivery_where":"Where should we deliver the product?","quantity":"Quantity",
+  "payment_method":"Payment method","choose_payment":"Choose payment","account":"Account holder",
+  "reference":"Transaction reference","reference_hint":"Enter the reference number","send_order":"Send my order",
+  "admin_space":"Administrator area","admin_intro":"Enter your password to manage JAMES BUSINESS.",
+  "admin_password":"Administrator password","enter_password":"Enter your password","login":"Log in",
+  "menu":"Menu","open_menu":"Open menu"
+ },
+ "es": {
+  "home":"Inicio","shop":"Tienda","contact":"Contacto","admin":"Administración","logout":"Cerrar sesión",
+  "payments":"Varios métodos de pago","contact_us":"Contáctenos","rights":"Todos los derechos reservados.",
+  "hero_title":"Fuerza y rendimiento para cada cosecha.","discover":"Descubrir productos →",
+  "quality":"Calidad","solid":"Equipo resistente","performance":"Rendimiento","efficient":"Trabajo eficiente",
+  "trust":"Confianza","tracking":"Seguimiento de pedidos","agri":"Equipo agrícola","delivery":"Servicio de entrega",
+  "support":"Atención al cliente","mills":"Nuestros molinos","choose":"Elija el equipo que se adapte a sus necesidades.",
+  "our_products":"NUESTROS PRODUCTOS","order_now":"Pedir ahora","ask":"A consultar","no_products":"No hay productos para mostrar por ahora.",
+  "need_help":"¿NECESITA AYUDA?","find_equipment":"Busquemos el equipo adecuado para su actividad.",
+  "contact_team":"Contacte al equipo de JAMES BUSINESS para más información sobre nuestros productos.",
+  "whatsapp":"Hablar por WhatsApp ↗","back_home":"Volver al inicio","place_order":"Realizar su pedido",
+  "fullname":"Nombre completo","your_name":"Su nombre","phone":"Número de teléfono","your_phone":"Su teléfono",
+  "address":"Dirección de entrega","delivery_where":"¿Dónde debemos entregar el producto?","quantity":"Cantidad",
+  "payment_method":"Método de pago","choose_payment":"Elegir pago","account":"Titular de la cuenta",
+  "reference":"Referencia de transacción","reference_hint":"Introduzca el número de referencia","send_order":"Enviar mi pedido",
+  "admin_space":"Área de administración","admin_intro":"Introduzca su contraseña para gestionar JAMES BUSINESS.",
+  "admin_password":"Contraseña de administrador","enter_password":"Introduzca su contraseña","login":"Iniciar sesión",
+  "menu":"Menú","open_menu":"Abrir menú"
+ }
+}
+
 
 def connect():
     c = sqlite3.connect(DB_PATH)
