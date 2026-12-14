@@ -1,122 +1,172 @@
 {% extends "base.html" %}
 {% block title %}Administrasyon - JAMES BUSINESS{% endblock %}
-
 {% block content %}
-<div style="max-width:1100px;margin:25px auto;padding:20px;">
-
-    <h1>Tablo Administrasyon JAMES BUSINESS</h1>
-    <p>Byenveni nan espas administratè a.</p>
-    <a href="{{ url_for('home') }}">Wè sit la</a> |
-    <a href="{{ url_for('logout') }}">Dekonekte</a>
-
-    <hr>
-
-    <h2>Ajoute yon nouvo pwodwi</h2>
-    <form method="POST" action="{{ url_for('save_product') }}" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <p>Non pwodwi</p>
-        <input name="name" required style="width:100%;padding:10px;">
-
-        <p>Kalite pwodwi</p>
-        <input name="category" style="width:100%;padding:10px;">
-
-        <p>Deskripsyon</p>
-        <textarea name="description" style="width:100%;padding:10px;"></textarea>
-
-        <p>Pri an GDS</p>
-        <input type="number" name="price" min="0" required style="width:100%;padding:10px;">
-
-        <p>Kantite nan stok</p>
-        <input type="number" name="stock" min="0" value="0" style="width:100%;padding:10px;">
-
-        <p>Foto pwodwi</p>
-        <input type="file" name="image" accept="image/*">
-
-        <p><button type="submit" style="padding:12px 22px;background:#128653;color:white;border:0;border-radius:8px;">Ajoute pwodwi</button></p>
-    </form>
-
-    <hr>
-
-    <h2>Pwodwi yo</h2>
-    {% for product in products %}
-    <div style="background:white;padding:15px;margin:12px 0;border-radius:10px;">
-        <h3>{{ product.name }}</h3>
-        <p>Pri: {{ "{:,.0f}".format(product.price).replace(",", " ") }} GDS</p>
-        <p>Stok: {{ product.stock }}</p>
-        <p>Vizibilite: {% if product.visible %}Vizib{% else %}Kache{% endif %}</p>
-
-        <form method="POST" action="{{ url_for('visibility', pid=product.id) }}" style="display:inline;">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit">Montre / Kache</button>
-        </form>
-
-        <form method="POST" action="{{ url_for('delete_product', pid=product.id) }}" style="display:inline;" onsubmit="return confirm('Ou vle efase pwodwi sa a?');">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" style="background:#c62828;color:white;">Efase</button>
-        </form>
+<div class="admin-page">
+  <div class="admin-hero">
+    <div>
+      <span class="eyebrow">JAMES BUSINESS</span>
+      <h1>Tablo administrasyon</h1>
+      <p>Jere pwodwi, foto, kòmann ak verifikasyon peman yo nan menm espas la.</p>
     </div>
-    {% else %}
-    <p>Poko gen pwodwi.</p>
-    {% endfor %}
+    <a class="btn" href="{{ url_for('home') }}">Wè sit piblik la ↗</a>
+  </div>
 
-    <hr>
+  <nav class="admin-tabs" aria-label="Seksyon administrasyon">
+    <a href="#ajoute">Ajoute pwodwi</a>
+    <a href="#pwodwi">Pwodwi yo</a>
+    <a href="#koman">Kòmann ak peman</a>
+    <a href="#biznis">Enfòmasyon biznis</a>
+  </nav>
 
-    <h2>Kòmann kliyan yo</h2>
-    {% for order in orders %}
-    <div style="background:white;padding:15px;margin:12px 0;border-radius:10px;">
-        <h3>Kòmann #{{ order.id }}</h3>
-        <p>Kliyan: {{ order.customer }}</p>
-        <p>Telefòn: {{ order.phone }}</p>
-        <p>Adrès: {{ order.address }}</p>
-        <p>Peman: {{ order.method }}</p>
-        <p>Referans: {{ order.reference }}</p>
-        <p>Total: {{ "{:,.0f}".format(order.total).replace(",", " ") }} GDS</p>
-        <p>Estati: {{ order.status }}</p>
-
-        <form method="POST" action="{{ url_for('order_status', oid=order.id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <select name="status">
-                <option>Resevwa</option>
-                <option>Peman verifye</option>
-                <option>An preparasyon</option>
-                <option>An livrezon</option>
-                <option>Livre</option>
-                <option>Anile</option>
-            </select>
-            <button type="submit">Mete ajou</button>
-        </form>
+  <section class="admin-section" id="ajoute">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">PWODWI</span><h2>Ajoute yon nouvo pwodwi</h2>
+      <p>Ranpli enfòmasyon yo epi mete foto pwodwi a.</p></div>
     </div>
-    {% else %}
-    <p>Poko gen kòmann.</p>
-    {% endfor %}
-
-    <hr>
-
-    <h2>Enfòmasyon biznis la</h2>
-    <form method="POST" action="{{ url_for('save_settings') }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <p>Non biznis</p>
-        <input name="business_name" value="JAMES BUSINESS" style="width:100%;padding:10px;">
-
-        <p>Slogan</p>
-        <input name="slogan" value="La puissance au service de votre récolte" style="width:100%;padding:10px;">
-
-        <p>Adrès</p>
-        <input name="address" value="Delmas 33, toupre Hôpital La Paix" style="width:100%;padding:10px;">
-
-        <p>MonCash</p>
-        <input name="moncash" value="4782 71 34" style="width:100%;padding:10px;">
-
-        <p>NatCash</p>
-        <input name="natcash" value="3369 99 16" style="width:100%;padding:10px;">
-
-        <p>Non sou kont yo</p>
-        <input name="account_name" value="Septembre Jameson" style="width:100%;padding:10px;">
-
-        <p><button type="submit" style="padding:12px 22px;background:#102a43;color:white;border:0;border-radius:8px;">Anrejistre enfòmasyon yo</button></p>
+    <form class="admin-form" method="POST" action="{{ url_for('save_product') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-fields">
+        <label>Non pwodwi <input name="name" required maxlength="120" placeholder="Egzanp: Moulin Modèl 180"></label>
+        <label>Kalite pwodwi <input name="category" maxlength="80" placeholder="Egzanp: Moulin"></label>
+        <label>Pri an GDS <input type="number" name="price" min="0" step="1" required value="0"></label>
+        <label>Kantite nan stok <input type="number" name="stock" min="0" step="1" value="0"></label>
+        <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3" placeholder="Bay detay sou pwodwi a..."></textarea></label>
+        <label class="wide">Foto pwodwi (JPG, PNG oswa WEBP; maksimòm 5 MB)
+          <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        </label>
+      </div>
+      <label class="check-line"><input type="checkbox" name="price_visible" checked> Montre pri a sou sit la</label>
+      <button class="admin-submit" type="submit">+ Ajoute pwodwi</button>
     </form>
+  </section>
 
+  <section class="admin-section" id="pwodwi">
+    <div class="admin-section-head"><div><span class="eyebrow">KATALÒG</span><h2>Pwodwi yo</h2>
+      <p>Modifye non, pri, stok ak foto; ou ka montre oswa kache yon pwodwi.</p></div>
+      <span class="admin-count">{{ products|length }} pwodwi</span>
+    </div>
+    <div class="admin-product-list">
+      {% for product in products %}
+      <article class="admin-product">
+        <div class="admin-product-top">
+          {% if product.image %}
+            <img class="admin-product-image" src="{{ url_for('static', filename='uploads/' ~ product.image) }}" alt="{{ product.name }}">
+          {% else %}
+            <div class="admin-product-placeholder">⚙<small>PA GEN FOTO</small></div>
+          {% endif %}
+          <div class="admin-product-summary">
+            <h3>{{ product.name }}</h3>
+            <p>{{ product.category or 'San kategori' }} · {{ "{:,.0f}".format(product.price).replace(",", " ") }} GDS</p>
+            <span class="status-chip {% if product.visible %}is-visible{% else %}is-hidden{% endif %}">{% if product.visible %}Vizib sou sit la{% else %}Kache sou sit la{% endif %}</span>
+            <small>Stok: {{ product.stock }}</small>
+          </div>
+        </div>
+        <details class="edit-details">
+          <summary>Modifye pwodwi sa a</summary>
+          <form class="admin-form compact" method="POST" action="{{ url_for('edit_product', pid=product.id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="admin-fields">
+              <label>Non pwodwi <input name="name" required maxlength="120" value="{{ product.name }}"></label>
+              <label>Kategori <input name="category" maxlength="80" value="{{ product.category }}"></label>
+              <label>Pri (GDS) <input type="number" name="price" min="0" step="1" required value="{{ product.price }}"></label>
+              <label>Stok <input type="number" name="stock" min="0" step="1" value="{{ product.stock }}"></label>
+              <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3">{{ product.description }}</textarea></label>
+              <label class="wide">Ranplase foto (kite vid si w vle konsève foto aktyèl la)
+                <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+              </label>
+            </div>
+            <label class="check-line"><input type="checkbox" name="price_visible" {% if product.price_visible %}checked{% endif %}> Montre pri a</label>
+            <button class="admin-submit" type="submit">Sove modifikasyon yo</button>
+          </form>
+        </details>
+        <div class="admin-actions">
+          <form method="POST" action="{{ url_for('visibility', pid=product.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="admin-secondary" type="submit">{% if product.visible %}Kache{% else %}Montre{% endif %}</button>
+          </form>
+          <form method="POST" action="{{ url_for('delete_product', pid=product.id) }}" onsubmit="return confirm('Ou vle efase pwodwi sa a?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="admin-danger" type="submit">Efase</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <p class="admin-empty">Poko gen pwodwi.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section" id="koman">
+    <div class="admin-section-head"><div><span class="eyebrow">SÈVIS KLIYAN</span><h2>Kòmann ak verifikasyon peman</h2>
+      <p>Gade prèv peman kliyan an epi konfime oswa refize peman an.</p></div>
+      <span class="admin-count">{{ orders|length }} dènye kòmann</span>
+    </div>
+    <div class="admin-order-list">
+      {% for order in orders %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>Kòmann #{{ order.id }}</h3><span class="status-chip">{{ order.payment_status or 'An atant' }}</span></div>
+        <div class="admin-order-grid">
+          <div><small>Kliyan</small><b>{{ order.customer }}</b></div>
+          <div><small>Telefòn</small><b>{{ order.phone }}</b></div>
+          <div><small>Adrès</small><b>{{ order.address }}</b></div>
+          <div><small>Pwodwi</small><b>{{ order.items }}</b></div>
+          <div><small>Peman</small><b>{{ order.method }} · {{ order.reference }}</b></div>
+          <div><small>Total</small><b>{{ "{:,.0f}".format(order.total).replace(",", " ") }} GDS</b></div>
+        </div>
+        {% if order.proof_image %}
+          <a class="proof-link" href="{{ url_for('static', filename='uploads/' ~ order.proof_image) }}" target="_blank" rel="noopener">
+            <img src="{{ url_for('static', filename='uploads/' ~ order.proof_image) }}" alt="Prèv peman kòmann {{ order.id }}">
+            <span>Gade foto prèv peman ↗</span>
+          </a>
+        {% else %}
+          <p class="no-proof">Kliyan an poko voye foto prèv peman.</p>
+        {% endif %}
+        <div class="admin-order-controls">
+          <form method="POST" action="{{ url_for('payment_status', oid=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Verifikasyon peman
+              <select name="payment_status" required>
+                <option value="An atant" {% if order.payment_status == 'An atant' %}selected{% endif %}>An atant</option>
+                <option value="Verifye" {% if order.payment_status == 'Verifye' %}selected{% endif %}>Verifye</option>
+                <option value="Refize" {% if order.payment_status == 'Refize' %}selected{% endif %}>Refize</option>
+              </select>
+            </label>
+            <button class="admin-submit" type="submit">Sove verifikasyon</button>
+          </form>
+          <form method="POST" action="{{ url_for('order_status', oid=order.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Eta kòmann
+              <select name="status" required>
+                {% for status in ['Resevwa','Peman verifye','An preparasyon','An livrezon','Livre','Anile'] %}
+                <option value="{{ status }}" {% if order.status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button class="admin-secondary" type="submit">Mete eta ajou</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <p class="admin-empty">Poko gen kòmann.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section" id="biznis">
+    <div class="admin-section-head"><div><span class="eyebrow">KONFIGIRASYON</span><h2>Enfòmasyon biznis la</h2>
+      <p>Modifye enfòmasyon ki parèt nan pye paj sit la.</p></div></div>
+    <form class="admin-form" method="POST" action="{{ url_for('save_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-fields">
+        <label>Non biznis <input name="business_name" value="{{ biz.get('business_name','JAMES BUSINESS') }}" maxlength="250"></label>
+        <label>Slogan <input name="slogan" value="{{ biz.get('slogan','La puissance au service de votre récolte') }}" maxlength="250"></label>
+        <label>Adrès <input name="address" value="{{ biz.get('address','Delmas 33, toupre Hôpital La Paix') }}" maxlength="250"></label>
+        <label>MonCash <input name="moncash" value="{{ biz.get('moncash','4782 71 34') }}" maxlength="250"></label>
+        <label>NatCash <input name="natcash" value="{{ biz.get('natcash','3369 99 16') }}" maxlength="250"></label>
+        <label>Non sou kont yo <input name="account_name" value="{{ biz.get('account_name','Septembre Jameson') }}" maxlength="250"></label>
+      </div>
+      <button class="admin-submit" type="submit">Anrejistre enfòmasyon yo</button>
+    </form>
+  </section>
 </div>
 {% endblock %}
