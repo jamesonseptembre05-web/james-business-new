@@ -238,7 +238,19 @@ def headers(response):
 
 @app.context_processor
 def inject_settings():
-    return {"biz": settings(), "admin_logged": bool(session.get("admin"))}
+    language = session.get("language", "ht")
+    def translate(key):
+        return TRANSLATIONS.get(language, {}).get(key, TRANSLATIONS["ht"].get(key, key))
+    return {"biz": settings(), "admin_logged": bool(session.get("admin")),
+            "lang": language, "languages": LANGUAGES, "t": translate}
+
+
+@app.get("/language/<language>")
+def set_language(language):
+    if language not in LANGUAGES:
+        abort(404)
+    session["language"] = language
+    return redirect(request.referrer or url_for("home"))
 
 
 @app.get("/")
