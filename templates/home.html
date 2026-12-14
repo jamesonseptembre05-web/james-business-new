@@ -4,14 +4,14 @@
 <section class="hero">
   <div class="hero-copy">
     <span class="eyebrow">JAMES BUSINESS STORE</span>
-    <h1>Fòs ak pèfòmans<br><em>pou chak rekòt.</em></h1>
+    <h1>{{ t('hero_title') }}</h1>
     <p>La puissance au service de votre récolte. Dekouvri moulin nou yo ak ekipman ki fèt pou rann travay ou pi fasil.</p>
-    <a class="btn" href="#boutik">Dekouvri pwodwi yo →</a>
+    <a class="btn" href="#boutik">{{ t('discover') }}</a>
 
     <div class="hero-stats">
-      <div><b>Kalite</b><small>Ekipman solid</small></div>
-      <div><b>Pèfòmans</b><small>Travay efikas</small></div>
-      <div><b>Konfyans</b><small>Swivi kòmann</small></div>
+      <div><b>{{ t('quality') }}</b><small>{{ t('solid') }}</small></div>
+      <div><b>{{ t('performance') }}</b><small>{{ t('efficient') }}</small></div>
+      <div><b>{{ t('trust') }}</b><small>{{ t('tracking') }}</small></div>
     </div>
   </div>
 
@@ -32,10 +32,10 @@
 </section>
 
 <div class="trust">
-  <span>✓ Ekipman agrikòl</span>
-  <span>✓ Plizyè metòd peman</span>
-  <span>✓ Sèvis livrezon</span>
-  <span>✓ Sipò kliyan</span>
+  <span>✓ {{ t('agri') }}</span>
+  <span>✓ {{ t('payments') }}</span>
+  <span>✓ {{ t('delivery') }}</span>
+  <span>✓ {{ t('support') }}</span>
 </div>
 
 <section class="section" id="boutik">
@@ -43,9 +43,9 @@
     <div>
       <span class="eyebrow">JAMES BUSINESS STORE</span>
       <h2>Moulen nou yo</h2>
-      <p>Chwazi ekipman ki koresponn ak bezwen ou.</p>
+      <p>{{ t('choose') }}</p>
     </div>
-    <span class="pill">PWODWI NOU YO</span>
+    <span class="pill">{{ t('our_products') }}</span>
   </div>
 
   <div class="products">
@@ -76,22 +76,22 @@
           </strong>
           <a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a>
         </div>
-        <a class="btn" href="{{ url_for('order', product_id=p.id) }}">Kòmande kounye a</a>
+        <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
       </div>
     </article>
     {% else %}
-      <p>Pa gen pwodwi pou montre kounye a.</p>
+      <p>{{ t('no_products') }}</p>
     {% endfor %}
   </div>
 </section>
 
 <section class="cta">
   <div>
-    <span class="eyebrow">BEZWEN ÈD?</span>
-    <h2>Ann jwenn bon ekipman<br>pou aktivite w.</h2>
-    <p>Kontakte ekip JAMES BUSINESS pou plis enfòmasyon sou pwodwi yo.</p>
+    <span class="eyebrow">{{ t('need_help') }}</span>
+    <h2>{{ t('find_equipment') }}</h2>
+    <p>{{ t('contact_team') }}</p>
   </div>
-  <a class="btn light" href="https://wa.me/50947827134" target="_blank" rel="noopener">Pale sou WhatsApp ↗</a>
+  <a class="btn light" href="https://wa.me/50947827134" target="_blank" rel="noopener">{{ t('whatsapp') }}</a>
 </section>
 
 {% endblock %}
