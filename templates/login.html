@@ -9,8 +9,12 @@
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
+        <label>Non itilizatè</label>
+        <input type="text" name="username" placeholder="Pou Direktè prensipal la: direkte" autocomplete="username" required
+        style="width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
+
         <label>{{ t('admin_password') }}</label>
-        <input type="password" name="password" placeholder="{{ t('enter_password') }}" required
+        <input type="password" name="password" placeholder="{{ t('enter_password') }}" autocomplete="current-password" required
         style="width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
         <button type="submit" style="width:100%;padding:13px;background:#128653;color:white;border:0;border-radius:8px;">
