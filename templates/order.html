@@ -1,49 +1,33 @@
 {% extends "base.html" %}
 {% block title %}Fè kòmann - JAMES BUSINESS{% endblock %}
-
 {% block content %}
-<div style="max-width:600px;margin:30px auto;background:white;padding:25px;border-radius:15px;">
-    <h1>{{ t('place_order') }}</h1>
-
-    <h2>{{ p.name }}</h2>
-    <p>{{ p.description }}</p>
-    <h2 style="color:#128653;">{{ "{:,.0f}".format(p.price).replace(",", " ") }} GDS</h2>
-
-    <form method="POST" enctype="multipart/form-data">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-        <label>{{ t('fullname') }}</label>
-        <input name="customer" required placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
-
-        <label>{{ t('phone') }}</label>
-        <input name="phone" required placeholder="{{ t('your_phone') }}" style="width:100%;padding:12px;margin:8px 0;">
-
-        <label>{{ t('address') }}</label>
-        <textarea name="address" required placeholder="{{ t('delivery_where') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
-
-        <label>{{ t('quantity') }}</label>
-        <input type="number" name="quantity" value="1" min="1" required style="width:100%;padding:12px;margin:8px 0;">
-
-        <label>{{ t('payment_method') }}</label>
-        <select name="method" required style="width:100%;padding:12px;margin:8px 0;">
-            <option value="">{{ t('choose_payment') }}</option>
-            <option value="MonCash">MonCash</option>
-            <option value="NatCash">NatCash</option>
-        </select>
-
-        <p>MonCash: 4782 71 34</p>
-        <p>NatCash: 3369 99 16</p>
-        <p>{{ t('account') }}: Septembre Jameson</p>
-
-        <label>{{ t('reference') }}</label>
-        <input name="reference" required placeholder="{{ t('reference_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
-
-        <label>Foto prèv peman (JPG, PNG oswa WEBP; maksimòm 5 MB)</label>
-        <input type="file" name="proof" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
-
-        <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">
-            {{ t('send_order') }}
-        </button>
-    </form>
+<div style="max-width:650px;margin:30px auto;background:white;padding:25px;border-radius:15px;">
+  <h1>{{ t('place_order') }}</h1>
+  <h2>{{ p.name }}</h2>
+  <p>{{ p.description }}</p>
+  {% if p.price_visible and p.price > 0 %}
+    <p>Pri ki afiche: <b>{{ "{:,.0f}".format(p.price).replace(",", " ") }} GDS</b></p>
+  {% else %}
+    <p>Pri a ap konfime avèk ou.</p>
+  {% endif %}
+  <p>Voye demann ou an. Pa fè okenn peman anvan nou konfime pri final la avèk ou.</p>
+  <form method="POST">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ t('fullname') }}</label>
+    <input name="customer" required maxlength="100" placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('phone') }}</label>
+    <input name="phone" required maxlength="40" placeholder="{{ t('your_phone') }}" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('address') }}</label>
+    <textarea name="address" required maxlength="300" placeholder="{{ t('delivery_where') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>Ki koulè ou vle?</label>
+    <input name="color" maxlength="80" placeholder="Egzanp: wouj, nwa, ble..." style="width:100%;padding:12px;margin:8px 0;">
+    <label>Kantite</label>
+    <input type="number" name="quantity" value="1" min="1" max="100" required style="width:100%;padding:12px;margin:8px 0;">
+    <label>Ki pri ou pwopoze? (GDS)</label>
+    <input type="number" name="proposed_price" min="0" step="1" placeholder="Ekri pri ou ta renmen peye" style="width:100%;padding:12px;margin:8px 0;">
+    <label>Mesaj ou pou JAMES BUSINESS</label>
+    <textarea name="customer_message" maxlength="1000" rows="4" placeholder="Kesyon, detay oswa sa ou ta renmen negosye..." style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">Voye demann kòmann</button>
+  </form>
 </div>
 {% endblock %}
