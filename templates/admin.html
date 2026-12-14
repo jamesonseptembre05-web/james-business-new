@@ -170,7 +170,7 @@
         <form class="admin-form compact" method="POST" action="{{ url_for('update_order_offer', oid=order.id) }}" style="margin:16px 0;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <div class="admin-fields">
-            <label>Pri final ou dakò a (GDS)
+            <label>Pri final pou tout kòmann lan (GDS)
               <input type="number" name="final_price" min="0" step="1" value="{{ order.final_price or 0 }}" required>
             </label>
             <label>Validasyon kòmann
