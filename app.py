@@ -41,7 +41,7 @@ TRANSLATIONS = {
  "ht": {
   "home":"Akèy","shop":"Boutik","contact":"Kontak","admin":"Admin","logout":"Soti",
   "payments":"Plizyè metòd peman","contact_us":"Kontakte nou","rights":"Tout dwa rezève.",
-  "hero_title":"Fòs ak pèfòmans pou chak rekòt.","discover":"Dekouvri pwodwi yo →",
+  "hero_title":"Tout sa w bezwen, yon sèl kote.","discover":"Dekouvri pwodwi yo →",
   "quality":"Kalite","solid":"Ekipman solid","performance":"Pèfòmans","efficient":"Travay efikas",
   "trust":"Konfyans","tracking":"Swivi kòmann","agri":"Ekipman agrikòl","delivery":"Sèvis livrezon",
   "support":"Sipò kliyan","mills":"Moulen nou yo","choose":"Chwazi ekipman ki koresponn ak bezwen ou.",
@@ -60,7 +60,7 @@ TRANSLATIONS = {
  "fr": {
   "home":"Accueil","shop":"Boutique","contact":"Contact","admin":"Administration","logout":"Déconnexion",
   "payments":"Plusieurs moyens de paiement","contact_us":"Contactez-nous","rights":"Tous droits réservés.",
-  "hero_title":"La force et la performance pour chaque récolte.","discover":"Découvrir les produits →",
+  "hero_title":"Tout ce qu’il vous faut, au même endroit.","discover":"Découvrir les produits →",
   "quality":"Qualité","solid":"Équipement solide","performance":"Performance","efficient":"Travail efficace",
   "trust":"Confiance","tracking":"Suivi des commandes","agri":"Équipement agricole","delivery":"Service de livraison",
   "support":"Assistance client","mills":"Nos moulins","choose":"Choisissez l’équipement adapté à vos besoins.",
@@ -79,7 +79,7 @@ TRANSLATIONS = {
  "en": {
   "home":"Home","shop":"Shop","contact":"Contact","admin":"Administration","logout":"Log out",
   "payments":"Multiple payment methods","contact_us":"Contact us","rights":"All rights reserved.",
-  "hero_title":"Power and performance for every harvest.","discover":"Discover our products →",
+  "hero_title":"Everything you need, all in one place.","discover":"Discover our products →",
   "quality":"Quality","solid":"Durable equipment","performance":"Performance","efficient":"Efficient work",
   "trust":"Trust","tracking":"Order tracking","agri":"Agricultural equipment","delivery":"Delivery service",
   "support":"Customer support","mills":"Our mills","choose":"Choose the equipment that fits your needs.",
@@ -98,7 +98,7 @@ TRANSLATIONS = {
  "es": {
   "home":"Inicio","shop":"Tienda","contact":"Contacto","admin":"Administración","logout":"Cerrar sesión",
   "payments":"Varios métodos de pago","contact_us":"Contáctenos","rights":"Todos los derechos reservados.",
-  "hero_title":"Fuerza y rendimiento para cada cosecha.","discover":"Descubrir productos →",
+  "hero_title":"Todo lo que necesita, en un solo lugar.","discover":"Descubrir productos →",
   "quality":"Calidad","solid":"Equipo resistente","performance":"Rendimiento","efficient":"Trabajo eficiente",
   "trust":"Confianza","tracking":"Seguimiento de pedidos","agri":"Equipo agrícola","delivery":"Servicio de entrega",
   "support":"Atención al cliente","mills":"Nuestros molinos","choose":"Elija el equipo que se adapte a sus necesidades.",
@@ -284,11 +284,26 @@ def home():
 
 @app.get("/boutik")
 def shop():
+    selected_category = request.args.get("category", "").strip()
     with connect() as c:
-        products = c.execute(
-            "SELECT * FROM products WHERE visible=1 ORDER BY id DESC"
+        categories = c.execute(
+            "SELECT DISTINCT category FROM products "
+            "WHERE visible=1 AND TRIM(COALESCE(category, ''))<>'' "
+            "ORDER BY category COLLATE NOCASE"
         ).fetchall()
-    return render_template("shop.html", products=products)
+        if selected_category:
+            products = c.execute(
+                "SELECT * FROM products WHERE visible=1 AND category=? ORDER BY id DESC",
+                (selected_category,),
+            ).fetchall()
+        else:
+            products = c.execute(
+                "SELECT * FROM products WHERE visible=1 ORDER BY id DESC"
+            ).fetchall()
+    return render_template(
+        "shop.html", products=products, categories=categories,
+        selected_category=selected_category,
+    )
 
 
 @app.get("/galri")
