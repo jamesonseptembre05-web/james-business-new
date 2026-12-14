@@ -1,25 +1,25 @@
 {% extends "base.html" %}
-{% block title %}Koneksyon Admin - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t('admin') }} - JAMES BUSINESS{% endblock %}
 
 {% block content %}
 <div style="max-width:450px;margin:50px auto;background:white;padding:30px;border-radius:15px;">
-    <h1 style="text-align:center;color:#102a43;">Espas Administratè</h1>
-    <p style="text-align:center;">Antre modpas ou pou jere JAMES BUSINESS.</p>
+    <h1 style="text-align:center;color:#102a43;">{{ t('admin_space') }}</h1>
+    <p style="text-align:center;">{{ t('admin_intro') }}</p>
 
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <label>Modpas administratè</label>
-        <input type="password" name="password" placeholder="Antre modpas ou" required
+        <label>{{ t('admin_password') }}</label>
+        <input type="password" name="password" placeholder="{{ t('enter_password') }}" required
         style="width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
         <button type="submit" style="width:100%;padding:13px;background:#128653;color:white;border:0;border-radius:8px;">
-            Konekte
+            {{ t('login') }}
         </button>
     </form>
 
     <p style="text-align:center;margin-top:20px;">
-        <a href="{{ url_for('home') }}">Retounen sou sit la</a>
+        <a href="{{ url_for('home') }}">{{ t('back_home') }}</a>
     </p>
 </div>
 {% endblock %}
