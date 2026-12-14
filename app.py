@@ -264,10 +264,38 @@ def set_language(language):
 @app.get("/")
 def home():
     with connect() as c:
+        featured = c.execute(
+            "SELECT * FROM products WHERE visible=1 ORDER BY id DESC LIMIT 3"
+        ).fetchall()
+    return render_template("home.html", products=featured)
+
+
+@app.get("/boutik")
+def shop():
+    with connect() as c:
         products = c.execute(
             "SELECT * FROM products WHERE visible=1 ORDER BY id DESC"
         ).fetchall()
-    return render_template("home.html", products=products)
+    return render_template("shop.html", products=products)
+
+
+@app.get("/galri")
+def gallery():
+    with connect() as c:
+        products = c.execute(
+            "SELECT * FROM products WHERE visible=1 AND image<>'' ORDER BY id DESC"
+        ).fetchall()
+    return render_template("gallery.html", products=products)
+
+
+@app.get("/ekip")
+def team():
+    return render_template("team.html")
+
+
+@app.get("/kontak")
+def contact():
+    return render_template("contact.html")
 
 
 @app.get("/product/<int:product_id>")
