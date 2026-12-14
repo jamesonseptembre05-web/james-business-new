@@ -177,6 +177,16 @@ def init_db():
             active INTEGER NOT NULL DEFAULT 1,
             created_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
+        CREATE TABLE IF NOT EXISTS staff_tasks(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            assigned_to INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'An atant',
+            due_date TEXT DEFAULT '',
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(assigned_to) REFERENCES staff_accounts(id)
+        );
         """)
         add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
         add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
@@ -453,7 +463,31 @@ def employee_dashboard():
     if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
         session.clear()
         return redirect(url_for("login"))
-    return render_template("employee.html")
+    with connect() as c:
+        tasks = c.execute(
+            "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC",
+            (session["user_id"],),
+        ).fetchall()
+    return render_template("employee.html", tasks=tasks)
+
+
+@app.post("/anplwaye/task/<int:task_id>")
+def employee_update_task(task_id):
+    if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
+        session.clear()
+        return redirect(url_for("login"))
+    status = request.form.get("status", "")
+    if status not in ("An atant", "An kou", "Fini"):
+        abort(400)
+    with connect() as c:
+        result = c.execute(
+            "UPDATE staff_tasks SET status=? WHERE id=? AND assigned_to=?",
+            (status, task_id, session["user_id"]),
+        )
+        if result.rowcount == 0:
+            abort(404)
+    flash("Eta travay la mete ajou.", "success")
+    return redirect(url_for("employee_dashboard"))
 
 
 @app.get("/logout")
@@ -473,8 +507,61 @@ def admin():
             "SELECT id, username, full_name, role, department, active, created_at "
             "FROM staff_accounts ORDER BY id DESC"
         ).fetchall() if session.get("role") == "owner" else []
+        active_staff = c.execute(
+            "SELECT id, full_name, role, department FROM staff_accounts "
+            "WHERE active=1 ORDER BY full_name"
+        ).fetchall()
+        tasks = c.execute("""
+            SELECT staff_tasks.*, staff_accounts.full_name AS assignee
+            FROM staff_tasks JOIN staff_accounts ON staff_accounts.id=staff_tasks.assigned_to
+            ORDER BY staff_tasks.id DESC LIMIT 100
+        """).fetchall()
     return render_template("admin.html", products=products, orders=orders,
-                           members=members, staff=staff)
+                           members=members, staff=staff, active_staff=active_staff,
+                           tasks=tasks)
+
+
+@app.post("/admin/tasks")
+@admin_required
+def create_staff_task():
+    title = request.form.get("title", "").strip()[:160]
+    description = request.form.get("description", "").strip()[:1000]
+    due_date = request.form.get("due_date", "").strip()[:10]
+    try:
+        assigned_to = int(request.form.get("assigned_to", "0"))
+    except ValueError:
+        assigned_to = 0
+    if not title:
+        flash("Tit travay la obligatwa.", "error")
+        return redirect(url_for("admin") + "#travay-ekip")
+    with connect() as c:
+        person = c.execute(
+            "SELECT id FROM staff_accounts WHERE id=? AND active=1 AND role='employee'",
+            (assigned_to,),
+        ).fetchone()
+        if not person:
+            flash("Chwazi yon anplwaye ki gen kont aktif.", "error")
+            return redirect(url_for("admin") + "#travay-ekip")
+        c.execute(
+            "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?)",
+            (title, description, assigned_to, due_date),
+        )
+    flash("Travay la bay anplwaye a.", "success")
+    return redirect(url_for("admin") + "#travay-ekip")
+
+
+@app.post("/admin/tasks/<int:task_id>")
+@admin_required
+def admin_update_task(task_id):
+    status = request.form.get("status", "")
+    if status not in ("An atant", "An kou", "Fini"):
+        abort(400)
+    with connect() as c:
+        result = c.execute("UPDATE staff_tasks SET status=? WHERE id=?", (status, task_id))
+        if result.rowcount == 0:
+            abort(404)
+    flash("Eta travay la modifye.", "success")
+    return redirect(url_for("admin") + "#travay-ekip")
 
 
 @app.post("/admin/staff")
