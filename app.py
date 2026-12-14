@@ -35,6 +35,9 @@ limiter = Limiter(
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
+from customer_auth import customer_auth
+app.register_blueprint(customer_auth)
+
 LANGUAGES = ("ht", "fr", "en", "es")
 TRANSLATIONS = {
  "ht": {
