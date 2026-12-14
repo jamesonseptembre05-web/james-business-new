@@ -170,6 +170,10 @@ def init_db():
         add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
         add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
         add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
+        add_column(c, "orders", "color", "TEXT DEFAULT ''")
+        add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
+        add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
+        add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
 
         count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if count == 0:
@@ -339,35 +343,34 @@ def order(product_id):
         customer = request.form.get("customer", "").strip()[:100]
         phone = request.form.get("phone", "").strip()[:40]
         address = request.form.get("address", "").strip()[:300]
-        method = request.form.get("method", "")
-        reference = request.form.get("reference", "").strip()[:100]
+        color = request.form.get("color", "").strip()[:80]
+        customer_message = request.form.get("customer_message", "").strip()[:1000]
         try:
             quantity = max(1, min(100, int(request.form.get("quantity", "1"))))
         except ValueError:
             quantity = 1
+        try:
+            proposed_price = max(0, int(request.form.get("proposed_price", "0") or 0))
+        except ValueError:
+            proposed_price = 0
 
-        proof_file = request.files.get("proof")
-        upload_error = check_image_upload(proof_file)
-        if not customer or not phone or not address or method not in ("MonCash", "NatCash") or not reference:
-            flash("Tanpri ranpli tout chan obligatwa yo.", "error")
-        elif upload_error:
-            flash(upload_error, "error")
+        if not customer or not phone or not address:
+            flash("Tanpri ranpli non, telefòn ak adrès ou.", "error")
         else:
-            proof = save_image(proof_file)
-            total = int(product["price"]) * quantity
             with connect() as c:
                 c.execute("""
                     INSERT INTO orders
-                    (customer, phone, address, method, reference, items, total, proof_image)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (customer, phone, address, method, reference, items, total,
+                     color, proposed_price, final_price, customer_message,
+                     status, payment_status)
+                    VALUES (?, ?, ?, '', '', ?, ?, ?, ?, 0, ?, 'An atant', 'An atant')
                 """, (
-                    customer, phone, address, method, reference,
-                    f'{product["name"]} x {quantity}', total, proof,
+                    customer, phone, address,
+                    f'{product["name"]} x {quantity}', 0,
+                    color, proposed_price, customer_message,
                 ))
-            flash(
-                "Kòmann resevwa. Peman an rete an atant jiskaske administratè a verifye l.",
-                "success",
-            )
+                order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+            flash(f"Kòmann #{order_id} resevwa! N ap kontakte w pou dakò sou pri final la.", "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
 
@@ -400,6 +403,28 @@ def admin():
         orders = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
         members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
     return render_template("admin.html", products=products, orders=orders, members=members)
+
+
+@app.post("/admin/order/<int:oid>/offer")
+@admin_required
+def update_order_offer(oid):
+    try:
+        final_price = max(0, int(request.form.get("final_price", "0")))
+    except ValueError:
+        flash("Pri final la pa valab.", "error")
+        return redirect(url_for("admin") + "#koman")
+    status = request.form.get("status", "An atant")
+    if status not in ("An atant", "Valide", "Refize", "An preparasyon", "An livrezon", "Livre", "Anile"):
+        abort(400)
+    with connect() as c:
+        order_row = c.execute("SELECT id FROM orders WHERE id=?", (oid,)).fetchone()
+        if not order_row:
+            abort(404)
+        c.execute("UPDATE orders SET final_price=?, total=?, status=? WHERE id=?",
+                  (final_price, final_price, status, oid))
+        order_row = c.execute("SELECT customer, phone, items FROM orders WHERE id=?", (oid,)).fetchone()
+    flash(f"Pri final ak eta kòmann #{oid} mete ajou.", "success")
+    return redirect(url_for("admin") + "#koman")
 
 
 @app.post("/admin/team")
