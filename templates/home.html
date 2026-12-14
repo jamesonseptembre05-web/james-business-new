@@ -45,6 +45,35 @@
   <a class="home-link-card" href="{{ url_for('contact') }}"><span>✆</span><b>Kontakte nou</b><small>Poze kesyon oswa mande enfòmasyon.</small><strong>Kontakte nou →</strong></a>
 </section>
 
+{% if members %}
+<section class="section" id="equipe-akey">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">JAMES BUSINESS</span>
+      <h2>Jesyonè ak ekip nou</h2>
+      <p>Men kèk moun k ap travay pou sèvi kliyan nou yo.</p>
+    </div>
+    <a class="btn" href="{{ url_for('team') }}">Wè tout ekip la →</a>
+  </div>
+  <div class="team-grid">
+    {% for member in members %}
+    <article class="team-card">
+      {% if member.image %}
+        <img src="{{ url_for('static', filename='uploads/' ~ member.image) }}" alt="{{ member.name }}" loading="lazy">
+      {% else %}
+        <div class="team-photo-placeholder">JB</div>
+      {% endif %}
+      <div class="team-card-body">
+        <h2>{{ member.name }}</h2>
+        <strong>{{ member.role }}</strong>
+        {% if member.bio %}<p>{{ member.bio }}</p>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 <section class="cta">
   <div>
     <span class="eyebrow">{{ t('need_help') }}</span>
