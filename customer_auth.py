@@ -146,11 +146,10 @@ def customer_register():
         send_security_email(email, "Verifye kont JAMES BUSINESS",
             f"Bonjou {name},\n\nKlike sou lyen sa a pou verifye imèl ou (li ekspire nan 30 minit):\n{link}\n\nSi se pa ou ki mande kont sa a, inyore mesaj la.")
     except Exception:
-        with db() as c:
-            c.execute("DELETE FROM customer_tokens WHERE customer_id=? AND purpose='verify'", (customer_id,))
-            c.execute("DELETE FROM customers WHERE id=? AND verified=0", (customer_id,))
+        # Kenbe kont lan ak modpas hash la menm si sèvis imèl la pa disponib.
+        # Lè kliyan an soumèt fòm nan ankò, n ap kreye yon nouvo lyen verifikasyon.
         current_app.logger.exception("Customer verification email failed")
-        flash("Nou pa kapab voye imèl verifikasyon an kounye a. Eseye ankò pita.", "error")
+        flash("Kont ou anrejistre, men imèl verifikasyon an poko ka voye. Eseye ankò pita oswa kontakte nou.", "error")
         return render_template("customer_register.html"), 503
     flash("Nou voye yon lyen verifikasyon nan imèl ou. Tcheke bwat resepsyon ak spam.", "success")
     return redirect(url_for("customer_auth.customer_login"))
