@@ -5,6 +5,7 @@ import io
 import zipfile
 import tempfile
 import shutil
+import hmac
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
@@ -637,6 +638,54 @@ def download_backup():
                 "Keep this ZIP private because it may contain customer and business data.\n"
             )
 
+    archive_buffer.seek(0)
+    return send_file(
+        archive_buffer,
+        mimetype="application/zip",
+        as_attachment=True,
+        download_name=f"james_business_backup_{stamp}.zip",
+        max_age=0,
+    )
+
+
+@app.get("/api/automatic-backup")
+def automatic_backup():
+    """Private endpoint for Google Apps Script daily Drive backups."""
+    expected = os.environ.get("BACKUP_API_TOKEN", "")
+    supplied = request.headers.get("Authorization", "")
+    if not expected or len(expected) < 32:
+        abort(503)
+    if not hmac.compare_digest(supplied, f"Bearer {expected}"):
+        abort(401)
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    archive_buffer = io.BytesIO()
+    with tempfile.TemporaryDirectory() as temp_dir:
+        snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
+        source = sqlite3.connect(DB_PATH)
+        snapshot = sqlite3.connect(str(snapshot_path))
+        try:
+            source.backup(snapshot)
+        finally:
+            snapshot.close()
+            source.close()
+
+        with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.write(snapshot_path, "james_business.db")
+            if UPLOAD_DIR.exists():
+                for file_path in UPLOAD_DIR.rglob("*"):
+                    if file_path.is_file():
+                        archive.write(
+                            file_path,
+                            str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
+                        )
+            archive.writestr(
+                "BACKUP_README.txt",
+                "JAMES BUSINESS automatic backup\n"
+                f"Created: {stamp}\n"
+                "Contains the SQLite database and uploaded files.\n"
+                "Keep this ZIP private because it may contain customer and business data.\n"
+            )
     archive_buffer.seek(0)
     return send_file(
         archive_buffer,
