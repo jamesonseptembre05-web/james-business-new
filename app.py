@@ -4,6 +4,7 @@ import secrets
 import io
 import zipfile
 import tempfile
+import shutil
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
@@ -30,7 +31,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
-    MAX_CONTENT_LENGTH=5 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=50 * 1024 * 1024,
 )
 CSRFProtect(app)
 limiter = Limiter(
@@ -503,6 +504,104 @@ def logout():
     session.clear()
     flash("Ou dekonekte.", "success")
     return redirect(url_for("home"))
+
+@app.post("/admin/restore")
+@owner_required
+def restore_backup():
+    """Validate and restore a ZIP backup made by the owner-only backup route."""
+    backup_file = request.files.get("backup_file")
+    if not backup_file or not backup_file.filename:
+        flash("Chwazi fichye ZIP sovgad la anvan.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if not backup_file.filename.lower().endswith(".zip"):
+        flash("Fichye a dwe yon ZIP backup JAMES BUSINESS.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if request.form.get("confirm_restore") != "yes":
+        flash("Ou dwe konfime ou konprann restorasyon an ap ranplase done aktyèl yo.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    safety_dir = ROOT / ".restore_safety"
+    safety_dir.mkdir(parents=True, exist_ok=True)
+    temp_dir = Path(tempfile.mkdtemp(prefix="restore_", dir=str(ROOT)))
+    old_db = safety_dir / f"database_before_restore_{stamp}.db"
+    old_uploads = safety_dir / f"uploads_before_restore_{stamp}"
+    db_replaced = False
+
+    try:
+        zip_path = temp_dir / "uploaded_backup.zip"
+        backup_file.save(zip_path)
+        staged_db = temp_dir / "james_business.db"
+        staged_uploads = temp_dir / "uploads"
+        staged_uploads.mkdir()
+
+        with zipfile.ZipFile(zip_path, "r") as archive:
+            infos = archive.infolist()
+            if len(infos) > 2000 or sum(item.file_size for item in infos) > 100 * 1024 * 1024:
+                raise ValueError("Backup la twò gwo oswa li gen twòp fichye.")
+            if archive.testzip() is not None:
+                raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
+            names = {item.filename for item in infos}
+            if "james_business.db" not in names:
+                raise ValueError("Mwen pa jwenn james_business.db nan ZIP la.")
+            for item in infos:
+                name = item.filename.replace("\\", "/")
+                parts = Path(name).parts
+                if name.startswith("/") or ".." in parts:
+                    raise ValueError("ZIP la gen yon chemen fichye ki pa an sekirite.")
+                if name == "james_business.db":
+                    with archive.open(item) as source, staged_db.open("wb") as target:
+                        shutil.copyfileobj(source, target)
+                elif name.startswith("uploads/") and not item.is_dir():
+                    relative = Path(*parts[1:])
+                    if not relative.parts:
+                        continue
+                    target_path = staged_uploads / relative
+                    target_path.parent.mkdir(parents=True, exist_ok=True)
+                    with archive.open(item) as source, target_path.open("wb") as target:
+                        shutil.copyfileobj(source, target)
+
+        check = sqlite3.connect(str(staged_db))
+        try:
+            integrity = check.execute("PRAGMA integrity_check").fetchone()[0]
+            tables = {row[0] for row in check.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )}
+            if integrity != "ok" or not {"products", "orders", "settings"}.issubset(tables):
+                raise ValueError("Bazdone ki nan ZIP la pa sanble ak bazdone JAMES BUSINESS ki valab.")
+        finally:
+            check.close()
+
+        live_db = Path(DB_PATH)
+        live_db.parent.mkdir(parents=True, exist_ok=True)
+        if live_db.exists():
+            shutil.copy2(live_db, old_db)
+        if UPLOAD_DIR.exists():
+            shutil.move(str(UPLOAD_DIR), str(old_uploads))
+        try:
+            os.replace(str(staged_db), str(live_db))
+            db_replaced = True
+            UPLOAD_DIR.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(staged_uploads), str(UPLOAD_DIR))
+        except Exception:
+            if db_replaced and old_db.exists():
+                os.replace(str(old_db), str(live_db))
+            if old_uploads.exists() and not UPLOAD_DIR.exists():
+                shutil.move(str(old_uploads), str(UPLOAD_DIR))
+            raise
+
+        flash("Restorasyon fini. Bazdone ak foto backup la retabli sou sit la.", "success")
+    except (zipfile.BadZipFile, OSError, sqlite3.Error, ValueError) as error:
+        if old_uploads.exists() and not UPLOAD_DIR.exists():
+            shutil.move(str(old_uploads), str(UPLOAD_DIR))
+        if old_db.exists() and not Path(DB_PATH).exists():
+            os.replace(str(old_db), str(Path(DB_PATH)))
+        flash(f"Restorasyon an pa fèt: {error}", "error")
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+
+    return redirect(url_for("admin") + "#sovgad")
+
 
 @app.get("/admin/backup")
 @owner_required
