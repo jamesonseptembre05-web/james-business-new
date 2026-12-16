@@ -43,7 +43,7 @@
     <a href="#ekip">Ekip nou</a>
     {% if current_role == 'owner' %}<a href="#ko-direktris">Ko-direktris</a><a href="#kont-anplwaye">Kont anplwaye</a>{% endif %}
     <a href="#travay-ekip">Travay ekip la</a>
-    <a href="#koman">Kòmann ak peman</a>
+    <a href="#koman">Kòmann ak peman {% if new_orders_count %}<span class="status-chip">{{ new_orders_count }} nouvo</span>{% endif %}</a>
     <a href="#biznis">Enfòmasyon biznis</a>
   </nav>
 
@@ -351,7 +351,8 @@
 
   <section class="admin-section" id="koman">
     <div class="admin-section-head"><div><span class="eyebrow">SÈVIS KLIYAN</span><h2>Kòmann ak verifikasyon peman</h2>
-      <p>Gade prèv peman kliyan an epi konfime oswa refize peman an.</p></div>
+      <p>Gade prèv peman kliyan an epi konfime oswa refize peman an.</p>
+      {% if new_orders_count %}<p class="status-chip is-hidden">🔔 {{ new_orders_count }} nouvo kòmann ap tann tretman.</p>{% endif %}</div>
       <span class="admin-count">{{ orders|length }} dènye kòmann</span>
     </div>
     <div class="admin-order-list">
@@ -400,6 +401,9 @@
         <a class="admin-secondary" style="display:inline-block;text-decoration:none;margin:8px 0;padding:10px 14px;"
            href="https://wa.me/{{ order.phone|replace('+','')|replace(' ','')|replace('-','') }}?text={{ ('Bonjou ' ~ order.customer ~ ', konsènan kòmann #' ~ order.id ~ ' pou ' ~ order.items ~ '. Pri final nou pwopoze: ' ~ (order.final_price or 0) ~ ' GDS. Tanpri reponn nou pou n dakò sou detay yo.')|urlencode }}"
            target="_blank" rel="noopener">Pale ak kliyan an sou WhatsApp ↗</a>
+        {% if order.status == 'Livre' and order.payment_status == 'Verifye' and order.final_price and order.receipt_token %}
+          <p><a class="admin-submit" style="display:inline-block;text-decoration:none;margin:8px 0;padding:10px 14px;" href="{{ url_for('customer_receipt', token=order.receipt_token, _external=True) }}" target="_blank" rel="noopener">Gade resi kliyan an ↗</a></p>
+        {% endif %}
         <div class="admin-order-controls">
           <form method="POST" action="{{ url_for('payment_status', oid=order.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
