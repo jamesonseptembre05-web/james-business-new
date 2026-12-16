@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Jesyon depatman - JAMES BUSINESS{% endblock %}
+{% block content %}
+<section class="admin-page">
+  <div class="admin-hero">
+    <div><span class="eyebrow">JAMES BUSINESS · RESPONSAB</span>
+      <h1>Jesyon depatman: {{ department }}</h1>
+      <p>Ou ka jere sèlman anplwaye ki nan depatman sa a.</p>
+    </div>
+    <a class="btn" href="{{ url_for('logout') }}">Dekonekte</a>
+  </div>
+
+  <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">EKIP OU</span><h2>Anplwaye depatman an</h2>
+      <p>Kreye kont, reset modpas, oswa bloke/debloke kont anplwaye nan depatman ou sèlman.</p></div>
+      <span class="admin-count">{{ staff|length }} anplwaye</span>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('manager_add_staff') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>+ Kreye kont anplwaye</h3>
+      <div class="admin-fields">
+        <label>Non konplè <input name="full_name" required maxlength="120"></label>
+        <label>Non itilizatè <input name="username" required maxlength="60" autocomplete="off"></label>
+        <label class="wide">Modpas inisyal (omwen 10 karaktè)
+          <input type="password" name="password" minlength="10" required autocomplete="new-password">
+        </label>
+      </div>
+      <button class="admin-submit" type="submit">Kreye kont</button>
+    </form>
+    <div class="admin-product-list">
+      {% for person in staff %}
+      <article class="admin-product">
+        <div class="admin-product-summary">
+          <h3>{{ person.full_name }}</h3><p>@{{ person.username }} · {{ person.department }}</p>
+          <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">
+            {% if person.active %}Kont aktif{% else %}Kont bloke{% endif %}
+          </span>
+        </div>
+        <form class="admin-form compact" method="POST" action="{{ url_for('manager_reset_staff_password', staff_id=person.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Nouvo modpas (omwen 10 karaktè)
+            <input type="password" name="password" minlength="10" required autocomplete="new-password">
+          </label>
+          <button class="admin-secondary" type="submit">Reset modpas</button>
+        </form>
+        <form method="POST" action="{{ url_for('manager_toggle_staff', staff_id=person.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="{% if person.active %}admin-danger{% else %}admin-secondary{% endif %}" type="submit">
+            {% if person.active %}Bloke kont{% else %}Debloke kont{% endif %}
+          </button>
+        </form>
+      </article>
+      {% else %}<p class="admin-empty">Pa gen anplwaye nan depatman sa a pou kounye a.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">ÒGANIZASYON</span><h2>Travay depatman an</h2>
+      <p>Bay travay sèlman bay anplwaye aktif nan depatman ou.</p></div>
+      <span class="admin-count">{{ tasks|length }} travay</span>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('manager_create_task') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-fields">
+        <label>Tit travay la <input name="title" required maxlength="160"></label>
+        <label>Anplwaye
+          <select name="assigned_to" required>
+            <option value="">Chwazi anplwaye</option>
+            {% for person in staff if person.active %}
+            <option value="{{ person.id }}">{{ person.full_name }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Dat limit <input type="date" name="due_date"></label>
+        <label class="wide">Detay <textarea name="description" maxlength="1000" rows="3"></textarea></label>
+      </div>
+      <button class="admin-submit" type="submit">Bay travay la</button>
+    </form>
+    <div class="admin-order-list">
+      {% for task in tasks %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
+        <p><b>Responsab:</b> {{ task.assignee }} · <b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
+        <p>{{ task.description or 'Pa gen detay.' }}</p>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen travay nan depatman sa a.</p>{% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}
