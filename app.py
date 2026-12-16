@@ -498,6 +498,10 @@ def order(product_id):
         address = request.form.get("address", "").strip()[:300]
         color = request.form.get("color", "").strip()[:80]
         customer_message = request.form.get("customer_message", "").strip()[:1000]
+        method = request.form.get("method", "Apre validasyon").strip()
+        if method not in ("MonCash", "NatCash", "Apre validasyon"):
+            method = "Apre validasyon"
+        reference = request.form.get("reference", "").strip()[:100]
         try:
             quantity = max(1, min(100, int(request.form.get("quantity", "1"))))
         except ValueError:
@@ -525,9 +529,9 @@ def order(product_id):
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
                      proof_image, status, payment_status)
-                    VALUES (?, ?, ?, '', '', ?, ?, ?, ?, 0, ?, ?, 'An atant', 'An atant')
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'An atant', 'An atant')
                 """, (
-                    customer, phone, address,
+                    customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
                     color, proposed_price, customer_message, proof_image,
                 ))
