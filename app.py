@@ -10,6 +10,8 @@ import re
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
 
 from flask import (
     Flask, render_template, request, redirect,
@@ -337,12 +339,46 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED
 
 
-def save_image(file):
+def image_url(value):
+    if not value:
+        return ""
+    value = str(value)
+    if value.startswith(("https://", "http://")):
+        return value
+    return url_for("static", filename="uploads/" + value)
+
+
+app.jinja_env.globals["image_url"] = image_url
+
+
+def save_image(file, folder="misc"):
     if not file or not file.filename:
         return ""
     if not allowed_file(file.filename):
         raise ValueError("Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
+    data = file.read()
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    bucket = os.environ.get("SUPABASE_BUCKET", "")
+    if supabase_url and supabase_key and bucket:
+        object_path = f"{folder}/{name}"
+        endpoint = f"{supabase_url}/storage/v1/object/{bucket}/{object_path}"
+        req = Request(endpoint, data=data, method="POST", headers={
+            "Authorization": f"Bearer {supabase_key}",
+            "apikey": supabase_key,
+            "Content-Type": file.mimetype or "application/octet-stream",
+            "x-upsert": "false",
+        })
+        try:
+            with urlopen(req, timeout=30) as response:
+                if response.status not in (200, 201):
+                    raise ValueError("Supabase pa t aksepte foto a.")
+        except (HTTPError, URLError, TimeoutError, OSError) as error:
+            raise ValueError(f"Upload foto a echwe. Verifye koneksyon Supabase la. ({type(error).__name__})")
+        return f"{supabase_url}/storage/v1/object/public/{bucket}/{object_path}"
+    # Kenbe ansyen metòd la si Supabase poko konfigire.
+    file.stream.seek(0)
     file.save(UPLOAD_DIR / name)
     return name
 
@@ -1132,7 +1168,7 @@ def add_team_member():
     if upload_error:
         flash(upload_error, "error")
         return redirect(url_for("admin") + "#ekip")
-    image = save_image(image_file)
+    image = save_image(image_file, "team")
     with connect() as c:
         c.execute("INSERT INTO team_members(name, role, bio, image) VALUES(?,?,?,?)", (name, role, bio, image))
     flash("Manm ekip la ajoute.", "success")
@@ -1155,7 +1191,7 @@ def edit_team_member(member_id):
         if upload_error:
             flash(upload_error, "error")
             return redirect(url_for("admin") + "#ekip")
-        image = save_image(image_file) or row["image"]
+        image = save_image(image_file, "team") or row["image"]
         c.execute("UPDATE team_members SET name=?, role=?, bio=?, image=? WHERE id=?", (name, role, bio, image, member_id))
     flash("Enfòmasyon manm ekip la modifye.", "success")
     return redirect(url_for("admin") + "#ekip")
@@ -1194,7 +1230,7 @@ def save_product():
     if upload_error:
         flash(upload_error, "error")
         return redirect(url_for("admin"))
-    image = save_image(image_file)
+    image = save_image(image_file, "products")
     with connect() as c:
         c.execute("""
             INSERT INTO products
@@ -1235,7 +1271,7 @@ def edit_product(pid):
         if upload_error:
             flash(upload_error, "error")
             return redirect(url_for("admin"))
-        image = save_image(image_file) or row["image"]
+        image = save_image(image_file, "products") or row["image"]
         c.execute("""
             UPDATE products
             SET name=?, category=?, description=?, price=?, stock=?, image=?, price_visible=?
