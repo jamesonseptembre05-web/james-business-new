@@ -181,7 +181,7 @@ def init_db():
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             username TEXT NOT NULL UNIQUE,
             full_name TEXT NOT NULL,
-            role TEXT NOT NULL CHECK(role IN ('codirector','employee')),
+            role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
             department TEXT NOT NULL DEFAULT 'Jeneral',
             password_hash TEXT NOT NULL,
             active INTEGER NOT NULL DEFAULT 1,
@@ -206,6 +206,32 @@ def init_db():
         add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
         add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
+        # Migrate older databases whose role constraint did not include managers.
+        table_sql = c.execute(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='staff_accounts'"
+        ).fetchone()[0]
+        if "'manager'" not in table_sql:
+            c.execute("""
+                CREATE TABLE staff_accounts_new(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    full_name TEXT NOT NULL,
+                    role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
+                    department TEXT NOT NULL DEFAULT 'Jeneral',
+                    password_hash TEXT NOT NULL,
+                    active INTEGER NOT NULL DEFAULT 1,
+                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                    password_changed_at TEXT DEFAULT ''
+                )
+            """)
+            c.execute("""
+                INSERT INTO staff_accounts_new
+                (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at)
+                SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at
+                FROM staff_accounts
+            """)
+            c.execute("DROP TABLE staff_accounts")
+            c.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
 
         count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if count == 0:
@@ -264,6 +290,20 @@ def admin_required(fn):
         if session.get("role") == "employee":
             return redirect(url_for("employee_dashboard"))
         if session.get("role") not in ("owner", "codirector"):
+            if session.get("role") == "manager":
+                return redirect(url_for("manager_dashboard"))
+            abort(403)
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def manager_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin") or not account_is_active():
+            session.clear()
+            return redirect(url_for("employee_login"))
+        if session.get("role") != "manager":
             abort(403)
         return fn(*args, **kwargs)
     return wrapper
@@ -469,9 +509,121 @@ def login():
             session.permanent = True
             if account["role"] == "employee":
                 return redirect(url_for("employee_dashboard"))
+            if account["role"] == "manager":
+                return redirect(url_for("manager_dashboard"))
             return redirect(url_for("admin"))
         flash("Non itilizatè a oswa modpas la pa kòrèk.", "error")
     return render_template("login.html")
+
+
+@app.get("/responsab")
+@manager_required
+def manager_dashboard():
+    department = session.get("department", "")
+    with connect() as c:
+        staff = c.execute(
+            "SELECT id, username, full_name, department, active, password_changed_at "
+            "FROM staff_accounts WHERE role='employee' AND department=? ORDER BY full_name",
+            (department,),
+        ).fetchall()
+        tasks = c.execute("""
+            SELECT staff_tasks.*, staff_accounts.full_name AS assignee
+            FROM staff_tasks JOIN staff_accounts ON staff_accounts.id=staff_tasks.assigned_to
+            WHERE staff_accounts.department=? AND staff_accounts.role='employee'
+            ORDER BY staff_tasks.id DESC LIMIT 100
+        """, (department,)).fetchall()
+    return render_template("manager.html", staff=staff, tasks=tasks, department=department)
+
+
+@app.post("/responsab/staff")
+@manager_required
+def manager_add_staff():
+    username = request.form.get("username", "").strip().lower()[:60]
+    full_name = request.form.get("full_name", "").strip()[:120]
+    password = request.form.get("password", "")
+    department = session.get("department", "")
+    if not username or not username.replace("_", "").replace("-", "").isalnum() or not full_name:
+        flash("Verifye non ak non itilizatè a.", "error")
+        return redirect(url_for("manager_dashboard"))
+    if len(password) < 10:
+        flash("Modpas la dwe gen omwen 10 karaktè.", "error")
+        return redirect(url_for("manager_dashboard"))
+    try:
+        with connect() as c:
+            c.execute("""
+                INSERT INTO staff_accounts
+                (username, full_name, role, department, password_hash, password_changed_at)
+                VALUES (?, ?, 'employee', ?, ?, CURRENT_TIMESTAMP)
+            """, (username, full_name, department, generate_password_hash(password)))
+    except sqlite3.IntegrityError:
+        flash("Non itilizatè sa a deja egziste.", "error")
+        return redirect(url_for("manager_dashboard"))
+    flash("Kont anplwaye a kreye nan depatman ou.", "success")
+    return redirect(url_for("manager_dashboard"))
+
+
+@app.post("/responsab/staff/<int:staff_id>/password")
+@manager_required
+def manager_reset_staff_password(staff_id):
+    password = request.form.get("password", "")
+    if len(password) < 10:
+        flash("Modpas la dwe gen omwen 10 karaktè.", "error")
+        return redirect(url_for("manager_dashboard"))
+    with connect() as c:
+        result = c.execute("""
+            UPDATE staff_accounts
+            SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now')
+            WHERE id=? AND role='employee' AND department=?
+        """, (generate_password_hash(password), staff_id, session.get("department", "")))
+        if result.rowcount == 0:
+            abort(404)
+    flash("Modpas la reset; ansyen sesyon an sispann mache.", "success")
+    return redirect(url_for("manager_dashboard"))
+
+
+@app.post("/responsab/staff/<int:staff_id>/toggle")
+@manager_required
+def manager_toggle_staff(staff_id):
+    with connect() as c:
+        person = c.execute("""
+            SELECT active FROM staff_accounts
+            WHERE id=? AND role='employee' AND department=?
+        """, (staff_id, session.get("department", ""))).fetchone()
+        if not person:
+            abort(404)
+        c.execute("UPDATE staff_accounts SET active=? WHERE id=?",
+                  (0 if person["active"] else 1, staff_id))
+    flash("Estati kont lan modifye.", "success")
+    return redirect(url_for("manager_dashboard"))
+
+
+@app.post("/responsab/tasks")
+@manager_required
+def manager_create_task():
+    title = request.form.get("title", "").strip()[:160]
+    description = request.form.get("description", "").strip()[:1000]
+    due_date = request.form.get("due_date", "").strip()[:10]
+    try:
+        assigned_to = int(request.form.get("assigned_to", "0"))
+    except ValueError:
+        assigned_to = 0
+    if not title:
+        flash("Tit travay la obligatwa.", "error")
+        return redirect(url_for("manager_dashboard"))
+    with connect() as c:
+        person = c.execute("""
+            SELECT id FROM staff_accounts
+            WHERE id=? AND active=1 AND role='employee' AND department=?
+        """, (assigned_to, session.get("department", ""))).fetchone()
+        if not person:
+            flash("Chwazi yon anplwaye aktif nan depatman ou.", "error")
+            return redirect(url_for("manager_dashboard"))
+        c.execute("""
+            INSERT INTO staff_tasks(title, description, assigned_to, due_date)
+            VALUES(?,?,?,?)
+        """, (title, description, assigned_to, due_date))
+    flash("Travay la bay anplwaye a.", "success")
+    return redirect(url_for("manager_dashboard"))
 
 
 @app.get("/anplwaye")
@@ -819,7 +971,7 @@ def add_staff_account():
     if len(password) < 10:
         flash("Modpas la dwe gen omwen 10 karaktè.", "error")
         return redirect(url_for("admin") + "#kont-anplwaye")
-    if not full_name or role not in ("codirector", "employee"):
+    if not full_name or role not in ("codirector", "manager", "employee"):
         abort(400)
     with connect() as c:
         if role == "codirector":
