@@ -1182,7 +1182,12 @@ def update_order_offer(oid):
             abort(404)
         c.execute("UPDATE orders SET final_price=?, total=?, status=? WHERE id=?",
                   (final_price, final_price, status, oid))
-        order_row = c.execute("SELECT customer, phone, items FROM orders WHERE id=?", (oid,)).fetchone()
+        order_row = c.execute("SELECT customer, phone, items, payment_status, receipt_token FROM orders WHERE id=?", (oid,)).fetchone()
+        if status == "Livre" and order_row["payment_status"] == "Verifye" and final_price and not order_row["receipt_token"]:
+            c.execute(
+                "UPDATE orders SET receipt_token=? WHERE id=?",
+                (secrets.token_urlsafe(32), oid),
+            )
     flash(f"Pri final ak eta kòmann #{oid} mete ajou.", "success")
     return redirect(url_for("admin") + "#koman")
 
