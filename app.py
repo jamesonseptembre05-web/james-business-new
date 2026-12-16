@@ -525,13 +525,20 @@ def order(product_id):
             flash("Kòmann pa voye: tanpri ranpli non konplè, telefòn ak adrès livrezon ou.", "error")
         elif not quantity_valid:
             flash("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "error")
-        elif method not in ("MonCash", "NatCash", "Apre validasyon"):
+        elif method not in ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)"):
             flash("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "error")
-        elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone):
-            flash("Kòmann pa voye: antre non moun ki voye peman an ak nimewo telefòn li.", "error")
+        elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference):
+            flash("Kòmann pa voye: pou MonCash/NatCash, antre non ak telefòn moun ki peye a ansanm ak referans tranzaksyon an.", "error")
+        elif method in ("MonCash", "NatCash") and not proof_file:
+            flash("Kòmann pa voye: si ou chwazi MonCash oswa NatCash, ou dwe mete foto prèv peman an.", "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
+            if method == "Lajan kach (nan men)":
+                reference = ""
+                payer_name = ""
+                payer_phone = ""
+                proof_file = None
             try:
                 proof_image = save_image(proof_file, "payments")
             except ValueError as error:
