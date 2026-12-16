@@ -6,6 +6,7 @@ import zipfile
 import tempfile
 import shutil
 import hmac
+import re
 from datetime import datetime, timezone
 from functools import wraps
 from pathlib import Path
@@ -326,6 +327,12 @@ def settings():
         return {r["key"]: r["value"] for r in c.execute("SELECT key,value FROM settings")}
 
 
+def valid_staff_username(username):
+    # Aksepte non itilizatè senp oswa adrès imel.
+    simple = re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,59}", username)
+    email = re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", username)
+    return bool(simple or email)
+
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED
 
@@ -542,8 +549,8 @@ def manager_add_staff():
     full_name = request.form.get("full_name", "").strip()[:120]
     password = request.form.get("password", "")
     department = session.get("department", "")
-    if not username or not username.replace("_", "").replace("-", "").isalnum() or not full_name:
-        flash("Verifye non ak non itilizatè a.", "error")
+    if not valid_staff_username(username) or not full_name:
+        flash("Antre yon non itilizatè senp oswa yon adrès imel ki valab, ansanm ak non konplè a.", "error")
         return redirect(url_for("manager_dashboard"))
     if len(password) < 10:
         flash("Modpas la dwe gen omwen 10 karaktè.", "error")
@@ -965,9 +972,10 @@ def add_staff_account():
     role = request.form.get("role", "employee")
     department = request.form.get("department", "Jeneral").strip()[:80]
     password = request.form.get("password", "")
-    if not username or not username.replace("_", "").replace("-", "").isalnum():
-        flash("Non itilizatè a dwe gen lèt, chif, tirè oswa souliye sèlman.", "error")
-        return redirect(url_for("admin") + "#kont-anplwaye")
+    if not valid_staff_username(username):
+        flash("Antre yon non itilizatè senp oswa yon adrès imel ki valab.", "error")
+        section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
+        return redirect(url_for("admin") + section)
     if len(password) < 10:
         flash("Modpas la dwe gen omwen 10 karaktè.", "error")
         return redirect(url_for("admin") + "#kont-anplwaye")
@@ -980,7 +988,7 @@ def add_staff_account():
             ).fetchone()
             if exists:
                 flash("Gen yon ko-direktris/ko-direktè aktif deja. Revoke ansyen kont lan anvan.", "error")
-                return redirect(url_for("admin") + "#kont-anplwaye")
+                return redirect(url_for("admin") + "#ko-direktris")
         try:
             c.execute("""
                 INSERT INTO staff_accounts
@@ -988,10 +996,12 @@ def add_staff_account():
                 VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """, (username, full_name, role, department, generate_password_hash(password)))
         except sqlite3.IntegrityError:
-            flash("Non itilizatè sa a deja egziste.", "error")
-            return redirect(url_for("admin") + "#kont-anplwaye")
+            flash("Non itilizatè sa a deja egziste. Chwazi yon lòt.", "error")
+            section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
+            return redirect(url_for("admin") + section)
     flash("Kont la kreye. Bay moun nan non itilizatè ak modpas li an sekirite.", "success")
-    return redirect(url_for("admin") + "#kont-anplwaye")
+    section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
+    return redirect(url_for("admin") + section)
 
 
 @app.post("/admin/staff/<int:staff_id>/password")
