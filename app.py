@@ -205,7 +205,7 @@ def init_db():
         add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
-        add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT CURRENT_TIMESTAMP")
+        add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
 
         count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if count == 0:
