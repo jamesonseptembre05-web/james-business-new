@@ -477,7 +477,7 @@ def login():
 def employee_dashboard():
     if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
         session.clear()
-        return redirect(url_for("login"))
+        return redirect(url_for("login", next="/anplwaye"))
     with connect() as c:
         tasks = c.execute(
             "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC",
