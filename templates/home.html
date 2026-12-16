@@ -20,7 +20,7 @@
   <div class="hero-art hero-art-redesign" aria-label="Pwodwi JAMES BUSINESS">
     <div class="hero-image-frame">
       {% if products and products[0].image %}
-        <img src="{{ url_for('static', filename='uploads/' ~ products[0].image) }}"
+        <img src="{{ image_url(products[0].image) }}"
              alt="{{ products[0].name }}">
       {% else %}
         <div class="hero-machine-placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
@@ -53,7 +53,7 @@
     <article class="product-card">
       <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
         {% if p.image %}
-          <img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}" loading="lazy">
+          <img src="{{ image_url(p.image) }}" alt="{{ p.name }}" loading="lazy">
         {% else %}
           <div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
         {% endif %}
@@ -95,7 +95,7 @@
     {% for member in members %}
     <article class="team-card">
       {% if member.image %}
-        <img src="{{ url_for('static', filename='uploads/' ~ member.image) }}" alt="{{ member.name }}" loading="lazy">
+        <img src="{{ image_url(member.image) }}" alt="{{ member.name }}" loading="lazy">
       {% else %}
         <div class="team-photo-placeholder">JB</div>
       {% endif %}
