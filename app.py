@@ -358,6 +358,8 @@ def save_image(file, folder="misc"):
         raise ValueError("Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
     data = file.read()
+    if len(data) > 5 * 1024 * 1024:
+        raise ValueError("Foto a twò gwo. Limit la se 5 MB.")
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     bucket = os.environ.get("SUPABASE_BUCKET", "")
@@ -505,20 +507,29 @@ def order(product_id):
         except ValueError:
             proposed_price = 0
 
+        proof_file = request.files.get("proof_image")
+        upload_error = check_image_upload(proof_file)
         if not customer or not phone or not address:
             flash("Tanpri ranpli non, telefòn ak adrès ou.", "error")
+        elif upload_error:
+            flash(upload_error, "error")
         else:
+            try:
+                proof_image = save_image(proof_file, "payments")
+            except ValueError as error:
+                flash(str(error), "error")
+                return render_template("order.html", p=product)
             with connect() as c:
                 c.execute("""
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
-                     status, payment_status)
-                    VALUES (?, ?, ?, '', '', ?, ?, ?, ?, 0, ?, 'An atant', 'An atant')
+                     proof_image, status, payment_status)
+                    VALUES (?, ?, ?, '', '', ?, ?, ?, ?, 0, ?, ?, 'An atant', 'An atant')
                 """, (
                     customer, phone, address,
                     f'{product["name"]} x {quantity}', 0,
-                    color, proposed_price, customer_message,
+                    color, proposed_price, customer_message, proof_image,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             flash(f"Kòmann #{order_id} resevwa! N ap kontakte w pou dakò sou pri final la.", "success")
