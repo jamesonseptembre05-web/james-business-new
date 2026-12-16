@@ -388,6 +388,9 @@ def set_language(language):
 
 @app.get("/")
 def home():
+    # Lè ko-direktè a peze logo oswa retounen nan akèy, mennen l nan espas travay li.
+    if session.get("admin") and session.get("role") == "codirector":
+        return redirect(url_for("admin"))
     with connect() as c:
         featured = c.execute(
             "SELECT * FROM products WHERE visible=1 ORDER BY id DESC LIMIT 3"
@@ -1005,14 +1008,50 @@ def add_staff_account():
     return redirect(url_for("admin") + section)
 
 
+@app.post("/admin/staff/<int:staff_id>/edit")
+@owner_required
+def edit_staff_account(staff_id):
+    username = request.form.get("username", "").strip().lower()[:60]
+    full_name = request.form.get("full_name", "").strip()[:120]
+    department = request.form.get("department", "").strip()[:80] or "Jeneral"
+    if not valid_staff_username(username) or not full_name:
+        flash("Verifye non konplè a ak non itilizatè/imèl la.", "error")
+        with connect() as c:
+            person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
+        if not person:
+            abort(404)
+        section = "#ko-direktris" if person["role"] == "codirector" else "#kont-anplwaye"
+        return redirect(url_for("admin") + section)
+    with connect() as c:
+        person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
+        if not person:
+            abort(404)
+        try:
+            c.execute(
+                "UPDATE staff_accounts SET username=?, full_name=?, department=? WHERE id=?",
+                (username, full_name, department, staff_id),
+            )
+        except sqlite3.IntegrityError:
+            flash("Non itilizatè/imèl sa a deja itilize. Chwazi yon lòt.", "error")
+            section = "#ko-direktris" if person["role"] == "codirector" else "#kont-anplwaye"
+            return redirect(url_for("admin") + section)
+    flash("Enfòmasyon kont lan modifye avèk siksè.", "success")
+    section = "#ko-direktris" if person["role"] == "codirector" else "#kont-anplwaye"
+    return redirect(url_for("admin") + section)
+
+
 @app.post("/admin/staff/<int:staff_id>/password")
 @owner_required
 def reset_staff_password(staff_id):
     password = request.form.get("password", "")
     if len(password) < 10:
         flash("Nouvo modpas la dwe gen omwen 10 karaktè.", "error")
-        return redirect(url_for("admin") + "#kont-anplwaye")
+        with connect() as c:
+            person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
+        section = "#ko-direktris" if person and person["role"] == "codirector" else "#kont-anplwaye"
+        return redirect(url_for("admin") + section)
     with connect() as c:
+        person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
         result = c.execute(
             "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
             (generate_password_hash(password), staff_id),
@@ -1020,7 +1059,8 @@ def reset_staff_password(staff_id):
         if result.rowcount == 0:
             abort(404)
     flash("Nouvo modpas la anrejistre. Ansyen sesyon kont sa a ap sispann mache.", "success")
-    return redirect(url_for("admin") + "#kont-anplwaye")
+    section = "#ko-direktris" if person["role"] == "codirector" else "#kont-anplwaye"
+    return redirect(url_for("admin") + section)
 
 
 @app.post("/admin/staff/<int:staff_id>/revoke")
