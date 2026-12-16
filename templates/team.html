@@ -7,7 +7,7 @@
   <section class="team-grid">
     {% for member in members %}
     <article class="team-card">
-      {% if member.image %}<img src="{{ url_for('static', filename='uploads/' ~ member.image) }}" alt="{{ member.name }}">{% else %}<div class="team-photo-placeholder">JB</div>{% endif %}
+      {% if member.image %}<img src="{{ image_url(member.image) }}" alt="{{ member.name }}">{% else %}<div class="team-photo-placeholder">JB</div>{% endif %}
       <div class="team-card-body"><h2>{{ member.name }}</h2><strong>{{ member.role }}</strong>{% if member.bio %}<p>{{ member.bio }}</p>{% endif %}</div>
     </article>
     {% else %}<p class="team-empty">{{ t("team_empty") }}</p>{% endfor %}
