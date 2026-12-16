@@ -500,16 +500,19 @@ def order(product_id):
         address = request.form.get("address", "").strip()[:300]
         color = request.form.get("color", "").strip()[:80]
         customer_message = request.form.get("customer_message", "").strip()[:1000]
-        method = request.form.get("method", "Apre validasyon").strip()
-        if method not in ("MonCash", "NatCash", "Apre validasyon"):
-            method = "Apre validasyon"
+        method = request.form.get("method", "").strip()
         reference = request.form.get("reference", "").strip()[:100]
         payer_name = request.form.get("payer_name", "").strip()[:100]
         payer_phone = request.form.get("payer_phone", "").strip()[:40]
+        quantity_raw = request.form.get("quantity", "").strip()
+        quantity_valid = True
         try:
-            quantity = max(1, min(100, int(request.form.get("quantity", "1"))))
-        except ValueError:
-            quantity = 1
+            quantity = int(quantity_raw)
+            if quantity < 1 or quantity > 100:
+                quantity_valid = False
+        except (TypeError, ValueError):
+            quantity = 0
+            quantity_valid = False
         try:
             proposed_price = max(0, int(request.form.get("proposed_price", "0") or 0))
         except ValueError:
@@ -518,9 +521,13 @@ def order(product_id):
         proof_file = request.files.get("proof_image")
         upload_error = check_image_upload(proof_file)
         if not customer or not phone or not address:
-            flash("Tanpri ranpli non, telefòn ak adrès ou.", "error")
+            flash("Kòmann pa voye: tanpri ranpli non konplè, telefòn ak adrès livrezon ou.", "error")
+        elif not quantity_valid:
+            flash("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "error")
+        elif method not in ("MonCash", "NatCash", "Apre validasyon"):
+            flash("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "error")
         elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone):
-            flash("Tanpri antre non moun ki voye peman an ak nimewo telefòn li.", "error")
+            flash("Kòmann pa voye: antre non moun ki voye peman an ak nimewo telefòn li.", "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
@@ -543,7 +550,7 @@ def order(product_id):
                     payer_name, payer_phone,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
-            flash(f"Kòmann #{order_id} resevwa! N ap kontakte w pou dakò sou pri final la.", "success")
+            flash(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
 
