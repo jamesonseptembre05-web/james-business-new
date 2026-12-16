@@ -11,6 +11,19 @@
     <a class="btn" href="{{ url_for('logout') }}">Dekonekte</a>
   </div>
   <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">SEKIRITE KONT</span><h2>Chanje modpas mwen</h2>
+      <p>Ou ka chanje modpas ou nenpòt lè. Direktè a ap wè dat dènye chanjman an.</p></div></div>
+    <form class="admin-form" method="POST" action="{{ url_for('employee_change_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-fields">
+        <label>Modpas aktyèl <input type="password" name="current_password" required autocomplete="current-password"></label>
+        <label>Nouvo modpas (omwen 10 karaktè) <input type="password" name="new_password" minlength="10" required autocomplete="new-password"></label>
+        <label>Konfime nouvo modpas <input type="password" name="confirm_password" minlength="10" required autocomplete="new-password"></label>
+      </div>
+      <button class="admin-submit" type="submit">Chanje modpas</button>
+    </form>
+  </section>
+  <section class="admin-section">
     <div class="admin-section-head"><div><span class="eyebrow">TRAVAY OU</span><h2>Travay mwen</h2>
       <p>Men travay Direktè oswa Ko-direktris la ba ou. Ou ka mete eta chak travay ajou.</p></div>
       <span class="admin-count">{{ tasks|length }} travay</span></div>
