@@ -8,7 +8,11 @@
       <h1>Tablo administrasyon</h1>
       <p>Jere pwodwi, foto, kòmann ak verifikasyon peman yo nan menm espas la.</p>
     </div>
+    {% if current_role == 'codirector' %}
+    <a class="btn" href="{{ url_for('admin') }}">Retounen nan administrasyon</a>
+    {% else %}
     <a class="btn" href="{{ url_for('home') }}">Wè sit piblik la ↗</a>
+    {% endif %}
   </div>
 
   {% if current_role == 'owner' %}
@@ -195,6 +199,18 @@
           <p><b>Dènye chanjman modpas:</b> {{ person.password_changed_at or 'Pa anrejistre' }}</p>
           <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">{% if person.active %}Kont aktif{% else %}Aksè revoke{% endif %}</span>
         </div>
+        <details class="edit-details">
+          <summary>Modifye enfòmasyon kont sa a</summary>
+          <form class="admin-form compact" method="POST" action="{{ url_for('edit_staff_account', staff_id=person.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="admin-fields">
+              <label>Non konplè <input name="full_name" required maxlength="120" value="{{ person.full_name }}"></label>
+              <label>Non itilizatè / imel <input name="username" required maxlength="60" value="{{ person.username }}"></label>
+              <label class="wide">Depatman / responsablite <input name="department" maxlength="80" value="{{ person.department }}"></label>
+            </div>
+            <button class="admin-secondary" type="submit">Anrejistre chanjman yo</button>
+          </form>
+        </details>
         <form class="admin-form compact" method="POST" action="{{ url_for('reset_staff_password', staff_id=person.id) }}" onsubmit="return confirm('Ou vle mete yon nouvo modpas pou kont sa a?');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label>Nouvo modpas (omwen 10 karaktè) <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
@@ -254,6 +270,18 @@
           <p><b>Dènye chanjman modpas:</b> {{ person.password_changed_at or 'Pa anrejistre' }}</p>
           <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">{% if person.active %}Kont aktif{% else %}Aksè revoke{% endif %}</span>
         </div>
+        <details class="edit-details">
+          <summary>Modifye enfòmasyon kont sa a</summary>
+          <form class="admin-form compact" method="POST" action="{{ url_for('edit_staff_account', staff_id=person.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="admin-fields">
+              <label>Non konplè <input name="full_name" required maxlength="120" value="{{ person.full_name }}"></label>
+              <label>Non itilizatè / imel <input name="username" required maxlength="60" value="{{ person.username }}"></label>
+              <label class="wide">Depatman / responsablite <input name="department" maxlength="80" value="{{ person.department }}"></label>
+            </div>
+            <button class="admin-secondary" type="submit">Anrejistre chanjman yo</button>
+          </form>
+        </details>
         <form class="admin-form compact" method="POST" action="{{ url_for('reset_staff_password', staff_id=person.id) }}" onsubmit="return confirm('Ou vle mete yon nouvo modpas pou kont sa a?');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label>Nouvo modpas (omwen 10 karaktè) <input type="password" name="password" minlength="10" required autocomplete="new-password"></label>
