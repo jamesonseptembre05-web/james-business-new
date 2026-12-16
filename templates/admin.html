@@ -403,6 +403,7 @@
            target="_blank" rel="noopener">Pale ak kliyan an sou WhatsApp ↗</a>
         {% if order.status == 'Livre' and order.payment_status == 'Verifye' and order.final_price and order.receipt_token %}
           <p><a class="admin-submit" style="display:inline-block;text-decoration:none;margin:8px 0;padding:10px 14px;" href="{{ url_for('customer_receipt', token=order.receipt_token, _external=True) }}" target="_blank" rel="noopener">Gade resi kliyan an ↗</a></p>
+          <p><a class="admin-secondary" style="display:inline-block;text-decoration:none;margin:4px 0;padding:10px 14px;" href="https://wa.me/{{ order.phone|replace('+','')|replace(' ','')|replace('-','') }}?text={{ ('Bonjou ' ~ order.customer ~ ', men resi elektwonik JAMES BUSINESS pou kòmann JB-' ~ ('%06d'|format(order.id)) ~ ': ' ~ url_for('customer_receipt', token=order.receipt_token, _external=True))|urlencode }}" target="_blank" rel="noopener">Voye lyen resi a sou WhatsApp ↗</a></p>
         {% endif %}
         <div class="admin-order-controls">
           <form method="POST" action="{{ url_for('payment_status', oid=order.id) }}">
