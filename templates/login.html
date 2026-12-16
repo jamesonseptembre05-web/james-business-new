@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}{{ t('admin') }} - JAMES BUSINESS{% endblock %}
+{% set employee_mode = request.args.get('next') == '/anplwaye' %}
+{% block title %}{% if employee_mode %}Espas anplwaye{% else %}{{ t('admin') }}{% endif %} - JAMES BUSINESS{% endblock %}
 
 {% block content %}
 <div style="max-width:450px;margin:50px auto;background:white;padding:30px;border-radius:15px;">
-    <h1 style="text-align:center;color:#102a43;">{{ t('admin_space') }}</h1>
-    <p style="text-align:center;">{{ t('admin_intro') }}</p>
+    <h1 style="text-align:center;color:#102a43;">{% if employee_mode %}Koneksyon Anplwaye{% else %}{{ t('admin_space') }}{% endif %}</h1>
+    <p style="text-align:center;">{% if employee_mode %}Antre non itilizatè ak modpas pèsonèl ou pou ouvri espas travay ou.{% else %}{{ t('admin_intro') }}{% endif %}</p>
 
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label for="username">Non itilizatè</label>
-        <input id="username" type="text" name="username" placeholder="Non itilizatè Direktè: directeur" autocomplete="username" required
+        <input id="username" type="text" name="username" placeholder="{% if employee_mode %}Non itilizatè anplwaye ou{% else %}Non itilizatè administratè{% endif %}" autocomplete="username" required
         style="box-sizing:border-box;width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
         <label for="password"> {{ t('admin_password') }}</label>
