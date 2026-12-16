@@ -197,19 +197,27 @@
           <h3>{{ person.full_name }}</h3>
           <p>@{{ person.username }} · {% if person.role == 'codirector' %}Ko-direktris / Ko-direktè{% else %}Anplwaye{% endif %}</p>
           <p>Responsablite: {{ person.department }}</p>
+          <p><b>Dènye chanjman modpas:</b> {{ person.password_changed_at or 'Pa anrejistre' }}</p>
           <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">
             {% if person.active %}Kont aktif{% else %}Aksè revoke{% endif %}
           </span>
         </div>
-        {% if person.active %}
-        <form method="POST" action="{{ url_for('revoke_staff_account', staff_id=person.id) }}" onsubmit="return confirm('Ou vle revoke aksè kont sa a?');">
+        <form class="admin-form compact" method="POST" action="{{ url_for('reset_staff_password', staff_id=person.id) }}" onsubmit="return confirm('Ou vle mete yon nouvo modpas pou kont sa a?');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="admin-danger" type="submit">Revoke aksè</button>
+          <label>Nouvo modpas (omwen 10 karaktè)
+            <input type="password" name="password" minlength="10" required autocomplete="new-password">
+          </label>
+          <button class="admin-secondary" type="submit">Reyinisyalize modpas</button>
+        </form>
+        {% if person.active %}
+        <form method="POST" action="{{ url_for('revoke_staff_account', staff_id=person.id) }}" onsubmit="return confirm('Ou vle bloke aksè kont sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="admin-danger" type="submit">Bloke kont</button>
         </form>
         {% else %}
         <form method="POST" action="{{ url_for('restore_staff_account', staff_id=person.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="admin-secondary" type="submit">Reaktive kont</button>
+          <button class="admin-secondary" type="submit">Debloke kont</button>
         </form>
         {% endif %}
       </article>
