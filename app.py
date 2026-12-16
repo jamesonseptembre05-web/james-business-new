@@ -534,8 +534,8 @@ def order(product_id):
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
-                     proof_image, status, payment_status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, 'An atant', 'An atant')
+                     proof_image, payer_name, payer_phone, status, payment_status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 'An atant', 'An atant')
                 """, (
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
