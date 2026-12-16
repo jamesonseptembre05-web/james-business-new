@@ -368,6 +368,10 @@
           <div><small>Pri final ou bay</small><b>{% if order.final_price %}{{ "{:,.0f}".format(order.final_price).replace(",", " ") }} GDS{% else %}Poko fikse{% endif %}</b></div>
           <div><small>Mesaj kliyan an</small><b>{{ order.customer_message or 'Pa gen mesaj' }}</b></div>
           <div><small>Peman</small><b>{{ order.method or 'Apre validasyon' }}{% if order.reference %} · {{ order.reference }}{% endif %}</b></div>
+          {% if order.payer_name or order.payer_phone %}
+          <div><small>Non moun ki voye peman an</small><b>{{ order.payer_name or 'Pa presize' }}</b></div>
+          <div><small>Nimewo ki voye peman an</small><b>{{ order.payer_phone or 'Pa presize' }}</b></div>
+          {% endif %}
         </div>
         {% if order.proof_image %}
           <a class="proof-link" href="{{ image_url(order.proof_image) }}" target="_blank" rel="noopener">
