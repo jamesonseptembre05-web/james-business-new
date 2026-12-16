@@ -897,7 +897,7 @@ def admin():
         orders = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
         members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
         staff = c.execute(
-            "SELECT id, username, full_name, role, department, active, created_at "
+            "SELECT id, username, full_name, role, department, active, created_at, password_changed_at "
             "FROM staff_accounts ORDER BY id DESC"
         ).fetchall() if session.get("role") == "owner" else []
         active_staff = c.execute(
