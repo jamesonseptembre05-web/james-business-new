@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Resi poko disponib - JAMES BUSINESS{% endblock %}
+{% block content %}
+<div style="max-width:620px;margin:40px auto;background:#fff;padding:28px;border-radius:14px;text-align:center;">
+  <h1>Resi a poko disponib</h1>
+  <p>Kòmann JB-{{ "%06d"|format(order.id) }} la dwe make <b>Livre</b>, epi peman an dwe make <b>Verifye</b> avèk pri final la anrejistre.</p>
+  <p>Tanpri kontakte JAMES BUSINESS si ou bezwen èd.</p>
+  <a href="{{ url_for('home') }}">Retounen sou sit la</a>
+</div>
+{% endblock %}
