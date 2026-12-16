@@ -437,7 +437,7 @@ def order(product_id):
 
 
 @app.route("/login", methods=["GET", "POST"])
-@limiter.limit("15 per minute")
+@limiter.limit("15 per 5 minutes")
 def login():
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()[:60]
