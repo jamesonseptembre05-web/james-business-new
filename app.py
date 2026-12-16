@@ -1168,7 +1168,11 @@ def add_team_member():
     if upload_error:
         flash(upload_error, "error")
         return redirect(url_for("admin") + "#ekip")
-    image = save_image(image_file, "team")
+    try:
+        image = save_image(image_file, "team")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin") + "#ekip")
     with connect() as c:
         c.execute("INSERT INTO team_members(name, role, bio, image) VALUES(?,?,?,?)", (name, role, bio, image))
     flash("Manm ekip la ajoute.", "success")
@@ -1191,7 +1195,11 @@ def edit_team_member(member_id):
         if upload_error:
             flash(upload_error, "error")
             return redirect(url_for("admin") + "#ekip")
-        image = save_image(image_file, "team") or row["image"]
+        try:
+            image = save_image(image_file, "team") or row["image"]
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("admin") + "#ekip")
         c.execute("UPDATE team_members SET name=?, role=?, bio=?, image=? WHERE id=?", (name, role, bio, image, member_id))
     flash("Enfòmasyon manm ekip la modifye.", "success")
     return redirect(url_for("admin") + "#ekip")
@@ -1230,7 +1238,11 @@ def save_product():
     if upload_error:
         flash(upload_error, "error")
         return redirect(url_for("admin"))
-    image = save_image(image_file, "products")
+    try:
+        image = save_image(image_file, "products")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin"))
     with connect() as c:
         c.execute("""
             INSERT INTO products
@@ -1271,7 +1283,11 @@ def edit_product(pid):
         if upload_error:
             flash(upload_error, "error")
             return redirect(url_for("admin"))
-        image = save_image(image_file, "products") or row["image"]
+        try:
+            image = save_image(image_file, "products") or row["image"]
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("admin"))
         c.execute("""
             UPDATE products
             SET name=?, category=?, description=?, price=?, stock=?, image=?, price_visible=?
