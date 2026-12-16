@@ -1400,7 +1400,7 @@ def payment_status(oid):
             UPDATE orders
             SET payment_status=?,
                 status=CASE
-                    WHEN ?='Verifye' THEN 'Peman verifye'
+                    WHEN ?='Verifye' AND status<>'Livre' THEN 'Peman verifye'
                     WHEN ?='Refize' THEN 'Resevwa'
                     ELSE status
                 END
@@ -1408,6 +1408,12 @@ def payment_status(oid):
         """, (status, status, status, oid))
         if result.rowcount == 0:
             abort(404)
+        row = c.execute("SELECT status, final_price, receipt_token FROM orders WHERE id=?", (oid,)).fetchone()
+        if status == "Verifye" and row["status"] == "Livre" and row["final_price"] and not row["receipt_token"]:
+            c.execute(
+                "UPDATE orders SET receipt_token=? WHERE id=?",
+                (secrets.token_urlsafe(32), oid),
+            )
     flash("Estati peman an mete ajou.", "success")
     return redirect(url_for("admin"))
 
