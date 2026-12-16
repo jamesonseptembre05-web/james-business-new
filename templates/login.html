@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set employee_mode = request.args.get('next') == '/anplwaye' %}
+{% set employee_mode = request.path == '/anplwaye/login' or request.args.get('next') == '/anplwaye' %}
 {% block title %}{% if employee_mode %}Espas anplwaye{% else %}{{ t('admin') }}{% endif %} - JAMES BUSINESS{% endblock %}
 
 {% block content %}
