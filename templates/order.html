@@ -31,8 +31,9 @@
       <option value="MonCash">MonCash</option>
       <option value="NatCash">NatCash</option>
     </select>
-    <div id="payerDetails" style="display:none;background:#fff8e8;padding:12px;border-radius:8px;margin:8px 0;">
+    <div id="payerDetails" style="display:block;background:#fff8e8;padding:12px;border-radius:8px;margin:8px 0;">
       <b>Enfòmasyon moun ki voye peman an</b>
+      <p style="margin:6px 0;">Ranpli chan sa yo si w chwazi MonCash oswa NatCash.</p>
       <label style="display:block;margin-top:8px;">Non moun ki sou kont MonCash/NatCash la</label>
       <input name="payer_name" id="payerName" maxlength="100" placeholder="Non konplè moun ki voye lajan an" style="width:100%;padding:12px;margin:6px 0;">
       <label style="display:block;margin-top:8px;">Nimewo telefòn ki voye peman an</label>
@@ -55,20 +56,4 @@
     <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">Voye demann kòmann</button>
   </form>
 </div>
-<script>
-(function () {
-  const method = document.getElementById("paymentMethod");
-  const details = document.getElementById("payerDetails");
-  const name = document.getElementById("payerName");
-  const phone = document.getElementById("payerPhone");
-  function togglePayerDetails() {
-    const needsDetails = method.value === "MonCash" || method.value === "NatCash";
-    details.style.display = needsDetails ? "block" : "none";
-    name.required = needsDetails;
-    phone.required = needsDetails;
-  }
-  method.addEventListener("change", togglePayerDetails);
-  togglePayerDetails();
-})();
-</script>
 {% endblock %}
