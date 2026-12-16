@@ -93,5 +93,34 @@
   © JAMES BUSINESS — {{ t("rights") }}
 </div>
 
+
+<script>
+(function () {
+  document.querySelectorAll('input[type="password"]').forEach(function (input) {
+    if (input.dataset.eyeReady === "1") return;
+    input.dataset.eyeReady = "1";
+    const wrapper = document.createElement("span");
+    wrapper.style.cssText = "position:relative;display:inline-block;width:100%;";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    input.style.boxSizing = "border-box";
+    input.style.paddingRight = "48px";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "👁";
+    button.setAttribute("aria-label", "Montre modpas la");
+    button.setAttribute("aria-pressed", "false");
+    button.style.cssText = "position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2;border:0;background:transparent;padding:6px;cursor:pointer;font-size:19px;line-height:1;";
+    button.addEventListener("click", function () {
+      const show = input.type === "password";
+      input.type = show ? "text" : "password";
+      button.textContent = show ? "🙈" : "👁";
+      button.setAttribute("aria-label", show ? "Kache modpas la" : "Montre modpas la");
+      button.setAttribute("aria-pressed", show ? "true" : "false");
+    });
+    wrapper.appendChild(button);
+  });
+})();
+</script>
 </body>
 </html>
