@@ -205,6 +205,7 @@ def init_db():
         add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
+        add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT CURRENT_TIMESTAMP")
 
         count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if count == 0:
@@ -246,9 +247,12 @@ def account_is_active():
         return session.get("role") == "owner"
     with connect() as c:
         row = c.execute(
-            "SELECT active, role FROM staff_accounts WHERE id=?", (user_id,)
+            "SELECT active, role, password_changed_at FROM staff_accounts WHERE id=?", (user_id,)
         ).fetchone()
-    return bool(row and row["active"] and row["role"] == session.get("role"))
+    return bool(
+        row and row["active"] and row["role"] == session.get("role")
+        and row["password_changed_at"] == session.get("password_changed_at")
+    )
 
 
 def admin_required(fn):
@@ -459,6 +463,7 @@ def login():
                 "admin": True, "role": account["role"],
                 "user_id": account["id"], "full_name": account["full_name"],
                 "department": account["department"],
+                "password_changed_at": account["password_changed_at"],
             })
             session.permanent = True
             if account["role"] == "employee":
@@ -479,6 +484,41 @@ def employee_dashboard():
             (session["user_id"],),
         ).fetchall()
     return render_template("employee.html", tasks=tasks)
+
+
+@app.post("/anplwaye/modpas")
+def employee_change_password():
+    if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
+        session.clear()
+        return redirect(url_for("login"))
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+    with connect() as c:
+        account = c.execute(
+            "SELECT password_hash FROM staff_accounts WHERE id=? AND active=1",
+            (session["user_id"],),
+        ).fetchone()
+        if not account or not check_password_hash(account["password_hash"], current_password):
+            flash("Modpas aktyèl la pa kòrèk.", "error")
+            return redirect(url_for("employee_dashboard"))
+        if len(new_password) < 10:
+            flash("Nouvo modpas la dwe gen omwen 10 karaktè.", "error")
+            return redirect(url_for("employee_dashboard"))
+        if new_password != confirm_password:
+            flash("De nouvo modpas yo pa menm.", "error")
+            return redirect(url_for("employee_dashboard"))
+        c.execute(
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=CURRENT_TIMESTAMP WHERE id=?",
+            (generate_password_hash(new_password), session["user_id"]),
+        )
+        changed = c.execute(
+            "SELECT password_changed_at FROM staff_accounts WHERE id=?",
+            (session["user_id"],),
+        ).fetchone()
+    session["password_changed_at"] = changed["password_changed_at"]
+    flash("Modpas ou chanje avèk siksè.", "success")
+    return redirect(url_for("employee_dashboard"))
 
 
 @app.post("/anplwaye/task/<int:task_id>")
@@ -791,13 +831,31 @@ def add_staff_account():
         try:
             c.execute("""
                 INSERT INTO staff_accounts
-                (username, full_name, role, department, password_hash)
-                VALUES (?, ?, ?, ?, ?)
+                (username, full_name, role, department, password_hash, password_changed_at)
+                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """, (username, full_name, role, department, generate_password_hash(password)))
         except sqlite3.IntegrityError:
             flash("Non itilizatè sa a deja egziste.", "error")
             return redirect(url_for("admin") + "#kont-anplwaye")
     flash("Kont la kreye. Bay moun nan non itilizatè ak modpas li an sekirite.", "success")
+    return redirect(url_for("admin") + "#kont-anplwaye")
+
+
+@app.post("/admin/staff/<int:staff_id>/password")
+@owner_required
+def reset_staff_password(staff_id):
+    password = request.form.get("password", "")
+    if len(password) < 10:
+        flash("Nouvo modpas la dwe gen omwen 10 karaktè.", "error")
+        return redirect(url_for("admin") + "#kont-anplwaye")
+    with connect() as c:
+        result = c.execute(
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=CURRENT_TIMESTAMP WHERE id=?",
+            (generate_password_hash(password), staff_id),
+        )
+        if result.rowcount == 0:
+            abort(404)
+    flash("Nouvo modpas la anrejistre. Ansyen sesyon kont sa a ap sispann mache.", "success")
     return redirect(url_for("admin") + "#kont-anplwaye")
 
 
