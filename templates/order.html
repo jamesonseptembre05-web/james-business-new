@@ -11,7 +11,7 @@
     <p>Pri a ap konfime avèk ou.</p>
   {% endif %}
   <p>Voye demann ou an. Pa fè okenn peman anvan nou konfime pri final la avèk ou.</p>
-  <form method="POST">
+  <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('fullname') }}</label>
     <input name="customer" required maxlength="100" placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
@@ -27,6 +27,9 @@
     <input type="number" name="proposed_price" min="0" step="1" placeholder="Ekri pri ou ta renmen peye" style="width:100%;padding:12px;margin:8px 0;">
     <label>Mesaj ou pou JAMES BUSINESS</label>
     <textarea name="customer_message" maxlength="1000" rows="4" placeholder="Kesyon, detay oswa sa ou ta renmen negosye..." style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>Foto prèv peman (opsyonèl — sèlman si ekip la deja konfime pri a epi mande w peye)</label>
+    <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
+    <small>JPG, PNG oswa WEBP; maksimòm 5 MB.</small>
     <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">Voye demann kòmann</button>
   </form>
 </div>
