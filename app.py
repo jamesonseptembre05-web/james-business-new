@@ -440,6 +440,7 @@ def order(product_id):
     return render_template("order.html", p=product)
 
 
+@app.route("/anplwaye/login", methods=["GET", "POST"], endpoint="employee_login")
 @app.route("/login", methods=["GET", "POST"])
 @limiter.limit("15 per 5 minutes")
 def login():
@@ -477,7 +478,7 @@ def login():
 def employee_dashboard():
     if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
         session.clear()
-        return redirect(url_for("login", next="/anplwaye"))
+        return redirect(url_for("employee_login"))
     with connect() as c:
         tasks = c.execute(
             "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC",
