@@ -185,7 +185,6 @@
       <button class="admin-submit" type="submit">Kreye kont Ko-direktris</button>
     </form>
   </section>
-  {% if current_role == 'owner' %}
   <section class="admin-section" id="kont-anplwaye">
     <div class="admin-section-head">
       <div><span class="eyebrow">AKSÈ AK SEKIRITE</span><h2>Kont responsab ak anplwaye</h2>
@@ -212,8 +211,9 @@
       <p><small>Kont ko-direktè a gen aksè nan administrasyon biznis la, men li pa ka jere kont lòt moun. Ou ka revoke aksè li nenpòt lè. Gen yon sèl ko-direktè aktif alafwa.</small></p>
       <button class="admin-submit" type="submit">Kreye kont la</button>
     </form>
+    <h3>Kont Ko-direktris</h3>
     <div class="admin-product-list">
-      {% for person in staff %}
+      {% for person in staff if person.role == 'codirector' %}
       <article class="admin-product">
         <div class="admin-product-summary">
           <h3>{{ person.full_name }}</h3>
@@ -237,17 +237,38 @@
           <button class="admin-danger" type="submit">Bloke kont</button>
         </form>
         {% else %}
-        <form method="POST" action="{{ url_for('restore_staff_account', staff_id=person.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button class="admin-secondary" type="submit">Debloke kont</button>
-        </form>
-        {% endif %}
-      </article>
-      {% else %}
-      <p class="admin-empty">Poko gen kont responsab oswa anplwaye.</p>
+      <p class="admin-empty">Poko gen kont Ko-direktris.</p>
       {% endfor %}
     </div>
-  </section>
+    <h3>Kont responsab ak anplwaye</h3>
+    <div class="admin-product-list">
+      {% for person in staff if person.role != 'codirector' %}
+      <article class="admin-product">
+        <div class="admin-product-summary">
+          <h3>{{ person.full_name }}</h3>
+          <p>@{{ person.username }} · {% if person.role == 'codirector' %}Ko-direktris / Ko-direktè{% elif person.role == 'manager' %}Responsab depatman{% else %}Anplwaye{% endif %}</p>
+          <p>Responsablite: {{ person.department }}</p>
+          <p><b>Dènye chanjman modpas:</b> {{ person.password_changed_at or 'Pa anrejistre' }}</p>
+          <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">
+            {% if person.active %}Kont aktif{% else %}Aksè revoke{% endif %}
+          </span>
+        </div>
+        <form class="admin-form compact" method="POST" action="{{ url_for('reset_staff_password', staff_id=person.id) }}" onsubmit="return confirm('Ou vle mete yon nouvo modpas pou kont sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Nouvo modpas (omwen 10 karaktè)
+            <input type="password" name="password" minlength="10" required autocomplete="new-password">
+          </label>
+          <button class="admin-secondary" type="submit">Reyinisyalize modpas</button>
+        </form>
+        {% if person.active %}
+        <form method="POST" action="{{ url_for('revoke_staff_account', staff_id=person.id) }}" onsubmit="return confirm('Ou vle bloke aksè kont sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="admin-danger" type="submit">Bloke kont</button>
+        </form>
+        {% else %}
+      <p class="admin-empty">Poko gen kont responsab oswa anplwaye.</p>
+      {% endfor %}
+    </div>  </section>
   {% endif %}
 
   <section class="admin-section" id="travay-ekip">
