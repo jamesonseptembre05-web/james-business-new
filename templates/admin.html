@@ -37,7 +37,7 @@
     <a href="#ajoute">Ajoute pwodwi</a>
     <a href="#pwodwi">Pwodwi yo</a>
     <a href="#ekip">Ekip nou</a>
-    {% if current_role == 'owner' %}<a href="#kont-anplwaye">Kont anplwaye</a>{% endif %}
+    {% if current_role == 'owner' %}<a href="#ko-direktris">Ko-direktris</a><a href="#kont-anplwaye">Kont anplwaye</a>{% endif %}
     <a href="#travay-ekip">Travay ekip la</a>
     <a href="#koman">Kòmann ak peman</a>
     <a href="#biznis">Enfòmasyon biznis</a>
@@ -164,15 +164,37 @@
   </section>
 
   {% if current_role == 'owner' %}
+  <section class="admin-section" id="ko-direktris">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">DIREKSYON</span><h2>Jesyon Ko-direktris</h2>
+      <p>Kreye yon kont apa pou Ko-direktris la. Kont sa a gen aksè administrasyon, men li pa ka jere kont lòt moun.</p></div>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('add_staff_account') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="role" value="codirector">
+      <h3>+ Kreye kont Ko-direktris</h3>
+      <div class="admin-fields">
+        <label>Non konplè <input name="full_name" required maxlength="120" placeholder="Non Ko-direktris la"></label>
+        <label>Non itilizatè <input name="username" required maxlength="60" autocomplete="off" placeholder="Egzanp: kodirektris"></label>
+        <label class="wide">Depatman / responsablite <input name="department" maxlength="80" value="Direksyon"></label>
+        <label class="wide">Modpas inisyal (omwen 10 karaktè)
+          <input type="password" name="password" required minlength="10" autocomplete="new-password">
+        </label>
+      </div>
+      <p><small>Yon sèl kont Ko-direktris aktif alafwa. Direktè prensipal la ka bloke aksè oswa chanje modpas kont sa a nenpòt lè.</small></p>
+      <button class="admin-submit" type="submit">Kreye kont Ko-direktris</button>
+    </form>
+  </section>
+  {% if current_role == 'owner' %}
   <section class="admin-section" id="kont-anplwaye">
     <div class="admin-section-head">
-      <div><span class="eyebrow">AKSÈ AK SEKIRITE</span><h2>Kont ko-direktè ak anplwaye</h2>
+      <div><span class="eyebrow">AKSÈ AK SEKIRITE</span><h2>Kont responsab ak anplwaye</h2>
       <p>Se Direktè prensipal la sèlman ki kapab kreye, aktive oswa revoke kont sa yo.</p></div>
       <span class="admin-count">{{ staff|length }} kont</span>
     </div>
     <form class="admin-form" method="POST" action="{{ url_for('add_staff_account') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <h3>+ Kreye yon kont pèsonèl</h3>
+      <h3>+ Kreye kont responsab oswa anplwaye</h3>
       <div class="admin-fields">
         <label>Non konplè <input name="full_name" required maxlength="120" placeholder="Non moun nan"></label>
         <label>Non itilizatè <input name="username" required maxlength="60" autocomplete="off" placeholder="Egzanp: marie_j"></label>
@@ -180,7 +202,6 @@
           <select name="role" required>
             <option value="employee">Anplwaye</option>
             <option value="manager">Responsab depatman</option>
-            <option value="codirector">Ko-direktris / Ko-direktè</option>
           </select>
         </label>
         <label>Depatman / responsablite <input name="department" maxlength="80" placeholder="Egzanp: Lavant, Livrezon, Kontablite"></label>
@@ -223,7 +244,7 @@
         {% endif %}
       </article>
       {% else %}
-      <p class="admin-empty">Poko gen kont pèsonèl pou ko-direktè oswa anplwaye.</p>
+      <p class="admin-empty">Poko gen kont responsab oswa anplwaye.</p>
       {% endfor %}
     </div>
   </section>
