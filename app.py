@@ -210,6 +210,7 @@ def init_db():
         add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
         add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
         add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
+        add_column(c, "orders", "receipt_token", "TEXT DEFAULT ''")
         add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
         # Migrate older databases whose role constraint did not include managers.
         table_sql = c.execute(
@@ -541,13 +542,13 @@ def order(product_id):
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
-                     proof_image, payer_name, payer_phone, status, payment_status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, 'An atant', 'An atant')
+                     proof_image, payer_name, payer_phone, receipt_token, status, payment_status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'An atant', 'An atant')
                 """, (
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
                     color, proposed_price, customer_message, proof_image,
-                    payer_name, payer_phone,
+                    payer_name, payer_phone, secrets.token_urlsafe(32),
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             flash(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", "success")
@@ -970,6 +971,9 @@ def admin():
     with connect() as c:
         products = c.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
         orders = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
+        new_orders_count = c.execute(
+            "SELECT COUNT(*) FROM orders WHERE status IN ('Resevwa','An atant')"
+        ).fetchone()[0]
         members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
         staff = c.execute(
             "SELECT id, username, full_name, role, department, active, created_at, password_changed_at "
@@ -986,7 +990,7 @@ def admin():
         """).fetchall()
     return render_template("admin.html", products=products, orders=orders,
                            members=members, staff=staff, active_staff=active_staff,
-                           tasks=tasks)
+                           tasks=tasks, new_orders_count=new_orders_count)
 
 
 @app.post("/admin/tasks")
@@ -1371,6 +1375,20 @@ def delete_product(pid):
     return redirect(url_for("admin"))
 
 
+@app.get("/resi/<token>")
+def customer_receipt(token):
+    with connect() as c:
+        order = c.execute(
+            "SELECT * FROM orders WHERE receipt_token=?",
+            (token,),
+        ).fetchone()
+    if not order:
+        abort(404)
+    if order["status"] != "Livre" or order["payment_status"] != "Verifye" or not order["final_price"]:
+        return render_template("receipt_pending.html", order=order), 403
+    return render_template("receipt.html", order=order, biz=settings())
+
+
 @app.post("/admin/order/<int:oid>/payment")
 @admin_required
 def payment_status(oid):
@@ -1405,7 +1423,15 @@ def order_status(oid):
         abort(400)
     with connect() as c:
         c.execute("UPDATE orders SET status=? WHERE id=?", (status, oid))
-    return redirect(url_for("admin"))
+        row = c.execute("SELECT payment_status, final_price, receipt_token FROM orders WHERE id=?", (oid,)).fetchone()
+        if status == "Livre" and row and row["payment_status"] == "Verifye" and row["final_price"]:
+            if not row["receipt_token"]:
+                c.execute(
+                    "UPDATE orders SET receipt_token=? WHERE id=?",
+                    (secrets.token_urlsafe(32), oid),
+                )
+            flash("Kòmann lan make Livre. Resi kliyan an disponib kounye a.", "success")
+    return redirect(url_for("admin") + "#koman")
 
 
 @app.route("/admin/settings", methods=["POST"])
