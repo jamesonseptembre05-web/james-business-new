@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Resi JB-{{ "%06d"|format(order.id) }} - JAMES BUSINESS{% endblock %}
+{% block content %}
+<div style="max-width:720px;margin:30px auto;background:#fff;padding:28px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);">
+  <div style="text-align:center;border-bottom:2px solid #0b3158;padding-bottom:18px;">
+    <h1 style="margin:0;color:#0b3158;">JAMES BUSINESS</h1>
+    <p>{{ biz.get('slogan','La puissance au service de votre récolte') }}</p>
+    <h2>RESI LIVREZON</h2>
+    <strong>Resi JB-{{ "%06d"|format(order.id) }}</strong>
+  </div>
+  <p><b>Non kliyan:</b> {{ order.customer }}</p>
+  <p><b>Telefòn:</b> {{ order.phone }}</p>
+  <p><b>Adrès livrezon:</b> {{ order.address }}</p>
+  <hr>
+  <p><b>Pwodwi:</b> {{ order.items }}</p>
+  <p><b>Koulè:</b> {{ order.color or 'Pa presize' }}</p>
+  <p><b>Dat kòmann:</b> {{ order.created_at }}</p>
+  <p><b>Dat livrezon:</b> {{ order.updated_at or 'Konfime pa ekip JAMES BUSINESS' }}</p>
+  <hr>
+  <p><b>Metòd peman:</b> {{ order.method }}</p>
+  <p><b>Referans:</b> {{ order.reference or 'Pa presize' }}</p>
+  <p><b>Estati peman:</b> {{ order.payment_status }}</p>
+  <h2 style="text-align:right;color:#0b7a46;">Total peye: {{ "{:,.0f}".format(order.final_price).replace(",", " ") }} GDS</h2>
+  <p style="text-align:center;color:#167348;font-weight:bold;">Pwodwi a livre — peman verifye.</p>
+  <p style="text-align:center;">Mèsi paske ou fè JAMES BUSINESS konfyans!</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px;">
+    <button onclick="window.print()" style="padding:12px 18px;background:#0b3158;color:white;border:0;border-radius:8px;">Enprime / Sove PDF</button>
+    <a href="https://wa.me/{{ order.phone|replace('+','')|replace(' ','')|replace('-','') }}?text={{ ('Bonjou ' ~ order.customer ~ ', men resi elektwonik JAMES BUSINESS pou kòmann JB-' ~ ('%06d'|format(order.id)) ~ ': ' ~ request.url)|urlencode }}" target="_blank" rel="noopener" style="padding:12px 18px;background:#16834b;color:white;border-radius:8px;text-decoration:none;">Voye resi sou WhatsApp</a>
+  </div>
+</div>
+<style>@media print{header,footer,.messages,button,a{display:none!important}body{background:#fff}.main{margin:0}}</style>
+{% endblock %}
