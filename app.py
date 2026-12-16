@@ -978,7 +978,8 @@ def add_staff_account():
         return redirect(url_for("admin") + section)
     if len(password) < 10:
         flash("Modpas la dwe gen omwen 10 karaktè.", "error")
-        return redirect(url_for("admin") + "#kont-anplwaye")
+        section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
+        return redirect(url_for("admin") + section)
     if not full_name or role not in ("codirector", "manager", "employee"):
         abort(400)
     with connect() as c:
