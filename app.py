@@ -330,7 +330,7 @@ def settings():
 def valid_staff_username(username):
     # Aksepte non itilizatè senp oswa adrès imel.
     simple = re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,59}", username)
-    email = re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", username)
+    email = re.fullmatch(r"[a-z0-9.!#$%&'*+/=?^_{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:[.][a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+", username)
     return bool(simple or email)
 
 def allowed_file(filename):
