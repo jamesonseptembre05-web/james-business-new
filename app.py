@@ -208,6 +208,8 @@ def init_db():
         add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
+        add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
+        add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
         add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
         # Migrate older databases whose role constraint did not include managers.
         table_sql = c.execute(
@@ -502,6 +504,8 @@ def order(product_id):
         if method not in ("MonCash", "NatCash", "Apre validasyon"):
             method = "Apre validasyon"
         reference = request.form.get("reference", "").strip()[:100]
+        payer_name = request.form.get("payer_name", "").strip()[:100]
+        payer_phone = request.form.get("payer_phone", "").strip()[:40]
         try:
             quantity = max(1, min(100, int(request.form.get("quantity", "1"))))
         except ValueError:
@@ -515,6 +519,8 @@ def order(product_id):
         upload_error = check_image_upload(proof_file)
         if not customer or not phone or not address:
             flash("Tanpri ranpli non, telefòn ak adrès ou.", "error")
+        elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone):
+            flash("Tanpri antre non moun ki voye peman an ak nimewo telefòn li.", "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
@@ -534,6 +540,7 @@ def order(product_id):
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
                     color, proposed_price, customer_message, proof_image,
+                    payer_name, payer_phone,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             flash(f"Kòmann #{order_id} resevwa! N ap kontakte w pou dakò sou pri final la.", "success")
