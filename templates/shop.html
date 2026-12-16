@@ -7,7 +7,7 @@
     {% for p in products %}
     <article class="product-card">
       <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
-        {% if p.image %}<img src="{{ url_for('static', filename='uploads/' ~ p.image) }}" alt="{{ p.name }}">{% else %}<div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>{% endif %}
+        {% if p.image %}<img src="{{ image_url(p.image) }}" alt="{{ p.name }}">{% else %}<div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>{% endif %}
         <span class="tag">PWODWI DISPONIB</span>
       </a>
       <div class="product-info"><h3>{{ p.name }}</h3><p>{{ p.description }}</p>
