@@ -61,6 +61,17 @@ class MigrationRunnerSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not empty"):
             verify_empty_target(cursor, columns)
 
+    def test_target_identity_column_is_required(self):
+        columns = {table: ["id", "name"] for table in COPY_ORDER}
+        target_columns = {
+            table: [(name, "YES" if name == "id" else "NO") for name in names]
+            for table, names in columns.items()
+        }
+        target_columns["staff_accounts"] = [("id", "NO"), ("name", "NO")]
+        cursor = FakeCursor(target_columns)
+        with self.assertRaisesRegex(ValueError, "not a PostgreSQL identity column"):
+            verify_empty_target(cursor, columns)
+
     def test_target_column_mismatch_is_rejected(self):
         columns = {table: ["id", "name"] for table in COPY_ORDER}
         target_columns = {table: [(name, "NO") for name in names] for table, names in columns.items()}
