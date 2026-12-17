@@ -39,6 +39,21 @@ jobs:
                   assert unhealthy.get_json() == {"status": "error", "database": "not_ready"}
               finally:
                   app.DB_PATH = original_db_path
+
+          # A database with products but missing the remaining core tables is also unhealthy.
+          with tempfile.TemporaryDirectory() as health_temp_dir:
+              original_db_path = app.DB_PATH
+              partial_db_path = Path(health_temp_dir) / "partial.db"
+              import sqlite3
+              with sqlite3.connect(partial_db_path) as partial_db:
+                  partial_db.execute("CREATE TABLE products (id INTEGER PRIMARY KEY)")
+              app.DB_PATH = str(partial_db_path)
+              try:
+                  partial = client.get("/health")
+                  assert partial.status_code == 503, partial.status_code
+                  assert partial.get_json() == {"status": "error", "database": "not_ready"}
+              finally:
+                  app.DB_PATH = original_db_path
           print("Application startup and healthy/unhealthy database health checks passed.")
 
           # Verify automatic backups are private and contain the SQLite database and local uploads.
