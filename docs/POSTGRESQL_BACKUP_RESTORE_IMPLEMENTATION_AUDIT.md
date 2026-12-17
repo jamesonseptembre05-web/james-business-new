@@ -125,3 +125,27 @@ restore route calls them yet. They do not close the implementation findings
 above. The next step is to add isolated route-level regression coverage and
 then integrate the helpers with shared archive limits, preserving existing
 route authorization and rollback behavior.
+
+
+## Additional isolation constraints found during Flask harness inspection
+
+The module calls `init_db()` during import. That function opens the path in
+`DATABASE_PATH` and may create/alter tables and seed defaults. Therefore any
+route-test process must set `DATABASE_PATH` to a fresh temporary SQLite file
+*before importing* `app`. The module also creates `UPLOAD_FOLDER` at import
+time, so that environment variable must point to a temporary directory too.
+
+The restore route additionally derives its temporary staging and safety
+directories from the module-level `ROOT`, rather than from `DB_PATH`. A safe
+test must redirect `app.ROOT` to a temporary root before making a restore
+request, and must assert that all temporary restore artifacts are removed.
+Tests should disable Flask-WTF CSRF only in the isolated app config and use a
+synthetic owner session with a temporary database. Supabase export should be
+replaced with a deterministic fake; no network calls should be permitted.
+
+These constraints explain why simply importing the production module in the
+normal test process is not an acceptable test strategy. The harness should
+run in an isolated process (or otherwise guarantee environment setup before
+import), then exercise the Flask test client against temporary paths only.
+No route-level tests have been added yet, and no application route was
+modified as part of this inspection.
