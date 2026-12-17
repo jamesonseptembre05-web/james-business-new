@@ -282,11 +282,13 @@ MORE_TRANSLATIONS = {
 FINAL_TRANSLATIONS = {
  "ht": {
   "metadata_description":"JAMES BUSINESS — Tout kalite pwodwi ak sèvis pou lakay ou ak biznis ou.",
+  "brand_slogan":"Pisans lan nan sèvis rekòt ou.",
   "products_services":"PWODWI AK SÈVIS","performance_label":"Pèfòmans","trust_label":"Konfyans","store_label":"BOUTIK JAMES BUSINESS",
   "order_id_phone_error":"Antre nimewo kòmann lan ak telefòn ou kòrèkteman.","order_not_found":"Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo."
  },
  "fr": {
   "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
+  "brand_slogan":"La puissance au service de votre récolte.",
   "products_services":"PRODUITS ET SERVICES","performance_label":"Performance","trust_label":"Confiance","store_label":"BOUTIQUE JAMES BUSINESS",
   "order_id_phone_error":"Veuillez saisir correctement le numéro de commande et votre téléphone.","order_not_found":"Aucune commande ne correspond aux informations fournies."
  }
