@@ -114,9 +114,9 @@ jobs:
           except ValueError as error:
               assert "45 MB" in str(error)
           assert oversized_stream.requested_size == 45 * 1024 * 1024 + 1
-          assert app.valid_video_content("sample.mp4", b"\\x00\\x00\\x00\\x18ftypisom")
-          assert app.valid_video_content("sample.webm", b"\\x1a\\x45\\xdf\\xa3\\x00\\x00")
-          assert app.valid_video_content("sample.mov", b"\\x00\\x00\\x00\\x18ftypqt  ")
+          assert app.valid_video_content("sample.mp4", b"\x00\x00\x00\x18ftypisom")
+          assert app.valid_video_content("sample.webm", b"\x1a\x45\xdf\xa3\x00\x00")
+          assert app.valid_video_content("sample.mov", b"\x00\x00\x00\x18ftypqt  ")
           assert not app.valid_video_content("fake.mp4", b"<html>not a video</html>")
           assert not app.valid_video_content("fake.webm", b"not a webm file")
           invalid_video = FileStorage(stream=io.BytesIO(b"<html>not a video</html>"), filename="fake.mp4")
