@@ -129,6 +129,24 @@ class HybridCursorTests(unittest.TestCase):
 
 
 
+    def test_fetchmany_uses_driver_default_when_size_is_omitted(self):
+        class DefaultFetchmanyCursor(FakeCursor):
+            def fetchmany(self, size=1):
+                self.requested_size = size
+                return super().fetchmany(size)
+
+        raw = DefaultFetchmanyCursor()
+        rows = HybridCursor(raw).fetchmany()
+        self.assertEqual(raw.requested_size, 1)
+        self.assertEqual([row["id"] for row in rows], [1])
+
+    def test_iteration_wraps_each_row(self):
+        cursor = HybridCursor(FakeCursor())
+        rows = list(cursor)
+        self.assertEqual([row["name"] for row in rows], ["First", "Second"])
+        self.assertTrue(all(isinstance(row, HybridRow) for row in rows))
+
+
 class FakeConnection:
     def __init__(self):
         self.cursor_instance = FakeCursor()
