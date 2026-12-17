@@ -1,78 +1,78 @@
 {% extends "base.html" %}
-{% block title %}Fè kòmann - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t('order_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div style="max-width:650px;margin:30px auto;background:white;padding:25px;border-radius:15px;">
   <h1>{{ t('place_order') }}</h1>
   <h2>{{ p.name }}</h2>
   <p>{{ p.description }}</p>
   {% if p.price_visible and p.price > 0 %}
-    <p>Pri ki afiche: <b>{{ "{:,.0f}".format(p.price).replace(",", " ") }} GDS</b></p>
+    <p>{{ t('displayed_price') }} <b>{{ "{:,.0f}".format(p.price).replace(",", " ") }} GDS</b></p>
   {% else %}
-    <p>Pri a ap konfime avèk ou.</p>
+    <p>{{ t('price_confirm') }}</p>
   {% endif %}
-  <p>Voye demann ou an. Pa fè okenn peman anvan nou konfime pri final la avèk ou.</p>
+  <p>{{ t('order_warning') }}</p>
   <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('fullname') }}</label>
     <input name="customer" required maxlength="100" placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('phone') }}</label>
     <input name="phone" required maxlength="40" placeholder="{{ t('your_phone') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>Numéro WhatsApp (si différent)</label>
+    <label>{{ t('whatsapp_different') }}</label>
     <input name="whatsapp" id="whatsappNumber" type="tel" maxlength="40" placeholder="Nimewo WhatsApp ou" style="width:100%;padding:12px;margin:8px 0;">
-    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;"><input type="checkbox" name="whatsapp_same" id="whatsappSame" style="width:auto;"> Menm nimewo ak telefòn mwen</label>
+    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;"><input type="checkbox" name="whatsapp_same" id="whatsappSame" style="width:auto;"> {{ t('same_phone') }}</label>
     <label>{{ t('address') }}</label>
     <textarea name="address" required maxlength="300" placeholder="{{ t('delivery_where') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
-    <label>Ki koulè ou vle?</label>
+    <label>{{ t('color_question') }}</label>
     <input name="color" maxlength="80" placeholder="Egzanp: wouj, nwa, ble..." style="width:100%;padding:12px;margin:8px 0;">
     <label>Kantite</label>
     <input type="number" name="quantity" value="1" min="1" max="100" required style="width:100%;padding:12px;margin:8px 0;">
-    <label>Ki pri total ou pwopoze pou kòmann lan? (GDS)</label>
-    <input type="number" name="proposed_price" min="0" step="1" placeholder="Ekri pri ou ta renmen peye" style="width:100%;padding:12px;margin:8px 0;">
-    <label>Metòd peman ou prevwa itilize</label>
+    <label>{{ t('proposed_price') }}</label>
+    <input type="number" name="proposed_price" min="0" step="1" placeholder="{{ t('proposed_price_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('payment_method_planned') }}</label>
     <select name="method" id="paymentMethod" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="Apre validasyon">M ap peye apre konfimasyon pri a</option>
-      <option value="Lajan kach (nan men)">Lajan kach (m ap remèt lajan an dirèkteman)</option>
+      <option value="Apre validasyon">{{ t('pay_after_confirmation') }}</option>
+      <option value="Lajan kach (nan men)">{{ t('cash_hand') }}</option>
       <option value="MonCash">MonCash</option>
       <option value="NatCash">NatCash</option>
     </select>
     <div id="payerDetails" style="display:block;background:#fff8e8;padding:12px;border-radius:8px;margin:8px 0;">
-      <b>Enfòmasyon moun ki voye peman an</b>
-      <p style="margin:6px 0;">Chan sa yo obligatwa sèlman si ou chwazi MonCash oswa NatCash. Si w ap peye an likid nan men, ou pa bezwen ranpli yo ni bay prèv peman.</p>
-      <label style="display:block;margin-top:8px;">Non moun ki sou kont MonCash/NatCash la</label>
+      <b>{{ t('payer_info') }}</b>
+      <p style="margin:6px 0;">{{ t('payer_info_note') }}</p>
+      <label style="display:block;margin-top:8px;">{{ t('payer_account_name') }}</label>
       <input name="payer_name" id="payerName" maxlength="100" placeholder="Non konplè moun ki voye lajan an" style="width:100%;padding:12px;margin:6px 0;">
-      <label style="display:block;margin-top:8px;">Nimewo telefòn ki voye peman an</label>
+      <label style="display:block;margin-top:8px;">{{ t('payer_phone') }}</label>
       <input name="payer_phone" id="payerPhone" type="tel" maxlength="40" placeholder="Nimewo MonCash oswa NatCash la" style="width:100%;padding:12px;margin:6px 0;">
     </div>
     <div style="background:#f3f7fb;padding:12px;border-radius:8px;margin:8px 0;">
-      <b>Kont peman JAMES BUSINESS</b>
+      <b>{{ t('payment_account') }}</b>
       <p style="margin:6px 0;">MonCash: <b>{{ biz.get('moncash','4782 71 34') }}</b></p>
       <p style="margin:6px 0;">NatCash: <b>{{ biz.get('natcash','3369 99 16') }}</b></p>
-      <p style="margin:6px 0;">Non sou kont yo: <b>{{ biz.get('account_name','Septembre Jameson') }}</b></p>
-      <small>Pa voye lajan anvan ekip JAMES BUSINESS konfime pri final la ak enstriksyon peman yo.</small>
+      <p style="margin:6px 0;">{{ t('account_names') }}: <b>{{ biz.get('account_name','Septembre Jameson') }}</b></p>
+      <small>{{ t('payment_warning') }}</small>
     </div>
-    <label>Referans tranzaksyon (obligatwa pou MonCash/NatCash sèlman)</label>
-    <input name="reference" maxlength="100" placeholder="Nimewo referans tranzaksyon an" style="width:100%;padding:12px;margin:8px 0;">
-    <label>Mesaj ou pou JAMES BUSINESS</label>
+    <label>{{ t('reference_optional') }}</label>
+    <input name="reference" maxlength="100" placeholder="{{ t('reference_number') }}" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('customer_message') }}</label>
     <textarea name="customer_message" maxlength="1000" rows="4" placeholder="Kesyon, detay oswa sa ou ta renmen negosye..." style="width:100%;padding:12px;margin:8px 0;"></textarea>
     <details style="margin:14px 0;padding:12px;background:#f7f9fc;border-radius:8px;">
-      <summary style="cursor:pointer;font-weight:700;">Kesyon opsyonèl sou eksperyans ou</summary>
-    <label>Kijan ou te fè konnen JAMES BUSINESS?</label>
+      <summary style="cursor:pointer;font-weight:700;">{{ t('optional_experience') }}</summary>
+    <label>{{ t('how_found') }}</label>
     <select name="discovery_source" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="">Chwazi (opsyonèl)</option><option>Facebook</option><option>WhatsApp</option><option>TikTok</option><option>Google</option><option>Zanmi/Fanmi</option><option>Kliyan deja achte</option><option>Lòt</option>
+      <option value="">{{ t('choose_optional') }}</option><option>Facebook</option><option>WhatsApp</option><option>TikTok</option><option>Google</option><option>Zanmi/Fanmi</option><option>Kliyan deja achte</option><option>{{ t('other') }}</option>
     </select>
-    <label>Ki nòt ou bay sit JAMES BUSINESS la?</label>
+    <label>{{ t('rate_site') }}</label>
     <select name="customer_rating" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="0">Pa bay nòt</option><option value="5">★★★★★ — 5 etwal</option><option value="4">★★★★☆ — 4 etwal</option><option value="3">★★★☆☆ — 3 etwal</option><option value="2">★★☆☆☆ — 2 etwal</option><option value="1">★☆☆☆☆ — 1 etwal</option>
+      <option value="0">{{ t('no_rating') }}</option><option value="5">★★★★★ — 5 etwal</option><option value="4">★★★★☆ — 4 etwal</option><option value="3">★★★☆☆ — 3 etwal</option><option value="2">★★☆☆☆ — 2 etwal</option><option value="1">★☆☆☆☆ — 1 etwal</option>
     </select>
-    <label>Temwayaj ou (opsyonèl)</label>
-    <textarea name="testimonial" maxlength="1000" rows="3" placeholder="Ki sa ou panse de sèvis ak sit JAMES BUSINESS?"></textarea>
-    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" name="testimonial_consent" style="width:auto;"> Mwen dakò pou JAMES BUSINESS pibliye temwayaj mwen an.</label>
-    <label>Èske ou ta konseye yon lòt moun achte lakay nou?</label>
-    <select name="would_recommend" style="width:100%;padding:12px;margin:8px 0;"><option value="">Pa reponn (opsyonèl)</option><option value="Wi">Wi</option><option value="Non">Non</option></select>
+    <label>{{ t('testimonial') }}</label>
+    <textarea name="testimonial" maxlength="1000" rows="3" placeholder="{{ t('testimonial_hint') }}"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" name="testimonial_consent" style="width:auto;"> {{ t('publish_testimonial') }}</label>
+    <label>{{ t('recommend') }}</label>
+    <select name="would_recommend" style="width:100%;padding:12px;margin:8px 0;"><option value="">{{ t('no_answer') }}</option><option value="Wi">Wi</option><option value="Non">Non</option></select>
     </details>
-    <label>Foto prèv peman (obligatwa pou MonCash/NatCash; pa nesesè pou lajan kach oswa peman apre validasyon)</label>
+    <label>{{ t('payment_proof') }}</label>
     <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
-    <small>JPG, PNG oswa WEBP; maksimòm 5 MB. Si ou chwazi MonCash/NatCash, mete resi tranzaksyon an. Pou lajan kach nan men oswa peman apre validasyon, kite chan sa a vid.</small>
+    <small>{{ t('proof_note') }}</small>
     <script>
       document.getElementById("whatsappSame").addEventListener("change", function () {
         const phoneInput = document.querySelector('input[name="phone"]');
@@ -84,7 +84,7 @@
         if (document.getElementById("whatsappSame").checked) document.getElementById("whatsappNumber").value = this.value;
       });
     </script>
-    <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">Voye demann kòmann</button>
+    <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">{{ t('send_order_request') }}</button>
   </form>
 </div>
 {% endblock %}
