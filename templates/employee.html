@@ -23,6 +23,21 @@
       <button class="admin-submit" type="submit">Chanje modpas</button>
     </form>
   </section>
+  {% if notifications %}
+  <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">NOTIFIKASYON</span><h2>Nouvo enfòmasyon pou ou</h2>
+      <p>Mesaj sa yo fè w konnen lè yo ba ou yon nouvo travay.</p></div>
+      <span class="admin-count">{{ notifications|length }} mesaj</span></div>
+    <div class="admin-order-list">
+      {% for notification in notifications %}
+      <article class="admin-order">
+        <p><b>{{ notification.message }}</b></p>
+        <small>{{ notification.created_at }}</small>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
   <section class="admin-section">
     <div class="admin-section-head"><div><span class="eyebrow">TRAVAY OU</span><h2>Travay mwen</h2>
       <p>Men travay Direktè oswa Ko-direktris la ba ou. Ou ka mete eta chak travay ajou.</p></div>
