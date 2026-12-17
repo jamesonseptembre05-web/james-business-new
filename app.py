@@ -223,6 +223,14 @@ def init_db():
             created_at TEXT DEFAULT CURRENT_TIMESTAMP,
             FOREIGN KEY(assigned_to) REFERENCES staff_accounts(id)
         );
+        CREATE TABLE IF NOT EXISTS staff_notifications(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            staff_id INTEGER NOT NULL,
+            message TEXT NOT NULL,
+            task_id INTEGER DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
+        );
         """)
         add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
         add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
@@ -908,6 +916,11 @@ def manager_create_task():
             INSERT INTO staff_tasks(title, description, assigned_to, due_date)
             VALUES(?,?,?,?)
         """, (title, description, assigned_to, due_date))
+        task_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        c.execute(
+            "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
+            (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
+        )
     flash("Travay la bay anplwaye a.", "success")
     return redirect(url_for("manager_dashboard"))
 
@@ -922,7 +935,11 @@ def employee_dashboard():
             "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC",
             (session["user_id"],),
         ).fetchall()
-    return render_template("employee.html", tasks=tasks)
+        notifications = c.execute(
+            "SELECT * FROM staff_notifications WHERE staff_id=? ORDER BY id DESC LIMIT 10",
+            (session["user_id"],),
+        ).fetchall()
+    return render_template("employee.html", tasks=tasks, notifications=notifications)
 
 
 @app.post("/anplwaye/modpas")
@@ -1234,6 +1251,11 @@ def create_staff_task():
         c.execute(
             "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?)",
             (title, description, assigned_to, due_date),
+        )
+        task_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        c.execute(
+            "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
+            (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
         )
     flash("Travay la bay anplwaye a.", "success")
     return redirect(url_for("admin") + "#travay-ekip")
