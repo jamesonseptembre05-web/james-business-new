@@ -408,7 +408,18 @@ def save_image(file, folder="misc"):
             with urlopen(req, timeout=30) as response:
                 if response.status not in (200, 201):
                     raise ValueError("Supabase pa t aksepte foto a.")
-        except (HTTPError, URLError, TimeoutError, OSError) as error:
+        except HTTPError as error:
+            # Ekri estati ak mesaj Supabase la nan Render Logs san kle sekrè.
+            try:
+                detail = error.read().decode("utf-8", errors="replace")[:500]
+            except Exception:
+                detail = ""
+            print(f"Supabase photo upload HTTP {error.code}: {detail}", flush=True)
+            raise ValueError(
+                f"Upload foto a echwe (HTTP {error.code}). Gade Render Logs pou detay."
+            )
+        except (URLError, TimeoutError, OSError) as error:
+            print(f"Supabase photo upload connection error: {type(error).__name__}", flush=True)
             raise ValueError(f"Upload foto a echwe. Verifye koneksyon Supabase la. ({type(error).__name__})")
         return f"{supabase_url}/storage/v1/object/public/{bucket}/{object_path}"
     # Kenbe ansyen metòd la si Supabase poko konfigire.
