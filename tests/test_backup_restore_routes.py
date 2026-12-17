@@ -97,14 +97,14 @@ class BackupRestoreRouteTests(unittest.TestCase):
             link.symlink_to(outside)
         except (OSError, NotImplementedError):
             self.skipTest("Symbolic links are unavailable on this platform")
-        response = self.client.get("/admin/backup")
-        self.assertEqual(response.status_code, 500)
+        with self.assertRaises(ValueError):
+            self.client.get("/admin/backup")
 
     def test_backup_enforces_combined_uncompressed_size_limit(self):
         (self.upload_dir / "large.bin").write_bytes(b"x" * 32)
         with patch.object(application, "BACKUP_MAX_UNCOMPRESSED_BYTES", 16):
-            response = self.client.get("/admin/backup")
-        self.assertEqual(response.status_code, 500)
+            with self.assertRaises(ValueError):
+                self.client.get("/admin/backup")
 
     def test_automatic_backup_rejects_missing_or_wrong_token(self):
         with patch.dict(os.environ, {"BACKUP_API_TOKEN": "isolated-test-token-" + ("x" * 40)}):
