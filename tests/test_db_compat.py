@@ -1,6 +1,6 @@
 import unittest
 
-from db_compat import qmark_to_format
+from db_compat import HybridRow, qmark_to_format
 
 
 class QmarkConversionTests(unittest.TestCase):
@@ -34,6 +34,37 @@ class QmarkConversionTests(unittest.TestCase):
     def test_rejects_non_string(self):
         with self.assertRaises(TypeError):
             qmark_to_format(None)
+
+
+class HybridRowTests(unittest.TestCase):
+    def setUp(self):
+        self.row = HybridRow(
+            ("id", "name", "active"),
+            (27, "James Business", 1),
+        )
+
+    def test_supports_integer_and_named_indexing(self):
+        self.assertEqual(self.row[0], 27)
+        self.assertEqual(self.row["id"], 27)
+        self.assertEqual(self.row["name"], "James Business")
+
+    def test_supports_mapping_helpers(self):
+        self.assertEqual(self.row.keys(), ("id", "name", "active"))
+        self.assertEqual(self.row.get("missing"), None)
+        self.assertEqual(self.row.get("missing", "fallback"), "fallback")
+        self.assertEqual(self.row.as_dict(), {
+            "id": 27, "name": "James Business", "active": 1
+        })
+
+    def test_rejects_unknown_or_invalid_index(self):
+        with self.assertRaises(IndexError):
+            _ = self.row["missing"]
+        with self.assertRaises(TypeError):
+            _ = self.row[1.5]
+
+    def test_rejects_metadata_length_mismatch(self):
+        with self.assertRaises(ValueError):
+            HybridRow(("id", "name"), (1,))
 
 
 if __name__ == "__main__":
