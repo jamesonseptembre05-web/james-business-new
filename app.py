@@ -12,6 +12,7 @@ from functools import wraps
 from pathlib import Path
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, quote, urlparse
 
 from flask import (
     Flask, render_template, request, redirect,
@@ -28,6 +29,7 @@ DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_FOLDER", str(ROOT / "static" / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
+ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}
 
 app = Flask(__name__)
 app.config.update(
@@ -155,6 +157,15 @@ def init_db():
             stock INTEGER NOT NULL DEFAULT 0,
             image TEXT DEFAULT '',
             visible INTEGER DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS product_media(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            product_id INTEGER NOT NULL,
+            media_type TEXT NOT NULL CHECK(media_type IN ('image','video','video_link')),
+            media_url TEXT NOT NULL,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY(product_id) REFERENCES products(id)
         );
         CREATE TABLE IF NOT EXISTS orders(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -358,6 +369,7 @@ def image_url(value):
 
 
 app.jinja_env.globals["image_url"] = image_url
+app.jinja_env.globals["video_embed_url"] = video_embed_url
 
 
 def save_image(file, folder="misc"):
@@ -394,6 +406,117 @@ def save_image(file, folder="misc"):
     return name
 
 
+def allowed_video_file(filename):
+    return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_VIDEO
+
+
+def save_video(file, folder="products"):
+    if not file or not file.filename:
+        return ""
+    if not allowed_video_file(file.filename):
+        raise ValueError("Fòma videyo a pa aksepte. Itilize MP4, WEBM oswa MOV.")
+    name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
+    data = file.read()
+    if len(data) > 45 * 1024 * 1024:
+        raise ValueError("Videyo a twò gwo. Limit pou chak videyo se 45 MB.")
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    bucket = os.environ.get("SUPABASE_BUCKET", "")
+    if supabase_url and supabase_key and bucket:
+        object_path = f"{folder}/{name}"
+        endpoint = f"{supabase_url}/storage/v1/object/{bucket}/{object_path}"
+        req = Request(endpoint, data=data, method="POST", headers={
+            "Authorization": f"Bearer {supabase_key}",
+            "apikey": supabase_key,
+            "Content-Type": file.mimetype or "video/mp4",
+            "x-upsert": "false",
+        })
+        try:
+            with urlopen(req, timeout=60) as response:
+                if response.status not in (200, 201):
+                    raise ValueError("Supabase pa t aksepte videyo a.")
+        except (HTTPError, URLError, TimeoutError, OSError) as error:
+            raise ValueError(f"Upload videyo a echwe. Verifye limit ak kalite fichye bucket Supabase la. ({type(error).__name__})")
+        return f"{supabase_url}/storage/v1/object/public/{bucket}/{object_path}"
+    file.stream.seek(0)
+    file.save(UPLOAD_DIR / name)
+    return name
+
+
+def valid_video_link(value):
+    try:
+        parsed = urlparse(value)
+        host = (parsed.hostname or "").lower()
+        return parsed.scheme == "https" and host in {
+            "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+            "facebook.com", "www.facebook.com", "m.facebook.com", "fb.watch"
+        }
+    except ValueError:
+        return False
+
+
+def video_embed_url(value):
+    try:
+        parsed = urlparse(value)
+        host = (parsed.hostname or "").lower()
+        if host in ("youtube.com", "www.youtube.com", "m.youtube.com"):
+            video_id = parse_qs(parsed.query).get("v", [""])[0]
+            if not video_id and parsed.path.startswith("/embed/"):
+                video_id = parsed.path.split("/embed/", 1)[1].split("/")[0]
+        elif host == "youtu.be":
+            video_id = parsed.path.strip("/").split("/")[0]
+        else:
+            return "https://www.facebook.com/plugins/video.php?href=" + quote(value, safe="") + "&show_text=false"
+        if video_id and re.fullmatch(r"[A-Za-z0-9_-]{6,20}", video_id):
+            return "https://www.youtube-nocookie.com/embed/" + video_id
+    except (ValueError, AttributeError):
+        pass
+    return ""
+
+
+def save_product_media(c, product_id):
+    images = [f for f in request.files.getlist("extra_images") if f and f.filename]
+    videos = [f for f in request.files.getlist("video_files") if f and f.filename]
+    links = [line.strip() for line in request.form.get("video_links", "").splitlines() if line.strip()]
+    if len(images) > 10:
+        raise ValueError("Ou ka ajoute jiska 10 lòt foto alafwa.")
+    if len(videos) > 3:
+        raise ValueError("Ou ka ajoute jiska 3 videyo alafwa.")
+    if len(links) > 5:
+        raise ValueError("Ou ka ajoute jiska 5 lyen videyo alafwa.")
+    for file in images:
+        error = check_image_upload(file)
+        if error:
+            raise ValueError(error)
+    for file in videos:
+        if not allowed_video_file(file.filename):
+            raise ValueError("Fòma videyo a pa aksepte. Itilize MP4, WEBM oswa MOV.")
+    if any(not valid_video_link(link) for link in links):
+        raise ValueError("Lyen videyo a pa valab. Itilize yon lyen HTTPS YouTube oswa Facebook.")
+    order = c.execute("SELECT COALESCE(MAX(sort_order),0) FROM product_media WHERE product_id=?", (product_id,)).fetchone()[0]
+    for file in images:
+        url = save_image(file, "products")
+        if url:
+            order += 1
+            c.execute("INSERT INTO product_media(product_id,media_type,media_url,sort_order) VALUES(?,?,?,?)", (product_id, "image", url, order))
+    for file in videos:
+        url = save_video(file, "products")
+        if url:
+            order += 1
+            c.execute("INSERT INTO product_media(product_id,media_type,media_url,sort_order) VALUES(?,?,?,?)", (product_id, "video", url, order))
+    for link in links:
+        order += 1
+        c.execute("INSERT INTO product_media(product_id,media_type,media_url,sort_order) VALUES(?,?,?,?)", (product_id, "video_link", link, order))
+
+
+def remove_local_upload(value):
+    if value and not str(value).startswith(("http://", "https://")):
+        try:
+            (UPLOAD_DIR / Path(str(value)).name).unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
 def check_image_upload(file):
     if file and file.filename and not allowed_file(file.filename):
         return "Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP."
@@ -408,6 +531,8 @@ def headers(response):
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; img-src 'self' data: https:; "
+        "media-src 'self' https: blob:; "
+        "frame-src https://www.youtube-nocookie.com https://www.facebook.com; "
         "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; "
         "font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';"
     )
@@ -485,9 +610,13 @@ def product_detail(product_id):
             "SELECT * FROM products WHERE id=? AND visible=1",
             (product_id,),
         ).fetchone()
+        media = c.execute(
+            "SELECT * FROM product_media WHERE product_id=? ORDER BY sort_order,id",
+            (product_id,),
+        ).fetchall()
     if not product:
         abort(404)
-    return render_template("product.html", product=product)
+    return render_template("product.html", product=product, media=media)
 
 
 @app.route("/commande/<int:product_id>", methods=["GET", "POST"])
@@ -1005,6 +1134,10 @@ def automatic_backup():
 def admin():
     with connect() as c:
         products = c.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
+        all_product_media = c.execute("SELECT * FROM product_media ORDER BY sort_order,id").fetchall()
+        product_media_by_id = {}
+        for media_item in all_product_media:
+            product_media_by_id.setdefault(media_item["product_id"], []).append(media_item)
         orders = c.execute("SELECT * FROM orders ORDER BY id DESC LIMIT 100").fetchall()
         new_orders_count = c.execute(
             "SELECT COUNT(*) FROM orders WHERE status IN ('Resevwa','An atant')"
@@ -1025,7 +1158,8 @@ def admin():
         """).fetchall()
     return render_template("admin.html", products=products, orders=orders,
                            members=members, staff=staff, active_staff=active_staff,
-                           tasks=tasks, new_orders_count=new_orders_count)
+                           tasks=tasks, new_orders_count=new_orders_count,
+                           product_media_by_id=product_media_by_id)
 
 
 @app.post("/admin/tasks")
@@ -1317,7 +1451,7 @@ def save_product():
         flash(str(error), "error")
         return redirect(url_for("admin"))
     with connect() as c:
-        c.execute("""
+        result = c.execute("""
             INSERT INTO products
             (name, category, description, price, stock, image, visible, price_visible)
             VALUES (?, ?, ?, ?, ?, ?, 1, ?)
@@ -1327,6 +1461,11 @@ def save_product():
             price, stock, image,
             1 if request.form.get("price_visible") == "on" else 0,
         ))
+        try:
+            save_product_media(c, result.lastrowid)
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("admin") + "#ajoute")
     flash("Pwodwi ajoute.", "success")
     return redirect(url_for("admin"))
 
@@ -1372,6 +1511,11 @@ def edit_product(pid):
             1 if request.form.get("price_visible") == "on" else 0,
             pid,
         ))
+        try:
+            save_product_media(c, pid)
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("admin") + "#pwodwi")
     flash("Pwodwi a modifye.", "success")
     return redirect(url_for("admin"))
 
@@ -1400,17 +1544,31 @@ def visibility(pid):
     return redirect(url_for("admin"))
 
 
+@app.post("/admin/product-media/<int:media_id>/delete")
+@admin_required
+def delete_product_media(media_id):
+    with connect() as c:
+        row = c.execute("SELECT media_url FROM product_media WHERE id=?", (media_id,)).fetchone()
+        if not row:
+            abort(404)
+        c.execute("DELETE FROM product_media WHERE id=?", (media_id,))
+    remove_local_upload(row["media_url"])
+    flash("Foto oswa videyo a efase.", "success")
+    return redirect(url_for("admin") + "#pwodwi")
+
+
 @app.post("/admin/product/<int:pid>/delete")
 @admin_required
 def delete_product(pid):
     with connect() as c:
         row = c.execute("SELECT image FROM products WHERE id=?", (pid,)).fetchone()
+        media_rows = c.execute("SELECT media_url FROM product_media WHERE product_id=?", (pid,)).fetchall()
+        c.execute("DELETE FROM product_media WHERE product_id=?", (pid,))
         c.execute("DELETE FROM products WHERE id=?", (pid,))
     if row and row["image"]:
-        try:
-            (UPLOAD_DIR / row["image"]).unlink(missing_ok=True)
-        except OSError:
-            pass
+        remove_local_upload(row["image"])
+    for media_row in media_rows:
+        remove_local_upload(media_row["media_url"])
     flash("Pwodwi efase.", "success")
     return redirect(url_for("admin"))
 
