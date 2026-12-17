@@ -68,8 +68,8 @@
 <footer id="contact">
   <div>
     <h3>JAMES BUSINESS</h3>
-    <p>{{ biz.get('slogan') or t('brand_slogan') }}</p>
-    <p>{{ biz.get('address') or t('default_business_address') }}</p>
+    <p>{{ display_text(biz.get('slogan') or t('brand_slogan')) }}</p>
+    <p>{{ display_text(biz.get('address') or t('default_business_address')) }}</p>
   </div>
 
   <div>
