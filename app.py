@@ -50,7 +50,7 @@ limiter = Limiter(
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 
-LANGUAGES = ("ht", "fr", "en", "es")
+LANGUAGES = ("ht", "fr")
 TRANSLATIONS = {
  "ht": {
   "gallery_title":"Galri Foto","gallery_intro":"Foto pwodwi ak ekipman ki disponib nan boutik nou an.","view_product":"Gade detay pwodwi a →","no_gallery":"Poko gen foto pwodwi. Foto yo ap parèt isit la lè administratè a ajoute yo.","team_title":"Ekip nou","team_intro":"Yon ekip ki la pou akonpaye w, reponn kesyon w epi ede w jwenn pwodwi ki koresponn ak bezwen w.","team_empty":"N ap prezante manm ekip nou yo isit la.","commitment":"Angajman nou","commitment_p1":"JAMES BUSINESS konsantre sou ekipman pou moulen ak solisyon ki ede kliyan travay pwodwi agrikòl ak lòt pwodwi sèk.","commitment_p2":"Nou la pou ede w jwenn enfòmasyon sou pwodwi yo, chwazi ekipman ki koresponn ak bezwen w, epi jwenn sipò pou kòmann ou.","talk_to_us":"Pale ak nou →",
@@ -284,13 +284,25 @@ FINAL_TRANSLATIONS = {
   "metadata_description":"JAMES BUSINESS — Tout kalite pwodwi ak sèvis pou lakay ou ak biznis ou.",
   "brand_slogan":"Pisans lan nan sèvis rekòt ou.",
   "products_services":"PWODWI AK SÈVIS","performance_label":"Pèfòmans","trust_label":"Konfyans","store_label":"BOUTIK JAMES BUSINESS",
-  "order_id_phone_error":"Antre nimewo kòmann lan ak telefòn ou kòrèkteman.","order_not_found":"Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo."
+  "order_id_phone_error":"Antre nimewo kòmann lan ak telefòn ou kòrèkteman.","order_not_found":"Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo.",
+  "quantity_label":"Kantite","whatsapp_placeholder":"Nimewo WhatsApp ou","color_placeholder":"Egzanp: wouj, nwa oswa ble…",
+  "payer_name_placeholder":"Non konplè moun ki voye lajan an","payer_phone_placeholder":"Nimewo MonCash oswa NatCash la",
+  "message_placeholder":"Kesyon, detay oswa sa ou ta renmen negosye…","rating_five":"5 etwal","rating_four":"4 etwal","rating_three":"3 etwal","rating_two":"2 etwal","rating_one":"1 etwal",
+  "cart_clear":"Vide panye a","cart_quantity_prefix":"Kantite","order_example":"Egzanp: 25","phone_label":"Nimewo telefòn ou",
+  "order_prefix":"KÒMANN","not_specified":"Pa presize","delivery_confirmed_by_team":"Ekip JAMES BUSINESS ap konfime dat livrezon an.",
+  "paid_total":"Total peye","whatsapp_label":"WhatsApp","eye_show":"Montre modpas la","eye_hide":"Kache modpas la"
  },
  "fr": {
   "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
   "brand_slogan":"La puissance au service de votre récolte.",
   "products_services":"PRODUITS ET SERVICES","performance_label":"Performance","trust_label":"Confiance","store_label":"BOUTIQUE JAMES BUSINESS",
-  "order_id_phone_error":"Veuillez saisir correctement le numéro de commande et votre téléphone.","order_not_found":"Aucune commande ne correspond aux informations fournies."
+  "order_id_phone_error":"Veuillez saisir correctement le numéro de commande et votre téléphone.","order_not_found":"Aucune commande ne correspond aux informations fournies.",
+  "quantity_label":"Quantité","whatsapp_placeholder":"Votre numéro WhatsApp","color_placeholder":"Exemple : rouge, noir ou bleu…",
+  "payer_name_placeholder":"Nom complet de la personne qui effectue le paiement","payer_phone_placeholder":"Numéro MonCash ou NatCash",
+  "message_placeholder":"Questions, précisions ou conditions que vous souhaitez négocier…","rating_five":"5 étoiles","rating_four":"4 étoiles","rating_three":"3 étoiles","rating_two":"2 étoiles","rating_one":"1 étoile",
+  "cart_clear":"Vider le panier","cart_quantity_prefix":"Quantité","order_example":"Exemple : 25","phone_label":"Votre numéro de téléphone",
+  "order_prefix":"COMMANDE","not_specified":"Non précisé","delivery_confirmed_by_team":"La date de livraison sera confirmée par l’équipe JAMES BUSINESS.",
+  "paid_total":"Total payé","whatsapp_label":"WhatsApp","eye_show":"Afficher le mot de passe","eye_hide":"Masquer le mot de passe"
  }
 }
 
