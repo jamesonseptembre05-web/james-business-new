@@ -10,7 +10,7 @@
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=15">
 
-  <title>{% filter localize_html %}{% block title %}JAMES BUSINESS{% endblock %}{% endfilter %}</title>
+  <title>{{ localize_html(self.title()) }}</title>
 
 </head>
 
