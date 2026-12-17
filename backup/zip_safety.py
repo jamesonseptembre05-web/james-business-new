@@ -28,7 +28,10 @@ def safe_zip_parts(name):
 
 def iter_regular_files(root):
     """Yield regular files below root; reject symlinks and special files."""
-    root = Path(root).resolve(strict=True)
+    root = Path(root)
+    if root.is_symlink():
+        raise ValueError("Upload root must not be a symbolic link")
+    root = root.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("Upload root must be a directory")
 
