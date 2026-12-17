@@ -54,6 +54,15 @@ jobs:
                   assert partial.get_json() == {"status": "error", "database": "not_ready"}
               finally:
                   app.DB_PATH = original_db_path
+          # Reject files whose bytes do not match their claimed image extension.
+          assert app.valid_image_content("photo.jpg", b"\\xff\\xd8\\xff\\xe0test")
+          assert app.valid_image_content("photo.png", b"\\x89PNG\\r\\n\\x1a\\ntest")
+          assert app.valid_image_content("photo.webp", b"RIFFxxxxWEBPtest")
+          assert not app.valid_image_content("photo.jpg", b"<html>not an image</html>")
+          assert not app.valid_image_content("photo.png", b"\\xff\\xd8\\xff\\xe0jpeg")
+          assert not app.valid_image_content("photo.svg", b"<svg></svg>")
+          print("Image upload content-signature tests passed.")
+
           print("Application startup and healthy/unhealthy database health checks passed.")
 
           # Verify automatic backups are private and contain the SQLite database and local uploads.
