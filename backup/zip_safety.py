@@ -1,7 +1,7 @@
 """Small, side-effect-free primitives for safe backup ZIP handling.
 
-These helpers are intentionally not wired into Flask routes yet. Route integration
-must follow isolated tests and a separate regression review.
+These helpers are used by the Flask backup and restore routes. Keep route
+integration covered by isolated tests and a separate regression review.
 """
 import os
 import stat
