@@ -39,6 +39,7 @@
       </div>
       <a href="{{ url_for('home') }}">{{ t("home") }}</a>
       <a href="{{ url_for('shop') }}">{{ t("shop") }}</a>
+      <a href="{{ url_for('order_tracking') }}">Swivi kòmann</a>
       <a href="{{ url_for('cart_view') }}">🛒 Panye ({{ session.get("cart", {}).values()|sum }})</a>
       <a href="{{ url_for('gallery') }}">{{ t("gallery") }}</a>
       <a href="{{ url_for('team') }}">{{ t("team") }}</a>
