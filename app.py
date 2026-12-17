@@ -1,4 +1,5 @@
 import os
+import json
 import sqlite3
 import secrets
 import io
@@ -436,6 +437,89 @@ def save_image(file, folder="misc"):
     file.stream.seek(0)
     file.save(UPLOAD_DIR / name)
     return name
+
+
+def add_supabase_storage_to_zip(archive):
+    """Add every object in the configured Supabase bucket to a private backup ZIP."""
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    bucket = os.environ.get("SUPABASE_BUCKET", "")
+    if not (supabase_url and supabase_key and bucket):
+        return 0
+
+    headers = {
+        "Authorization": f"Bearer {supabase_key}",
+        "apikey": supabase_key,
+        "Content-Type": "application/json",
+    }
+    pending = [""]
+    file_count = 0
+    total_bytes = 0
+    max_files = 2500
+    max_total_bytes = 500 * 1024 * 1024
+
+    while pending:
+        prefix = pending.pop()
+        offset = 0
+        while True:
+            payload = json.dumps({
+                "prefix": prefix,
+                "limit": 100,
+                "offset": offset,
+                "sortBy": {"column": "name", "order": "asc"},
+            }).encode("utf-8")
+            list_request = Request(
+                f"{supabase_url}/storage/v1/object/list/{quote(bucket, safe='')}",
+                data=payload, headers=headers, method="POST",
+            )
+            try:
+                with urlopen(list_request, timeout=30) as response:
+                    entries = json.loads(response.read().decode("utf-8"))
+            except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+                raise ValueError(
+                    f"Sovgad Supabase la pa ka li lis fichye yo ({type(error).__name__})."
+                )
+
+            if not isinstance(entries, list):
+                raise ValueError("Supabase retounen yon lis fichye ki pa valab.")
+            for entry in entries:
+                name = entry.get("name", "")
+                if not name or name in (".", "..") or "/" in name or "\\" in name:
+                    continue
+                object_path = f"{prefix}/{name}" if prefix else name
+                metadata = entry.get("metadata")
+                if entry.get("id") is None and metadata is None:
+                    pending.append(object_path)
+                    continue
+
+                file_count += 1
+                if file_count > max_files:
+                    raise ValueError("Sovgad Supabase depase limit 2,500 fichye.")
+                download_url = (
+                    f"{supabase_url}/storage/v1/object/"
+                    f"{quote(bucket, safe='')}/{quote(object_path, safe='/')}"
+                )
+                download_request = Request(download_url, headers={
+                    "Authorization": f"Bearer {supabase_key}",
+                    "apikey": supabase_key,
+                })
+                try:
+                    with urlopen(download_request, timeout=60) as response:
+                        data = response.read(max_total_bytes - total_bytes + 1)
+                except (HTTPError, URLError, TimeoutError, OSError) as error:
+                    raise ValueError(
+                        f"Sovgad Supabase pa ka telechaje yon fichye ({type(error).__name__})."
+                    )
+                total_bytes += len(data)
+                if total_bytes > max_total_bytes:
+                    raise ValueError("Foto ak videyo Supabase yo depase limit backup 500 MB.")
+                archive.writestr(str(Path("supabase") / object_path), data)
+
+            if len(entries) < 100:
+                break
+            offset += len(entries)
+
+    return file_count
 
 
 def allowed_video_file(filename):
@@ -1126,11 +1210,13 @@ def download_backup():
                             file_path,
                             str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
                         )
+            supabase_count = add_supabase_storage_to_zip(archive)
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS backup\n"
                 f"Created: {stamp}\n"
-                "Contains the SQLite database and uploaded files.\n"
+                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
+                f"Supabase files included: {supabase_count}\n"
                 "Keep this ZIP private because it may contain customer and business data.\n"
             )
 
@@ -1175,11 +1261,13 @@ def automatic_backup():
                             file_path,
                             str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
                         )
+            supabase_count = add_supabase_storage_to_zip(archive)
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS automatic backup\n"
                 f"Created: {stamp}\n"
-                "Contains the SQLite database and uploaded files.\n"
+                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
+                f"Supabase files included: {supabase_count}\n"
                 "Keep this ZIP private because it may contain customer and business data.\n"
             )
     archive_buffer.seek(0)
