@@ -59,4 +59,8 @@ The existing Supabase Storage bucket remains the photo/media store; moving relat
 
 ## Current status
 
-This is a staging checklist only. No application code, database credentials, Render environment settings, or production data are changed by adding this document.
+- Added `migrations/postgresql/001_initial_schema.sql` on the staging branch. It defines the nine relational tables and useful indexes, with identity columns and the currently observed fields.
+- The schema file was fetched back from GitHub and checked to contain all nine tables.
+- This SQL has **not** been executed against PostgreSQL yet. No PostgreSQL server credentials are available in this workflow, so syntax/runtime, constraint behavior, and idempotent second-run checks remain pending.
+- The application still uses SQLite; this migration file is not wired into startup and does not change the live site.
+- No SQLite data has been copied. No database credentials, Render environment settings, Supabase objects, or production data were changed.
