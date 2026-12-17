@@ -211,6 +211,12 @@ def init_db():
         add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
         add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
         add_column(c, "orders", "receipt_token", "TEXT DEFAULT ''")
+        add_column(c, "orders", "whatsapp", "TEXT DEFAULT ''")
+        add_column(c, "orders", "discovery_source", "TEXT DEFAULT ''")
+        add_column(c, "orders", "customer_rating", "INTEGER NOT NULL DEFAULT 0")
+        add_column(c, "orders", "testimonial", "TEXT DEFAULT ''")
+        add_column(c, "orders", "testimonial_consent", "INTEGER NOT NULL DEFAULT 0")
+        add_column(c, "orders", "would_recommend", "TEXT DEFAULT ''")
         add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
         # Migrate older databases whose role constraint did not include managers.
         table_sql = c.execute(
@@ -505,6 +511,20 @@ def order(product_id):
         reference = request.form.get("reference", "").strip()[:100]
         payer_name = request.form.get("payer_name", "").strip()[:100]
         payer_phone = request.form.get("payer_phone", "").strip()[:40]
+        whatsapp = request.form.get("whatsapp", "").strip()[:40]
+        if request.form.get("whatsapp_same") == "on":
+            whatsapp = phone
+        discovery_source = request.form.get("discovery_source", "").strip()[:40]
+        rating_raw = request.form.get("customer_rating", "0").strip()
+        try:
+            customer_rating = int(rating_raw or 0)
+            if customer_rating not in (0, 1, 2, 3, 4, 5):
+                customer_rating = -1
+        except ValueError:
+            customer_rating = -1
+        testimonial = request.form.get("testimonial", "").strip()[:1000]
+        testimonial_consent = 1 if request.form.get("testimonial_consent") == "on" else 0
+        would_recommend = request.form.get("would_recommend", "").strip()
         quantity_raw = request.form.get("quantity", "").strip()
         quantity_valid = True
         try:
@@ -527,6 +547,12 @@ def order(product_id):
             flash("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "error")
         elif method not in ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)"):
             flash("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "error")
+        elif customer_rating == -1:
+            flash("Kòmann pa voye: chwazi yon nòt ant 1 ak 5 etwal, oswa kite chan an vid.", "error")
+        elif discovery_source not in ("", "Facebook", "WhatsApp", "TikTok", "Google", "Zanmi/Fanmi", "Kliyan deja achte", "Lòt"):
+            flash("Kòmann pa voye: chwazi yon sous referans ki valab.", "error")
+        elif would_recommend not in ("", "Wi", "Non"):
+            flash("Kòmann pa voye: repons rekòmandasyon an pa valab.", "error")
         elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference):
             flash("Kòmann pa voye: pou MonCash/NatCash, antre non ak telefòn moun ki peye a ansanm ak referans tranzaksyon an.", "error")
         elif method in ("MonCash", "NatCash") and not proof_file:
@@ -549,13 +575,15 @@ def order(product_id):
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
-                     proof_image, payer_name, payer_phone, receipt_token, status, payment_status)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'An atant', 'An atant')
+                     proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
+                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'An atant', 'An atant', ?, ?, ?, ?, ?, ?)
                 """, (
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
                     color, proposed_price, customer_message, proof_image,
                     payer_name, payer_phone, secrets.token_urlsafe(32),
+                    whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             flash(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", "success")
