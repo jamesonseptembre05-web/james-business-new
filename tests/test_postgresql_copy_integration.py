@@ -138,5 +138,43 @@ class PostgreSQLCopyIntegrationTests(unittest.TestCase):
             self.assertGreater(cursor.fetchone()[0], 1)
 
 
+    def test_hybrid_connection_adapter_against_real_postgresql(self):
+        from db_compat import HybridConnection
+
+        conn = HybridConnection(self.pg)
+        conn.execute("DROP TABLE IF EXISTS pg_temp.adapter_compat_test")
+        conn.execute(
+            "CREATE TEMP TABLE adapter_compat_test ("
+            "id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY, "
+            "name TEXT NOT NULL)"
+        )
+        generated_id = conn.insert_returning_id(
+            "INSERT INTO adapter_compat_test(name) VALUES (?)",
+            ("Adapter fixture",),
+        )
+        self.assertEqual(generated_id, 1)
+        conn.executemany(
+            "INSERT INTO adapter_compat_test(name) VALUES (?)",
+            [("Second fixture",), ("Third fixture",)],
+        )
+        rows = conn.execute(
+            "SELECT id, name FROM adapter_compat_test ORDER BY id"
+        ).fetchall()
+        self.assertEqual([row["name"] for row in rows],
+                         ["Adapter fixture", "Second fixture", "Third fixture"])
+        self.assertEqual(rows[0][0], 1)
+        conn.commit()
+
+        conn.execute(
+            "INSERT INTO adapter_compat_test(name) VALUES (?)",
+            ("Must roll back",),
+        )
+        conn.rollback()
+        count = conn.execute(
+            "SELECT COUNT(*) FROM adapter_compat_test"
+        ).fetchone()[0]
+        self.assertEqual(count, 3)
+
+
 if __name__ == "__main__":
     unittest.main()
