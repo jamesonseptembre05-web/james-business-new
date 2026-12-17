@@ -20,7 +20,7 @@
     <span class="mark">JB</span>
     <span>
       JAMES <b>BUSINESS</b>
-      <small>LA PUISSANCE AU SERVICE DE VOTRE RÉCOLTE</small>
+      <small>{{ t('brand_slogan') }}</small>
     </span>
   </a>
 
@@ -31,7 +31,7 @@
     </summary>
 
     <nav class="menu-panel">
-      <div class="language-picker" aria-label="Language">
+      <div class="language-picker" aria-label="{{ t('menu') }}">
         <a href="{{ url_for('set_language', language='ht') }}">🇭🇹 Kreyòl</a>
         <a href="{{ url_for('set_language', language='fr') }}">🇫🇷 Français</a>
         <a href="{{ url_for('set_language', language='en') }}">🇺🇸 English</a>
@@ -39,11 +39,11 @@
       </div>
       <a href="{{ url_for('home') }}">{{ t("home") }}</a>
       <a href="{{ url_for('shop') }}">{{ t("shop") }}</a>
-      <a href="{{ url_for('order_tracking') }}">Swivi kòmann</a>
-      <a href="{{ url_for('cart_view') }}">🛒 Panye ({{ session.get("cart", {}).values()|sum }})</a>
+      <a href="{{ url_for('order_tracking') }}">{{ t('tracking') }}</a>
+      <a href="{{ url_for('cart_view') }}">🛒 {{ t('cart') }} ({{ session.get("cart", {}).values()|sum }})</a>
       <a href="{{ url_for('gallery') }}">{{ t("gallery") }}</a>
       <a href="{{ url_for('team') }}">{{ t("team") }}</a>
-      <a href="{{ url_for('special_gallery') }}">Galri espesyal</a>
+      <a href="{{ url_for('special_gallery') }}">{{ t('special_gallery') }}</a>
       <a href="{{ url_for('contact') }}">{{ t("contact") }}</a>
       {% if admin_logged %}
         <a href="/admin">{{ t("admin") }}</a>
@@ -78,7 +78,7 @@
     <b>{{ t("payments") }}</b>
     <p>MonCash: {{ biz.get('moncash','') }}</p>
     <p>NatCash: {{ biz.get('natcash','') }}</p>
-    <small>Kont: {{ biz.get('account_name','') }}</small>
+    <small>{{ t('footer_account') }}: {{ biz.get('account_name','') }}</small>
   </div>
 
   <div>
