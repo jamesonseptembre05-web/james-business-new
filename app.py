@@ -3147,11 +3147,17 @@ def save_settings():
 def health():
     """Report healthy only when the application's SQLite database is readable."""
     try:
+        required_tables = {
+            "products", "special_gallery", "product_media", "orders",
+            "settings", "team_members", "staff_accounts", "staff_tasks",
+            "staff_notifications",
+        }
         with connect() as c:
-            row = c.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'"
-            ).fetchone()
-        if row is None:
+            rows = c.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()
+        available_tables = {row["name"] for row in rows}
+        if not required_tables.issubset(available_tables):
             return {"status": "error", "database": "not_ready"}, 503
     except (sqlite3.Error, OSError):
         app.logger.exception("Health check could not access the application database")
