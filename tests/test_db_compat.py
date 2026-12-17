@@ -172,6 +172,36 @@ class HybridConnectionTests(unittest.TestCase):
         self.assertEqual(raw.cursor_instance.last_executemany,
                          ("INSERT INTO t VALUES (%s)", [(1,), (2,)]))
 
+    def test_insert_returning_id_appends_returning_and_returns_id(self):
+        raw = FakeConnection()
+        conn = HybridConnection(raw)
+        result = conn.insert_returning_id(
+            "INSERT INTO products(name) VALUES (?)", ("Mill",)
+        )
+        self.assertEqual(result, 1)
+        self.assertEqual(
+            raw.cursor_instance.last_execute,
+            ('INSERT INTO products(name) VALUES (%s) RETURNING "id"', ("Mill",)),
+        )
+
+    def test_insert_returning_id_allows_trailing_semicolon(self):
+        raw = FakeConnection()
+        result = HybridConnection(raw).insert_returning_id(
+            "INSERT INTO staff_tasks(title) VALUES (?);", ("Task",)
+        )
+        self.assertEqual(result, 1)
+
+    def test_insert_returning_id_rejects_non_insert_and_unsafe_input(self):
+        conn = HybridConnection(FakeConnection())
+        for sql in ("SELECT 1", "UPDATE products SET name='x'", "INSERT INTO a VALUES (1); DELETE FROM a"):
+            with self.subTest(sql=sql):
+                with self.assertRaises(ValueError):
+                    conn.insert_returning_id(sql)
+        with self.assertRaises(ValueError):
+            conn.insert_returning_id("INSERT INTO a VALUES (1)", id_column="id; DROP TABLE a")
+        with self.assertRaises(ValueError):
+            conn.insert_returning_id("INSERT INTO a VALUES (1) RETURNING id")
+
     def test_transaction_and_close_methods_delegate(self):
         raw = FakeConnection()
         conn = HybridConnection(raw)
