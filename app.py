@@ -2363,7 +2363,7 @@ def restore_backup():
 @app.get("/admin/backup")
 @owner_required
 def download_backup():
-    """Create a private ZIP backup of the SQLite database and uploaded files."""
+    """Create a private ZIP backup with bounded, symlink-safe file inventory."""
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
     archive_buffer = io.BytesIO()
 
@@ -2377,16 +2377,41 @@ def download_backup():
             snapshot.close()
             source.close()
 
+        database_size = snapshot_path.stat().st_size
+        if database_size > BACKUP_MAX_UNCOMPRESSED_BYTES:
+            raise ValueError("Bazdone a depase limit gwosè backup la.")
+        remaining_bytes = BACKUP_MAX_UNCOMPRESSED_BYTES - database_size
+        local_files, local_total = ([], 0)
+        if UPLOAD_DIR.exists():
+            local_files, local_total = collect_regular_files_bounded(
+                UPLOAD_DIR,
+                max_files=max(0, BACKUP_MAX_ENTRIES - 2),
+                max_bytes=remaining_bytes,
+            )
+        remaining_bytes -= local_total
+        remaining_entries = BACKUP_MAX_ENTRIES - 2 - len(local_files)
+
         with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot_path, "james_business.db")
-            if UPLOAD_DIR.exists():
-                for file_path in UPLOAD_DIR.rglob("*"):
-                    if file_path.is_file():
-                        archive.write(
-                            file_path,
-                            str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
-                        )
-            supabase_count = add_supabase_storage_to_zip(archive)
+            with snapshot_path.open("rb") as source_file, archive.open("james_business.db", "w") as target_file:
+                copied = copy_stream_bounded(source_file, target_file, database_size)
+            if copied != database_size:
+                raise ValueError("Gwosè snapshot bazdone a chanje pandan backup la.")
+
+            for file_path, relative_path, expected_size in local_files:
+                archive_name = "uploads/" + relative_path.as_posix()
+                safe_zip_parts(archive_name)
+                with file_path.open("rb") as source_file, archive.open(archive_name, "w") as target_file:
+                    copied = copy_stream_bounded(source_file, target_file, remaining_bytes)
+                if copied != expected_size:
+                    raise ValueError("Yon fichye lokal chanje pandan backup la.")
+                remaining_bytes -= copied
+
+            supabase_count = add_supabase_storage_to_zip(
+                archive,
+                max_files=max(0, remaining_entries),
+                max_total_bytes=max(0, remaining_bytes),
+                max_entries=max(0, remaining_entries),
+            )
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS backup\n"
@@ -2404,7 +2429,6 @@ def download_backup():
         download_name=f"james_business_backup_{stamp}.zip",
         max_age=0,
     )
-
 
 @app.get("/api/automatic-backup")
 def automatic_backup():
@@ -2428,16 +2452,41 @@ def automatic_backup():
             snapshot.close()
             source.close()
 
+        database_size = snapshot_path.stat().st_size
+        if database_size > BACKUP_MAX_UNCOMPRESSED_BYTES:
+            raise ValueError("Bazdone a depase limit gwosè backup la.")
+        remaining_bytes = BACKUP_MAX_UNCOMPRESSED_BYTES - database_size
+        local_files, local_total = ([], 0)
+        if UPLOAD_DIR.exists():
+            local_files, local_total = collect_regular_files_bounded(
+                UPLOAD_DIR,
+                max_files=max(0, BACKUP_MAX_ENTRIES - 2),
+                max_bytes=remaining_bytes,
+            )
+        remaining_bytes -= local_total
+        remaining_entries = BACKUP_MAX_ENTRIES - 2 - len(local_files)
+
         with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot_path, "james_business.db")
-            if UPLOAD_DIR.exists():
-                for file_path in UPLOAD_DIR.rglob("*"):
-                    if file_path.is_file():
-                        archive.write(
-                            file_path,
-                            str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
-                        )
-            supabase_count = add_supabase_storage_to_zip(archive)
+            with snapshot_path.open("rb") as source_file, archive.open("james_business.db", "w") as target_file:
+                copied = copy_stream_bounded(source_file, target_file, database_size)
+            if copied != database_size:
+                raise ValueError("Gwosè snapshot bazdone a chanje pandan backup la.")
+
+            for file_path, relative_path, expected_size in local_files:
+                archive_name = "uploads/" + relative_path.as_posix()
+                safe_zip_parts(archive_name)
+                with file_path.open("rb") as source_file, archive.open(archive_name, "w") as target_file:
+                    copied = copy_stream_bounded(source_file, target_file, remaining_bytes)
+                if copied != expected_size:
+                    raise ValueError("Yon fichye lokal chanje pandan backup la.")
+                remaining_bytes -= copied
+
+            supabase_count = add_supabase_storage_to_zip(
+                archive,
+                max_files=max(0, remaining_entries),
+                max_total_bytes=max(0, remaining_bytes),
+                max_entries=max(0, remaining_entries),
+            )
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS automatic backup\n"
@@ -2454,7 +2503,6 @@ def automatic_backup():
         download_name=f"james_business_backup_{stamp}.zip",
         max_age=0,
     )
-
 
 @app.get("/admin")
 @admin_required
