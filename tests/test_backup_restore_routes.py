@@ -156,5 +156,51 @@ class BackupRestoreRouteTests(unittest.TestCase):
             )
 
 
+    def _post_restore_payload(self, payload):
+        return self.client.post(
+            "/admin/restore",
+            data={"confirm_restore": "yes", "backup_file": (payload, "unsafe.zip")},
+            content_type="multipart/form-data",
+        )
+
+    def test_restore_rejects_path_traversal_without_changing_database(self):
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w") as archive:
+            archive.writestr("james_business.db", self.db_path.read_bytes())
+            archive.writestr("uploads/../../outside.txt", b"must-not-escape")
+        payload.seek(0)
+        response = self._post_restore_payload(payload)
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse((self.root.parent / "outside.txt").exists())
+        with sqlite3.connect(self.db_path) as connection:
+            self.assertIsNotNone(connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='products'"
+            ).fetchone())
+
+    def test_restore_rejects_duplicate_normalized_names(self):
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w") as archive:
+            archive.writestr("james_business.db", self.db_path.read_bytes())
+            archive.writestr("uploads/photo.webp", b"one")
+            archive.writestr("uploads\\photo.webp", b"two")
+        payload.seek(0)
+        response = self._post_restore_payload(payload)
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse((self.upload_dir / "photo.webp").exists())
+
+    def test_restore_rejects_zip_symbolic_link(self):
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w") as archive:
+            archive.writestr("james_business.db", self.db_path.read_bytes())
+            info = zipfile.ZipInfo("uploads/link.webp")
+            info.create_system = 3
+            info.external_attr = (0o120777 << 16)
+            archive.writestr(info, b"../../outside.txt")
+        payload.seek(0)
+        response = self._post_restore_payload(payload)
+        self.assertEqual(response.status_code, 302)
+        self.assertFalse((self.upload_dir / "link.webp").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
