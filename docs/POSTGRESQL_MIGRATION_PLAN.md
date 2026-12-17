@@ -70,3 +70,18 @@ The existing Supabase Storage bucket remains the photo/media store; moving relat
 - The schema definition was checked against all nine expected tables and their required columns; the identity-primary-key and SQLite-syntax checks reported no issues in the reviewed schema text.
 - A GitHub Actions workflow was added to repeat the validator checks on pushes and pull requests to this staging branch.
 - This is static verification only. It does not prove that PostgreSQL accepts the SQL, that the application works with PostgreSQL, or that existing data can be migrated safely.
+
+## Detailed application compatibility inventory (2026-12-17)
+
+A fresh read of the complete staging-branch `app.py` (3,092 lines) confirmed that database compatibility work must cover more than the initial connection function:
+
+- The application has approximately 120 SQL execution call sites. A mechanical review found SQLite-specific constructs in schema setup, settings writes, category sorting, timestamps, generated-ID retrieval, and backup/restore.
+- Startup/schema code uses `PRAGMA table_info`, `executescript`, `sqlite_master`, `AUTOINCREMENT`, and an in-place `staff_accounts` table rebuild. This needs a separate PostgreSQL migration path, not a simple query-placeholder adapter.
+- Generated IDs are retrieved with `last_insert_rowid()` for orders and staff tasks and with cursor `.lastrowid` for product creation. These call sites need explicit PostgreSQL `RETURNING id` handling.
+- Settings writes use both `INSERT OR IGNORE` and `INSERT OR REPLACE`; these require intentional PostgreSQL `ON CONFLICT` semantics.
+- SQL uses `strftime(...)` for password-change timestamps and `COLLATE NOCASE` for category ordering. These need deliberate PostgreSQL equivalents.
+- Exception handling explicitly catches `sqlite3.IntegrityError` in multiple staff/order flows. The PostgreSQL backend must map integrity exceptions without masking unrelated errors.
+- Backup/restore directly opens SQLite files, runs `PRAGMA integrity_check`, reads `sqlite_master`, and swaps database files. These endpoints cannot be considered PostgreSQL-compatible until a separate validated export/import implementation exists.
+- Row access in the application includes both named keys (for example, `row["role"]`) and numeric indexing (for example, `fetchone()[0]`). Any compatibility row type must preserve both forms.
+
+This inventory is a source review, not a runtime test. It does not modify application code or connect to either database. The migration remains staging-only and PostgreSQL activation remains blocked until the acceptance checks above pass.
