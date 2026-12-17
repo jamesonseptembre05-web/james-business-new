@@ -2243,7 +2243,6 @@ def restore_backup():
     old_db = safety_dir / f"database_before_restore_{stamp}.db"
     old_uploads = safety_dir / f"uploads_before_restore_{stamp}"
     db_replaced = False
-    uploads_replaced = False
     uploads_existed_before = UPLOAD_DIR.exists()
 
     try:
@@ -2311,7 +2310,6 @@ def restore_backup():
             db_replaced = True
             UPLOAD_DIR.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(staged_uploads), str(UPLOAD_DIR))
-            uploads_replaced = True
         except Exception:
             if db_replaced:
                 if old_db.exists():
