@@ -20,19 +20,6 @@
     <label>Numéro WhatsApp (si différent)</label>
     <input name="whatsapp" id="whatsappNumber" type="tel" maxlength="40" placeholder="Nimewo WhatsApp ou" style="width:100%;padding:12px;margin:8px 0;">
     <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;"><input type="checkbox" name="whatsapp_same" id="whatsappSame" style="width:auto;"> Menm nimewo ak telefòn mwen</label>
-    <label>Kijan ou te fè konnen JAMES BUSINESS?</label>
-    <select name="discovery_source" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="">Chwazi (opsyonèl)</option><option>Facebook</option><option>WhatsApp</option><option>TikTok</option><option>Google</option><option>Zanmi/Fanmi</option><option>Kliyan deja achte</option><option>Lòt</option>
-    </select>
-    <label>Ki nòt ou bay sit JAMES BUSINESS la?</label>
-    <select name="customer_rating" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="0">Pa bay nòt</option><option value="5">★★★★★ — 5 etwal</option><option value="4">★★★★☆ — 4 etwal</option><option value="3">★★★☆☆ — 3 etwal</option><option value="2">★★☆☆☆ — 2 etwal</option><option value="1">★☆☆☆☆ — 1 etwal</option>
-    </select>
-    <label>Temwayaj ou (opsyonèl)</label>
-    <textarea name="testimonial" maxlength="1000" rows="3" placeholder="Ki sa ou panse de sèvis ak sit JAMES BUSINESS?"></textarea>
-    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" name="testimonial_consent" style="width:auto;"> Mwen dakò pou JAMES BUSINESS pibliye temwayaj mwen an.</label>
-    <label>Èske ou ta konseye yon lòt moun achte lakay nou?</label>
-    <select name="would_recommend" style="width:100%;padding:12px;margin:8px 0;"><option value="">Pa reponn (opsyonèl)</option><option value="Wi">Wi</option><option value="Non">Non</option></select>
     <label>{{ t('address') }}</label>
     <textarea name="address" required maxlength="300" placeholder="{{ t('delivery_where') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
     <label>Ki koulè ou vle?</label>
@@ -58,15 +45,31 @@
     </div>
     <div style="background:#f3f7fb;padding:12px;border-radius:8px;margin:8px 0;">
       <b>Kont peman JAMES BUSINESS</b>
-      <p style="margin:6px 0;">MonCash: <b>4782 71 34</b></p>
-      <p style="margin:6px 0;">NatCash: <b>3369 99 16</b></p>
-      <p style="margin:6px 0;">Non sou kont yo: <b>Septembre Jameson</b></p>
+      <p style="margin:6px 0;">MonCash: <b>{{ biz.get('moncash','4782 71 34') }}</b></p>
+      <p style="margin:6px 0;">NatCash: <b>{{ biz.get('natcash','3369 99 16') }}</b></p>
+      <p style="margin:6px 0;">Non sou kont yo: <b>{{ biz.get('account_name','Septembre Jameson') }}</b></p>
       <small>Pa voye lajan anvan ekip JAMES BUSINESS konfime pri final la ak enstriksyon peman yo.</small>
     </div>
     <label>Referans tranzaksyon (obligatwa pou MonCash/NatCash sèlman)</label>
     <input name="reference" maxlength="100" placeholder="Nimewo referans tranzaksyon an" style="width:100%;padding:12px;margin:8px 0;">
     <label>Mesaj ou pou JAMES BUSINESS</label>
     <textarea name="customer_message" maxlength="1000" rows="4" placeholder="Kesyon, detay oswa sa ou ta renmen negosye..." style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <details style="margin:14px 0;padding:12px;background:#f7f9fc;border-radius:8px;">
+      <summary style="cursor:pointer;font-weight:700;">Kesyon opsyonèl sou eksperyans ou</summary>
+    <label>Kijan ou te fè konnen JAMES BUSINESS?</label>
+    <select name="discovery_source" style="width:100%;padding:12px;margin:8px 0;">
+      <option value="">Chwazi (opsyonèl)</option><option>Facebook</option><option>WhatsApp</option><option>TikTok</option><option>Google</option><option>Zanmi/Fanmi</option><option>Kliyan deja achte</option><option>Lòt</option>
+    </select>
+    <label>Ki nòt ou bay sit JAMES BUSINESS la?</label>
+    <select name="customer_rating" style="width:100%;padding:12px;margin:8px 0;">
+      <option value="0">Pa bay nòt</option><option value="5">★★★★★ — 5 etwal</option><option value="4">★★★★☆ — 4 etwal</option><option value="3">★★★☆☆ — 3 etwal</option><option value="2">★★☆☆☆ — 2 etwal</option><option value="1">★☆☆☆☆ — 1 etwal</option>
+    </select>
+    <label>Temwayaj ou (opsyonèl)</label>
+    <textarea name="testimonial" maxlength="1000" rows="3" placeholder="Ki sa ou panse de sèvis ak sit JAMES BUSINESS?"></textarea>
+    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" name="testimonial_consent" style="width:auto;"> Mwen dakò pou JAMES BUSINESS pibliye temwayaj mwen an.</label>
+    <label>Èske ou ta konseye yon lòt moun achte lakay nou?</label>
+    <select name="would_recommend" style="width:100%;padding:12px;margin:8px 0;"><option value="">Pa reponn (opsyonèl)</option><option value="Wi">Wi</option><option value="Non">Non</option></select>
+    </details>
     <label>Foto prèv peman (obligatwa pou MonCash/NatCash; pa nesesè pou lajan kach oswa peman apre validasyon)</label>
     <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
     <small>JPG, PNG oswa WEBP; maksimòm 5 MB. Si ou chwazi MonCash/NatCash, mete resi tranzaksyon an. Pou lajan kach nan men oswa peman apre validasyon, kite chan sa a vid.</small>
