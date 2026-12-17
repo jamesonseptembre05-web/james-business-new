@@ -538,7 +538,13 @@
             <span>Gade foto prèv peman ↗</span>
           </a>
         {% else %}
-          <p class="no-proof">Kliyan an poko voye foto prèv peman.</p>
+          {% if order.method == 'Lajan kach (nan men)' %}
+            <p class="status-chip">Peman kach: kliyan an ap peye lè livrezon. Pa bezwen prèv peman.</p>
+          {% elif order.method == 'Apre validasyon' %}
+            <p class="status-chip">Pa bezwen prèv peman kounye a; tann konfimasyon pri a.</p>
+          {% else %}
+            <p class="no-proof">Kliyan an poko voye foto prèv peman.</p>
+          {% endif %}
         {% endif %}
         <form class="admin-form compact" method="POST" action="{{ url_for('update_order_offer', oid=order.id) }}" style="margin:16px 0;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -569,6 +575,7 @@
             <label>Verifikasyon peman
               <select name="payment_status" required>
                 <option value="An atant" {% if order.payment_status == 'An atant' %}selected{% endif %}>An atant</option>
+                <option value="À payer à la livraison" {% if order.payment_status == 'À payer à la livraison' %}selected{% endif %}>À payer à la livraison</option>
                 <option value="Verifye" {% if order.payment_status == 'Verifye' %}selected{% endif %}>Verifye</option>
                 <option value="Refize" {% if order.payment_status == 'Refize' %}selected{% endif %}>Refize</option>
               </select>
