@@ -152,3 +152,23 @@ def extract_zip_member_bounded(archive, info, target, max_bytes):
         except FileNotFoundError:
             pass
         raise
+
+
+def collect_regular_files_bounded(root, max_files=3000, max_bytes=600 * 1024 * 1024):
+    """Collect safe upload files while enforcing count and aggregate-size limits."""
+    if not isinstance(max_files, int) or max_files < 0:
+        raise ValueError("max_files must be a non-negative integer")
+    if not isinstance(max_bytes, int) or max_bytes < 0:
+        raise ValueError("max_bytes must be a non-negative integer")
+
+    collected = []
+    total_size = 0
+    for path, relative in iter_regular_files(root):
+        size = path.stat().st_size
+        if len(collected) + 1 > max_files:
+            raise ValueError("Upload backup contains too many files")
+        if size < 0 or total_size + size > max_bytes:
+            raise ValueError("Upload backup exceeds configured byte limit")
+        collected.append((path, relative, size))
+        total_size += size
+    return collected, total_size
