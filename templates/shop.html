@@ -1,38 +1,38 @@
 {% extends "base.html" %}
-{% block title %}Boutik - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t('shop_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page">
-  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>Boutik nou</h1><p>Dekouvri tout pwodwi ki disponib yo. Chwazi yon atik pou wè detay li oswa pase kòmann.</p></header>
+  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>{{ t('shop_title') }}</h1><p>{{ t('shop_intro') }}</p></header>
   <form method="GET" action="{{ url_for('shop') }}" class="admin-form" style="margin-bottom:22px;">
     <div class="admin-fields">
-      <label>Chèche pwodwi <input type="search" name="q" value="{{ search or '' }}" placeholder="Ekri non oswa detay pwodwi a..."></label>
-      <label>Filtre pa kategori
+      <label>{{ t('search_product') }} <input type="search" name="q" value="{{ search or '' }}" placeholder="{{ t('search_placeholder') }}"></label>
+      <label>{{ t('filter_category') }}
         <select name="category">
-          <option value="">Tout kategori yo</option>
+          <option value="">{{ t('all_categories') }}</option>
           {% for category in categories %}<option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}
         </select>
       </label>
     </div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;">
-      <button class="btn" type="submit">Chèche</button>
-      <a class="btn" href="{{ url_for('shop') }}" style="text-decoration:none;background:#526579;">Efase filtè</a>
+      <button class="btn" type="submit">{{ t('search') }}</button>
+      <a class="btn" href="{{ url_for('shop') }}" style="text-decoration:none;background:#526579;">{{ t('clear_filter') }}</a>
     </div>
   </form>
-  {% if search or selected_category %}<p>Rezilta rechèch la: {{ products|length }} pwodwi.</p>{% endif %}
+  {% if search or selected_category %}<p>{{ t('search_results') }} {{ products|length }} {{ t('products_count') }}.</p>{% endif %}
   <div class="products">
     {% for p in products %}
     <article class="product-card">
       <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
         {% if p.image %}<img src="{{ image_url(p.image) }}" alt="{{ p.name }}">{% else %}<div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>{% endif %}
-        <span class="tag">PWODWI DISPONIB</span>
+        <span class="tag">{{ t('available_products') }}</span>
       </a>
       <div class="product-info"><h3>{{ p.name }}</h3><p>{{ p.description }}</p>
         <div class="product-bottom"><strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask') }}{% endif %}</strong><a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a></div>
         <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
         <form method="POST" action="{{ url_for('cart_add', product_id=p.id) }}" style="margin-top:8px;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label>Kantite <input type="number" name="quantity" value="1" min="1" max="100" required style="width:70px;padding:7px;"></label>
-          <button class="btn" type="submit" style="background:#123e68;margin-top:6px;">Ajoute nan panye 🛒</button>
+          <label>{{ t('quantity') }} <input type="number" name="quantity" value="1" min="1" max="100" required style="width:70px;padding:7px;"></label>
+          <button class="btn" type="submit" style="background:#123e68;margin-top:6px;">{{ t('add_cart') }} 🛒</button>
         </form>
       </div>
     </article>
