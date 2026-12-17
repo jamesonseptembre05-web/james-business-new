@@ -166,3 +166,9 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - It copies rows in foreign-key dependency order, preserves existing IDs, advances identity sequences, and verifies target row counts inside one PostgreSQL transaction. Any exception rolls back the target transaction. It never drops/truncates tables or modifies the SQLite source or Supabase media.
 - Added a pinned psycopg driver dependency on the staging branch and unit tests for dependency order, identifier safety, target emptiness, schema matching, and identity-column requirements.
 - This runner has NOT been executed against PostgreSQL. Unit tests use a fake target cursor; a real disposable PostgreSQL integration test, exact before/after content verification, and full application compatibility tests remain required. Do not use it with production credentials or a production database.
+### Disposable PostgreSQL integration test
+
+- Added tests/test_postgresql_copy_integration.py. When a disposable PostgreSQL DSN is provided, it creates the staged schema, builds a temporary SQLite fixture with representative rows in all nine tables, runs the real copy function, and checks copied values, foreign-key relationships, row counts, and identity sequence advancement.
+- GitHub Actions now starts an isolated PostgreSQL 16 service container for this test, installs the pinned dependencies, and runs the integration test independently from the static/unit-test job.
+- The integration fixture contains synthetic test records only. It does not connect to Supabase, Render, the production database, or customer data.
+- This is a CI integration test against a fresh disposable PostgreSQL service, not a test against the user's Supabase project. A separate staging database supplied by the user is not required for this CI check.
