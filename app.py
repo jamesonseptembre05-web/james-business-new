@@ -970,6 +970,22 @@ def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED
 
 
+def valid_image_content(filename, data):
+    """Check that uploaded image bytes match the allowed filename extension."""
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    signatures = {
+        "jpg": data.startswith(b"\\xff\\xd8\\xff"),
+        "jpeg": data.startswith(b"\\xff\\xd8\\xff"),
+        "png": data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+        "webp": (
+            len(data) >= 12
+            and data.startswith(b"RIFF")
+            and data[8:12] == b"WEBP"
+        ),
+    }
+    return bool(signatures.get(extension, False))
+
+
 def image_url(value):
     if not value:
         return ""
@@ -1003,6 +1019,8 @@ def save_image(file, folder="misc"):
     data = file.read()
     if len(data) > 5 * 1024 * 1024:
         raise ValueError("Foto a twò gwo. Limit la se 5 MB.")
+    if not valid_image_content(file.filename, data):
+        raise ValueError("Kontni fichye a pa koresponn ak fòma foto li deklare a.")
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     bucket = os.environ.get("SUPABASE_BUCKET", "")
