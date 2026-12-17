@@ -3,6 +3,22 @@
 {% block content %}
 <div class="inner-page">
   <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>Boutik nou</h1><p>Dekouvri tout pwodwi ki disponib yo. Chwazi yon atik pou wè detay li oswa pase kòmann.</p></header>
+  <form method="GET" action="{{ url_for('shop') }}" class="admin-form" style="margin-bottom:22px;">
+    <div class="admin-fields">
+      <label>Chèche pwodwi <input type="search" name="q" value="{{ search or '' }}" placeholder="Ekri non oswa detay pwodwi a..."></label>
+      <label>Filtre pa kategori
+        <select name="category">
+          <option value="">Tout kategori yo</option>
+          {% for category in categories %}<option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn" type="submit">Chèche</button>
+      <a class="btn" href="{{ url_for('shop') }}" style="text-decoration:none;background:#526579;">Efase filtè</a>
+    </div>
+  </form>
+  {% if search or selected_category %}<p>Rezilta rechèch la: {{ products|length }} pwodwi.</p>{% endif %}
   <div class="products">
     {% for p in products %}
     <article class="product-card">
