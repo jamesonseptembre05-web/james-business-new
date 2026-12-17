@@ -1695,7 +1695,9 @@ def order_tracking():
         searched = True
         order_id = request.form.get("order_id", "").strip()
         phone_digits = re.sub(r"\D", "", request.form.get("phone", ""))
-        if not order_id.isdigit() or len(order_id) > 10 or len(phone_digits) < 8:
+        if phone_digits.startswith("509") and len(phone_digits) == 11:
+            phone_digits = phone_digits[3:]
+        if not order_id.isdigit() or len(order_id) > 10 or len(phone_digits) != 8:
             flash(FINAL_TRANSLATIONS.get(session.get("language", "ht"), FINAL_TRANSLATIONS["ht"])["order_id_phone_error"], "error")
         else:
             with connect() as c:
@@ -1704,7 +1706,10 @@ def order_tracking():
                     "FROM orders WHERE id=?",
                     (int(order_id),),
                 ).fetchone()
-            if candidate and re.sub(r"\D", "", candidate["phone"])[-8:] == phone_digits[-8:]:
+            stored_phone = re.sub(r"\D", "", candidate["phone"]) if candidate else ""
+            if stored_phone.startswith("509") and len(stored_phone) == 11:
+                stored_phone = stored_phone[3:]
+            if candidate and len(stored_phone) == 8 and stored_phone == phone_digits:
                 order = candidate
             else:
                 flash(FINAL_TRANSLATIONS.get(session.get("language", "ht"), FINAL_TRANSLATIONS["ht"])["order_not_found"], "error")
