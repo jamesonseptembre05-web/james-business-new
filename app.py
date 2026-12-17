@@ -39,6 +39,7 @@ ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}
 BACKUP_MAX_ENTRIES = 3000
 BACKUP_MAX_UNCOMPRESSED_BYTES = 600 * 1024 * 1024
 BACKUP_SUPABASE_LIST_RESPONSE_BYTES = 2 * 1024 * 1024
+BACKUP_README_RESERVE_BYTES = 1024
 
 app = Flask(__name__)
 app.config.update(
@@ -2378,9 +2379,9 @@ def download_backup():
             source.close()
 
         database_size = snapshot_path.stat().st_size
-        if database_size > BACKUP_MAX_UNCOMPRESSED_BYTES:
+        if database_size + BACKUP_README_RESERVE_BYTES > BACKUP_MAX_UNCOMPRESSED_BYTES:
             raise ValueError("Bazdone a depase limit gwosè backup la.")
-        remaining_bytes = BACKUP_MAX_UNCOMPRESSED_BYTES - database_size
+        remaining_bytes = BACKUP_MAX_UNCOMPRESSED_BYTES - database_size - BACKUP_README_RESERVE_BYTES
         local_files, local_total = ([], 0)
         if UPLOAD_DIR.exists():
             local_files, local_total = collect_regular_files_bounded(
