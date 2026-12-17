@@ -898,6 +898,9 @@ def headers(response):
 @app.context_processor
 def inject_settings():
     language = session.get("language", "ht")
+    if language not in LANGUAGES:
+        language = "ht"
+        session["language"] = language
     def translate(key):
         return FINAL_TRANSLATIONS.get(language, {}).get(
             key, MORE_TRANSLATIONS.get(language, {}).get(
