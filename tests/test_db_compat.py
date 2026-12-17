@@ -1,6 +1,6 @@
 import unittest
 
-from db_compat import HybridRow, qmark_to_format
+from db_compat import HybridCursor, HybridRow, qmark_to_format
 
 
 class QmarkConversionTests(unittest.TestCase):
@@ -65,6 +65,59 @@ class HybridRowTests(unittest.TestCase):
     def test_rejects_metadata_length_mismatch(self):
         with self.assertRaises(ValueError):
             HybridRow(("id", "name"), (1,))
+
+
+class FakeDescription:
+    def __init__(self, name):
+        self.name = name
+
+
+class FakeCursor:
+    description = (FakeDescription("id"), FakeDescription("name"))
+    rowcount = 2
+
+    def __init__(self):
+        self.rows = [(1, "First"), (2, "Second")]
+
+    def fetchone(self):
+        return self.rows.pop(0) if self.rows else None
+
+    def fetchmany(self, size=1):
+        result = self.rows[:size]
+        self.rows = self.rows[size:]
+        return result
+
+    def fetchall(self):
+        result = self.rows[:]
+        self.rows.clear()
+        return result
+
+    def __iter__(self):
+        return iter(self.rows)
+
+    def close(self):
+        return None
+
+
+class HybridCursorTests(unittest.TestCase):
+    def test_fetchone_returns_hybrid_row_and_preserves_rowcount(self):
+        cursor = HybridCursor(FakeCursor())
+        row = cursor.fetchone()
+        self.assertEqual(row[0], 1)
+        self.assertEqual(row["name"], "First")
+        self.assertEqual(cursor.rowcount, 2)
+
+    def test_fetchmany_and_fetchall_return_hybrid_rows(self):
+        cursor = HybridCursor(FakeCursor())
+        rows = cursor.fetchmany(1)
+        self.assertEqual(rows[0]["id"], 1)
+        remaining = cursor.fetchall()
+        self.assertEqual([row["name"] for row in remaining], ["Second"])
+
+    def test_fetchone_returns_none_when_exhausted(self):
+        cursor = HybridCursor(FakeCursor())
+        cursor.fetchall()
+        self.assertIsNone(cursor.fetchone())
 
 
 if __name__ == "__main__":
