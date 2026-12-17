@@ -1,0 +1,87 @@
+# Backup and restore implementation audit
+
+Reviewed against `app.py` on `staging/postgresql-adapter`.
+This is a source-level audit only. It does not execute backup/restore, read live
+customer data, call Supabase, or change application behavior.
+
+## Existing safeguards confirmed
+
+- The automatic backup endpoint requires a configured bearer token of at least
+  32 characters and compares it with `hmac.compare_digest`.
+- Supabase export limits the number of downloaded objects to 2,500 and total
+  downloaded object bytes to 500 MiB.
+- Restore checks ZIP integrity, duplicate names, absolute/traversal paths,
+  drive-like path prefixes, symbolic-link entries, entry count (3,000) and
+  declared uncompressed size (600 MiB).
+- Restore stages the SQLite database and local uploads, checks SQLite
+  integrity and required tables, and attempts to restore the previous
+  database/uploads if filesystem replacement fails.
+- Supabase objects in a restore ZIP are counted but are not written back to
+  Supabase. Existing remote objects are not overwritten or deleted.
+
+## Findings requiring attention before relying on backups
+
+### 1. Backup creation limits do not match restore limits
+
+The Supabase export helper has its own 2,500-file / 500 MiB limits, but local
+uploads are added by recursively walking `UPLOAD_DIR` without an aggregate
+file-count or byte limit. The SQLite database and README are additional ZIP
+entries. Therefore a backup can be successfully generated that the restore
+route rejects because it exceeds 3,000 entries or 600 MiB.
+
+Required follow-up: define shared limits and enforce them while creating the
+archive, including the database, local files, and Supabase files. Fail the
+backup clearly before returning a partial archive. Add boundary tests proving
+every successfully generated archive is eligible for restore.
+
+### 2. Local upload backup follows symbolic links
+
+The backup loop uses `Path.is_file()` and then `archive.write()`. On common
+platforms, `is_file()` follows symbolic links. A symlink inside the uploads
+folder can therefore cause the target file's contents to be copied into the
+backup under the symlink's archive name.
+
+Required follow-up: use `lstat()` / explicit symlink rejection and ensure
+resolved files remain inside the configured upload directory. Test a symlink
+to an outside file and a normal nested upload. Do not change the current route
+until regression tests cover the expected behavior.
+
+### 3. ZIP declared-size checks should be backed by streamed byte limits
+
+Restore checks the sum of ZIP metadata `file_size` before reading entries.
+The current copy loops use `shutil.copyfileobj()` without an independent
+per-entry or aggregate decompressed-byte counter. The metadata check is useful,
+but a robust implementation should also enforce actual bytes written while
+streaming and stop immediately if the limit is exceeded.
+
+Required follow-up: add bounded streaming extraction for the database and
+local uploads, with an aggregate actual-byte budget and tests for oversized
+and truncated entries.
+
+### 4. Supabase export list responses are not explicitly bounded
+
+Object downloads have a total byte budget, but each Storage list response is
+read fully before JSON parsing. Add a reasonable response-size limit and
+validate each list item is a dictionary with a string name before using it.
+Keep the existing folder traversal and object-count safeguards.
+
+## Regression tests required
+
+- Backup with nested local files and Supabase objects; verify archive paths and
+  counts.
+- Backup rejects a local upload tree that would exceed the restore entry/byte
+  limits.
+- Backup rejects symlinks and does not include outside-file contents.
+- Restore rejects traversal, duplicate names, symlinks, corrupt ZIPs and
+  actual streamed bytes over the configured limit.
+- Restore failure leaves the prior SQLite database and uploads usable.
+- Supabase entries in a restore archive remain untouched remotely.
+- Automatic backup rejects missing/invalid tokens and accepts a valid token
+  only in an isolated test app.
+
+## Current boundary
+
+No routes or application code were modified by this audit. The live app remains
+SQLite. No production backup/restore was run; no customer data, credentials,
+Render settings, Supabase objects, or production database were accessed or
+changed.
