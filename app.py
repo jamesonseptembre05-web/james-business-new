@@ -1354,6 +1354,7 @@ def inject_settings():
         "Sovgad biznis la": ("Sauvegarde de l’entreprise", "Business backup", "Copia de seguridad del negocio"),
         "Telechaje yon kopi bazdone a ansanm ak foto ki sou sit la. Kenbe fichye ZIP la yon kote prive.": ("Téléchargez une copie de la base de données et des photos du site. Conservez le fichier ZIP dans un endroit privé.", "Download a copy of the database and website photos. Keep the ZIP file somewhere private.", "Descargue una copia de la base de datos y las fotos del sitio. Guarde el archivo ZIP en un lugar privado."),
         "Telechaje sovgad la ↓": ("Télécharger la sauvegarde ↓", "Download backup ↓", "Descargar copia ↓"),
+        "Limit fichye ZIP pou telechajman restorasyon: 150 MB. Kontni ZIP la ka rive jiska 600 MB apre dekonpresyon.": ("Limite du fichier ZIP à téléverser pour la restauration : 150 Mo. Le contenu du ZIP peut atteindre 600 Mo après décompression.", "Maximum ZIP file upload for restoration: 150 MB. ZIP contents may reach 600 MB after decompression.", "Límite del archivo ZIP para restaurar: 150 MB. El contenido del ZIP puede alcanzar 600 MB después de la descompresión."),
         "Retabli yon sovgad": ("Restaurer une sauvegarde", "Restore a backup", "Restaurar una copia"),
         "Ajoute pwodwi": ("Ajouter un produit", "Add product", "Añadir producto"),
         "Pwodwi yo": ("Produits", "Products", "Productos"),
