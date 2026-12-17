@@ -1285,6 +1285,32 @@ def inject_settings():
             "Apre validasyon": "Apre validasyon", "Lajan kach (nan men)": "Lajan kach (nan men)",
             "Espèces (remise en main propre)": "Lajan kach (nan men)"
         },
+        "en": {
+            "An atant": "Pending", "Ap prepare": "Preparing",
+            "An preparasyon": "In preparation", "An pwosesis": "Processing",
+            "Livre": "Delivered", "Anile": "Cancelled", "Verifye": "Verified",
+            "Resevwa": "Received", "Pa verifye": "Not verified",
+            "À payer à la livraison": "Pay on delivery",
+            "Apre validasyon": "After validation",
+            "Lajan kach (nan men)": "Cash (in person)",
+            "Espèces (remise en main propre)": "Cash (in person)",
+            "Pisans lan nan sèvis rekòt ou.": "Power serving your harvest.",
+            "La puissance au service de votre récolte": "Power serving your harvest.",
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, near Hôpital La Paix"
+        },
+        "es": {
+            "An atant": "Pendiente", "Ap prepare": "En preparación",
+            "An preparasyon": "En preparación", "An pwosesis": "En proceso",
+            "Livre": "Entregado", "Anile": "Cancelado", "Verifye": "Verificado",
+            "Resevwa": "Recibido", "Pa verifye": "No verificado",
+            "À payer à la livraison": "Pagar contra entrega",
+            "Apre validasyon": "Después de la validación",
+            "Lajan kach (nan men)": "Efectivo (en persona)",
+            "Espèces (remise en main propre)": "Efectivo (en persona)",
+            "Pisans lan nan sèvis rekòt ou.": "La potencia al servicio de su cosecha.",
+            "La puissance au service de votre récolte": "La potencia al servicio de su cosecha.",
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, cerca del Hospital La Paix"
+        },
         "fr": {
             "An atant": "En attente", "Ap prepare": "En préparation",
             "Pisans lan nan sèvis rekòt ou.": "La puissance au service de votre récolte.",
