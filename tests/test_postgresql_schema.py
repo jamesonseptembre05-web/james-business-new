@@ -22,7 +22,7 @@ class PostgreSQLSchemaValidationTests(unittest.TestCase):
 
     def test_detects_missing_required_column(self):
         broken = self.schema.replace(
-            "    price_visible INTEGER NOT NULL DEFAULT 1,\n", ""
+            "    price_visible INTEGER NOT NULL DEFAULT 1\n", ""
         )
         errors = validate(broken)
         self.assertTrue(any("products missing columns: price_visible" in e for e in errors))
