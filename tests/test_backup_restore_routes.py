@@ -42,7 +42,7 @@ class BackupRestoreRouteTests(unittest.TestCase):
             sess["role"] = "owner"
             sess["authenticated_at"] = __import__("time").time()
         self._create_database(self.db_path)
-        application.add_supabase_storage_to_zip = lambda archive: 0
+        application.add_supabase_storage_to_zip = lambda archive, **kwargs: 0
 
     def tearDown(self):
         application.DB_PATH = self.previous_db
@@ -88,6 +88,23 @@ class BackupRestoreRouteTests(unittest.TestCase):
             self.assertIn("james_business.db", archive.namelist())
             self.assertIn("uploads/nested/photo.webp", archive.namelist())
             self.assertEqual(archive.read("uploads/nested/photo.webp"), b"photo-data")
+
+    def test_backup_rejects_local_symbolic_link(self):
+        outside = self.root / "outside-secret.txt"
+        outside.write_bytes(b"private")
+        link = self.upload_dir / "linked.txt"
+        try:
+            link.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symbolic links are unavailable on this platform")
+        response = self.client.get("/admin/backup")
+        self.assertEqual(response.status_code, 500)
+
+    def test_backup_enforces_combined_uncompressed_size_limit(self):
+        (self.upload_dir / "large.bin").write_bytes(b"x" * 32)
+        with patch.object(application, "BACKUP_MAX_UNCOMPRESSED_BYTES", 16):
+            response = self.client.get("/admin/backup")
+        self.assertEqual(response.status_code, 500)
 
     def test_automatic_backup_rejects_missing_or_wrong_token(self):
         with patch.dict(os.environ, {"BACKUP_API_TOKEN": "isolated-test-token-" + ("x" * 40)}):
