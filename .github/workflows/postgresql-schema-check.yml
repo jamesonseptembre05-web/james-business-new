@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Compile validator
-        run: python -m py_compile scripts/validate_postgresql_schema.py scripts/preflight_sqlite_migration.py scripts/sqlite_snapshot_manifest.py scripts/compare_sqlite_manifests.py scripts/validate_schema_parity.py
+        run: python -m py_compile scripts/validate_postgresql_schema.py scripts/preflight_sqlite_migration.py scripts/sqlite_snapshot_manifest.py scripts/compare_sqlite_manifests.py scripts/validate_schema_parity.py scripts/migrate_sqlite_to_postgresql.py
       - name: Run SQL compatibility unit tests
         run: python -m unittest discover -s tests -v
       - name: Validate PostgreSQL schema structure
