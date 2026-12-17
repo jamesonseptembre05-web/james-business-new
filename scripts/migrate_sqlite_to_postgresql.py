@@ -11,7 +11,10 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from scripts.preflight_sqlite_migration import TABLES, inspect_database
+try:
+    from scripts.preflight_sqlite_migration import TABLES, inspect_database
+except ModuleNotFoundError:  # Support direct execution from the scripts directory.
+    from preflight_sqlite_migration import TABLES, inspect_database
 
 # Parent tables precede dependent tables to satisfy PostgreSQL foreign keys.
 COPY_ORDER = (
@@ -72,6 +75,10 @@ def verify_empty_target(cursor, columns):
             raise ValueError(
                 f"Target columns differ for {table}: expected {columns[table]}, got {target_columns}"
             )
+        if "id" in columns[table]:
+            identity = next((row[1] for row in info if row[0] == "id"), "NO")
+            if identity != "YES":
+                raise ValueError(f"Target {table}.id is not a PostgreSQL identity column.")
         cursor.execute(f"SELECT COUNT(*) FROM {quote_identifier(table)}")
         count = cursor.fetchone()[0]
         if count:
