@@ -60,8 +60,17 @@
         <label>Pri an GDS <input type="number" name="price" min="0" step="1" required value="0"></label>
         <label>Kantite nan stok <input type="number" name="stock" min="0" step="1" value="0"></label>
         <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3" placeholder="Bay detay sou pwodwi a..."></textarea></label>
-        <label class="wide">Foto pwodwi (JPG, PNG oswa WEBP; maksimòm 5 MB)
+        <label class="wide">Foto prensipal pwodwi a (JPG, PNG oswa WEBP; maksimòm 5 MB)
           <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        </label>
+        <label class="wide">Lòt foto pwodwi a (ou ka chwazi jiska 10 foto)
+          <input type="file" name="extra_images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+        </label>
+        <label class="wide">Videyo ki nan telefòn ou (MP4, WEBM oswa MOV; 45 MB maksimòm pou chak)
+          <input type="file" name="video_files" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" multiple>
+        </label>
+        <label class="wide">Lyen YouTube oswa Facebook (mete yon lyen sou chak liy)
+          <textarea name="video_links" rows="2" placeholder="https://youtu.be/..."></textarea>
         </label>
       </div>
       <label class="check-line"><input type="checkbox" name="price_visible" checked> Montre pri a sou sit la</label>
@@ -100,10 +109,34 @@
               <label>Pri (GDS) <input type="number" name="price" min="0" step="1" required value="{{ product.price }}"></label>
               <label>Stok <input type="number" name="stock" min="0" step="1" value="{{ product.stock }}"></label>
               <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3">{{ product.description }}</textarea></label>
-              <label class="wide">Ranplase foto (kite vid si w vle konsève foto aktyèl la)
+              <label class="wide">Ranplase foto prensipal (kite vid pou konsève foto aktyèl la)
                 <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
               </label>
+              <label class="wide">Ajoute lòt foto (jiska 10)
+                <input type="file" name="extra_images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+              </label>
+              <label class="wide">Ajoute videyo nan telefòn (MP4, WEBM oswa MOV; 45 MB chak)
+                <input type="file" name="video_files" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" multiple>
+              </label>
+              <label class="wide">Lyen YouTube oswa Facebook (yon lyen sou chak liy)
+                <textarea name="video_links" rows="2" placeholder="https://youtu.be/..."></textarea>
+              </label>
             </div>
+            {% set product_media = product_media_by_id.get(product.id, []) %}
+            {% if product_media %}
+            <div class="media-admin-list wide">
+              <b>Foto ak videyo deja ajoute:</b>
+              {% for item in product_media %}
+              <div class="media-admin-row">
+                <span>{{ "Foto" if item.media_type == "image" else "Videyo" }} · {{ item.media_url[:55] }}</span>
+                <form method="POST" action="{{ url_for('delete_product_media', media_id=item.id) }}" onsubmit="return confirm('Efase medya sa a?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="admin-danger" type="submit">Efase</button>
+                </form>
+              </div>
+              {% endfor %}
+            </div>
+            {% endif %}
             <label class="check-line"><input type="checkbox" name="price_visible" {% if product.price_visible %}checked{% endif %}> Montre pri a</label>
             <button class="admin-submit" type="submit">Sove modifikasyon yo</button>
           </form>
