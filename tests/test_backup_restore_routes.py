@@ -90,6 +90,22 @@ class BackupRestoreRouteTests(unittest.TestCase):
             self.assertIn("uploads/nested/photo.webp", archive.namelist())
             self.assertEqual(archive.read("uploads/nested/photo.webp"), b"photo-data")
 
+
+    def test_backup_fails_closed_when_local_upload_cannot_be_read(self):
+        photo = self.upload_dir / "unreadable.webp"
+        photo.write_bytes(b"photo-data")
+        real_open = Path.open
+
+        def fail_selected_upload(path, *args, **kwargs):
+            if path == photo:
+                raise OSError("simulated upload read failure")
+            return real_open(path, *args, **kwargs)
+
+        with patch.object(Path, "open", fail_selected_upload):
+            with self.assertRaisesRegex(OSError, "simulated upload read failure"):
+                self.client.get("/admin/backup")
+
+
     def test_backup_rejects_local_symbolic_link(self):
         outside = self.root / "outside-secret.txt"
         outside.write_bytes(b"private")
