@@ -7,15 +7,15 @@ from scripts.preflight_sqlite_migration import inspect_database, TABLES
 def make_db():
     db = sqlite3.connect(":memory:")
     db.executescript("""
-    CREATE TABLE products(id INTEGER PRIMARY KEY);
-    CREATE TABLE special_gallery(id INTEGER PRIMARY KEY);
-    CREATE TABLE product_media(id INTEGER PRIMARY KEY, product_id INTEGER, media_type TEXT);
-    CREATE TABLE orders(id INTEGER PRIMARY KEY);
+    CREATE TABLE products(id INTEGER PRIMARY KEY, name TEXT, category TEXT, description TEXT, price INTEGER, stock INTEGER, image TEXT, visible INTEGER, price_visible INTEGER);
+    CREATE TABLE special_gallery(id INTEGER PRIMARY KEY, category TEXT, title TEXT, description TEXT, event_date TEXT, image TEXT, visible INTEGER, is_featured INTEGER, sort_order INTEGER, created_at TEXT);
+    CREATE TABLE product_media(id INTEGER PRIMARY KEY, product_id INTEGER, media_type TEXT, media_url TEXT, sort_order INTEGER, created_at TEXT);
+    CREATE TABLE orders(id INTEGER PRIMARY KEY, customer TEXT, phone TEXT, address TEXT, method TEXT, reference TEXT, items TEXT, total INTEGER, status TEXT, created_at TEXT, payment_status TEXT, proof_image TEXT, color TEXT, proposed_price INTEGER, final_price INTEGER, customer_message TEXT, payer_name TEXT, payer_phone TEXT, receipt_token TEXT, whatsapp TEXT, discovery_source TEXT, customer_rating INTEGER, testimonial TEXT, testimonial_consent INTEGER, would_recommend TEXT, delivered_by TEXT, delivered_at TEXT);
     CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT);
-    CREATE TABLE team_members(id INTEGER PRIMARY KEY);
-    CREATE TABLE staff_accounts(id INTEGER PRIMARY KEY, role TEXT);
-    CREATE TABLE staff_tasks(id INTEGER PRIMARY KEY, assigned_to INTEGER);
-    CREATE TABLE staff_notifications(id INTEGER PRIMARY KEY, staff_id INTEGER);
+    CREATE TABLE team_members(id INTEGER PRIMARY KEY, name TEXT, role TEXT, bio TEXT, image TEXT, visible INTEGER);
+    CREATE TABLE staff_accounts(id INTEGER PRIMARY KEY, username TEXT, full_name TEXT, role TEXT, department TEXT, password_hash TEXT, active INTEGER, created_at TEXT, password_changed_at TEXT);
+    CREATE TABLE staff_tasks(id INTEGER PRIMARY KEY, title TEXT, description TEXT, assigned_to INTEGER, status TEXT, due_date TEXT, created_at TEXT);
+    CREATE TABLE staff_notifications(id INTEGER PRIMARY KEY, staff_id INTEGER, message TEXT, task_id INTEGER, created_at TEXT);
     """)
     return db
 
@@ -85,6 +85,14 @@ class SQLiteMigrationPreflightTests(unittest.TestCase):
         db.execute("INSERT INTO product_media VALUES (1, 404, 'image')")
         report = inspect_database(db)
         self.assertTrue(any("SQLite foreign_key_check: 1 violation(s)" in p for p in report["problems"]))
+        db.close()
+
+
+    def test_detects_missing_required_column(self):
+        db = make_db()
+        db.execute("ALTER TABLE products DROP COLUMN price_visible")
+        report = inspect_database(db)
+        self.assertTrue(any("Missing required columns in products: price_visible" in p for p in report["problems"]))
         db.close()
 
 
