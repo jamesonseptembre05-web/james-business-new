@@ -369,7 +369,6 @@ def image_url(value):
 
 
 app.jinja_env.globals["image_url"] = image_url
-app.jinja_env.globals["video_embed_url"] = video_embed_url
 
 
 def save_image(file, folder="misc"):
@@ -472,6 +471,9 @@ def video_embed_url(value):
     except (ValueError, AttributeError):
         pass
     return ""
+
+
+app.jinja_env.globals["video_embed_url"] = video_embed_url
 
 
 def save_product_media(c, product_id):
