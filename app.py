@@ -753,11 +753,53 @@ def home():
 
 @app.get("/boutik")
 def shop():
+    search = request.args.get("q", "").strip()[:80]
+    category = request.args.get("category", "").strip()[:80]
+    clauses = ["visible=1"]
+    params = []
+    if search:
+        clauses.append("(LOWER(name) LIKE LOWER(?) OR LOWER(category) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?))")
+        pattern = "%" + search + "%"
+        params.extend((pattern, pattern, pattern))
+    if category:
+        clauses.append("category=?")
+        params.append(category)
     with connect() as c:
         products = c.execute(
-            "SELECT * FROM products WHERE visible=1 ORDER BY id DESC"
+            "SELECT * FROM products WHERE " + " AND ".join(clauses) + " ORDER BY id DESC",
+            tuple(params),
         ).fetchall()
-    return render_template("shop.html", products=products)
+        categories = c.execute(
+            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY category COLLATE NOCASE"
+        ).fetchall()
+    return render_template("shop.html", products=products, search=search,
+                           selected_category=category,
+                           categories=[row["category"] for row in categories])
+
+
+@app.route("/swivi", methods=["GET", "POST"])
+@limiter.limit("10 per hour")
+def order_tracking():
+    order = None
+    searched = False
+    if request.method == "POST":
+        searched = True
+        order_id = request.form.get("order_id", "").strip()
+        phone_digits = re.sub(r"\\D", "", request.form.get("phone", ""))
+        if not order_id.isdigit() or len(order_id) > 10 or len(phone_digits) < 8:
+            flash("Antre nimewo kòmann lan ak telefòn ou kòrèkteman.", "error")
+        else:
+            with connect() as c:
+                candidate = c.execute(
+                    "SELECT id, customer, phone, items, status, payment_status, created_at "
+                    "FROM orders WHERE id=?",
+                    (int(order_id),),
+                ).fetchone()
+            if candidate and re.sub(r"\\D", "", candidate["phone"])[-8:] == phone_digits[-8:]:
+                order = candidate
+            else:
+                flash("Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo.", "error")
+    return render_template("tracking.html", order=order, searched=searched)
 
 
 @app.get("/galri")
