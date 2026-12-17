@@ -900,8 +900,31 @@ def inject_settings():
                 )
             )
         )
+    display_values = {
+        "ht": {
+            "An atant": "An atant", "Ap prepare": "Ap prepare",
+            "An preparasyon": "An preparasyon", "An pwosesis": "An pwosesis",
+            "Livre": "Livre", "Anile": "Anile", "Verifye": "Verifye",
+            "Pa verifye": "Pa verifye", "À payer à la livraison": "Peye lè yo livre",
+            "Apre validasyon": "Apre validasyon", "Lajan kach (nan men)": "Lajan kach (nan men)",
+            "Espèces (remise en main propre)": "Lajan kach (nan men)"
+        },
+        "fr": {
+            "An atant": "En attente", "Ap prepare": "En préparation",
+            "An preparasyon": "En préparation", "An pwosesis": "En cours de traitement",
+            "Livre": "Livré", "Anile": "Annulée", "Verifye": "Vérifié",
+            "Pa verifye": "Non vérifié", "À payer à la livraison": "À payer à la livraison",
+            "Apre validasyon": "Après validation", "Lajan kach (nan men)": "Espèces (remise en main propre)",
+            "Espèces (remise en main propre)": "Espèces (remise en main propre)"
+        }
+    }
+    def display_text(value):
+        if value is None:
+            return ""
+        value = str(value)
+        return display_values.get(language, {}).get(value, value)
     return {"biz": settings(), "admin_logged": bool(session.get("admin")),
-            "current_role": session.get("role", ""),
+            "current_role": session.get("role", ""), "display_text": display_text,
             "current_name": session.get("full_name", "Direktè prensipal"),
             "lang": language, "languages": LANGUAGES, "t": translate}
 
