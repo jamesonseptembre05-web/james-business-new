@@ -8,7 +8,7 @@ import tempfile
 import shutil
 import hmac
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from functools import wraps
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -39,6 +39,7 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
     MAX_CONTENT_LENGTH=150 * 1024 * 1024,
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
 CSRFProtect(app)
 limiter = Limiter(
@@ -354,6 +355,9 @@ init_db()
 
 
 def account_is_active():
+    authenticated_at = session.get("authenticated_at")
+    if not authenticated_at or datetime.now(timezone.utc).timestamp() - float(authenticated_at) > 8 * 60 * 60:
+        return False
     user_id = session.get("user_id")
     if not user_id:
         return session.get("role") == "owner"
@@ -921,7 +925,8 @@ def login():
         if username == "directeur" and ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
             session.clear()
             session.update({"admin": True, "role": "owner",
-                            "full_name": "Direktè prensipal"})
+                            "full_name": "Direktè prensipal",
+                            "authenticated_at": datetime.now(timezone.utc).timestamp()})
             session.permanent = True
             return redirect(url_for("admin"))
         with connect() as c:
@@ -936,6 +941,7 @@ def login():
                 "user_id": account["id"], "full_name": account["full_name"],
                 "department": account["department"],
                 "password_changed_at": account["password_changed_at"],
+                "authenticated_at": datetime.now(timezone.utc).timestamp(),
             })
             session.permanent = True
             if account["role"] == "employee":
