@@ -13,12 +13,12 @@ def safe_zip_parts(name):
     if not isinstance(name, str) or not name or "\x00" in name:
         raise ValueError("Invalid empty or NUL-containing ZIP path")
     normalized = name.replace("\\", "/")
-    path = PurePosixPath(normalized)
-    parts = path.parts
+    raw_parts = normalized.split("/")
+    parts = PurePosixPath(normalized).parts
     if (
         normalized.startswith("/")
         or not parts
-        or any(part in ("", ".", "..") for part in parts)
+        or any(part in ("", ".", "..") for part in raw_parts)
         or ":" in parts[0]
     ):
         raise ValueError("Unsafe ZIP path")
