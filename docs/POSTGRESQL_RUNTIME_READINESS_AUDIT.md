@@ -30,3 +30,11 @@ The exact source line numbers are emitted by each CI run and can change as the a
 ## Safety boundary
 
 No runtime database switch, production DSN, credential, Render environment variable, Supabase database, customer record, or production deployment was changed by this audit. The existing SQLite application remains the production behavior. Do not enable strict audit mode until the runtime compatibility work is intentionally complete.
+
+## Explicit connection factory prototype
+
+A standalone `db_factory.py` prototype now provides explicit constructors for SQLite and PostgreSQL. It requires the caller to choose the backend; it does not inspect environment variables or automatically switch the application. PostgreSQL requires an explicitly supplied DSN and returns the tested `HybridConnection` facade. The SQLite constructor preserves `sqlite3.Row` named-column access.
+
+Unit tests use an in-memory SQLite database and an injected fake PostgreSQL connector. They do not connect to Supabase or any production database.
+
+**Important:** `app.py` does not import this module. The prototype is not yet an application runtime switch. Startup schema migrations, backup/restore, generated-ID call sites, SQL dialect differences, and route-level regression tests remain outstanding.
