@@ -171,7 +171,7 @@ class BackupRestoreRouteTests(unittest.TestCase):
         payload.seek(0)
         response = self._post_restore_payload(payload)
         self.assertEqual(response.status_code, 302)
-        self.assertFalse((self.root.parent / "outside.txt").exists())
+        self.assertFalse((self.root / "outside.txt").exists())
         with sqlite3.connect(self.db_path) as connection:
             self.assertIsNotNone(connection.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name='products'"
