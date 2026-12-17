@@ -1144,6 +1144,17 @@ def allowed_video_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_VIDEO
 
 
+def valid_video_content(filename, data):
+    extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if extension in {"mp4", "m4v", "mov"}:
+        # ISO Base Media (MP4/M4V) and QuickTime files use an ftyp or moov atom.
+        return len(data) >= 8 and data[4:8] in {b"ftyp", b"moov"}
+    if extension == "webm":
+        # WebM is an EBML container.
+        return data.startswith(b"\\x1a\\x45\\xdf\\xa3")
+    return False
+
+
 def save_video(file, folder="products"):
     if not file or not file.filename:
         return ""
@@ -1155,6 +1166,8 @@ def save_video(file, folder="products"):
     data = file.read(45 * 1024 * 1024 + 1)
     if len(data) > 45 * 1024 * 1024:
         raise ValueError("Videyo a twò gwo. Limit pou chak videyo se 45 MB.")
+    if not valid_video_content(file.filename, data):
+        raise ValueError("Kontni fichye a pa sanble ak yon videyo MP4, WEBM oswa MOV.")
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     bucket = os.environ.get("SUPABASE_BUCKET", "")
