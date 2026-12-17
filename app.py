@@ -1293,21 +1293,21 @@ def order(product_id):
         proof_file = request.files.get("proof_image")
         upload_error = check_image_upload(proof_file)
         if not customer or not phone or not address:
-            flash("Kòmann pa voye: tanpri ranpli non konplè, telefòn ak adrès livrezon ou.", "error")
+            flash(localized_message("Kòmann pa voye: tanpri ranpli non konplè, telefòn ak adrès livrezon ou.", "Commande non envoyée : veuillez renseigner votre nom complet, votre téléphone et votre adresse de livraison."), "error")
         elif not quantity_valid:
-            flash("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "error")
+            flash(localized_message("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "Commande non envoyée : la quantité est obligatoire et doit être comprise entre 1 et 100."), "error")
         elif method not in ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)"):
-            flash("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "error")
+            flash(localized_message("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "Commande non envoyée : veuillez choisir un mode de paiement valide."), "error")
         elif customer_rating == -1:
-            flash("Kòmann pa voye: chwazi yon nòt ant 1 ak 5 etwal, oswa kite chan an vid.", "error")
+            flash(localized_message("Kòmann pa voye: chwazi yon nòt ant 1 ak 5 etwal, oswa kite chan an vid.", "Commande non envoyée : choisissez une note de 1 à 5 étoiles ou laissez ce champ vide."), "error")
         elif discovery_source not in ("", "Facebook", "WhatsApp", "TikTok", "Google", "Zanmi/Fanmi", "Kliyan deja achte", "Lòt"):
-            flash("Kòmann pa voye: chwazi yon sous referans ki valab.", "error")
+            flash(localized_message("Kòmann pa voye: chwazi yon sous referans ki valab.", "Commande non envoyée : veuillez choisir une source de recommandation valide."), "error")
         elif would_recommend not in ("", "Wi", "Non"):
-            flash("Kòmann pa voye: repons rekòmandasyon an pa valab.", "error")
+            flash(localized_message("Kòmann pa voye: repons rekòmandasyon an pa valab.", "Commande non envoyée : la réponse concernant la recommandation n’est pas valide."), "error")
         elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference):
-            flash("Kòmann pa voye: pou MonCash/NatCash, antre non ak telefòn moun ki peye a ansanm ak referans tranzaksyon an.", "error")
+            flash(localized_message("Kòmann pa voye: pou MonCash/NatCash, antre non ak telefòn moun ki peye a ansanm ak referans tranzaksyon an.", "Commande non envoyée : pour MonCash/NatCash, indiquez le nom et le téléphone du payeur ainsi que la référence de transaction."), "error")
         elif method in ("MonCash", "NatCash") and not proof_file:
-            flash("Kòmann pa voye: si ou chwazi MonCash oswa NatCash, ou dwe mete foto prèv peman an.", "error")
+            flash(localized_message("Kòmann pa voye: si ou chwazi MonCash oswa NatCash, ou dwe mete foto prèv peman an.", "Commande non envoyée : si vous choisissez MonCash ou NatCash, vous devez joindre une preuve de paiement."), "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
@@ -1338,7 +1338,7 @@ def order(product_id):
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
-            flash(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", "success")
+            flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes."), "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
 
