@@ -1150,7 +1150,9 @@ def save_video(file, folder="products"):
     if not allowed_video_file(file.filename):
         raise ValueError("Fòma videyo a pa aksepte. Itilize MP4, WEBM oswa MOV.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
-    data = file.read()
+    # Read at most 1 byte beyond the limit so oversized uploads do not consume
+    # unnecessary memory before they are rejected.
+    data = file.read(45 * 1024 * 1024 + 1)
     if len(data) > 45 * 1024 * 1024:
         raise ValueError("Videyo a twò gwo. Limit pou chak videyo se 45 MB.")
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
