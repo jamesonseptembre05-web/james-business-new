@@ -856,12 +856,13 @@ def order(product_id):
                      color, proposed_price, final_price, customer_message,
                      proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
                      whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'An atant', 'An atant', ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, ?, ?, ?, ?, ?)
                 """, (
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
                     color, proposed_price, customer_message, proof_image,
                     payer_name, payer_phone, secrets.token_urlsafe(32),
+                    "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
@@ -1873,7 +1874,7 @@ def customer_receipt(token):
 @admin_required
 def payment_status(oid):
     status = request.form.get("payment_status", "")
-    if status not in ("An atant", "Verifye", "Refize"):
+    if status not in ("An atant", "À payer à la livraison", "Verifye", "Refize"):
         abort(400)
     with connect() as c:
         result = c.execute("""
