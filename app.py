@@ -1277,6 +1277,7 @@ def inject_settings():
     display_values = {
         "ht": {
             "An atant": "An atant", "Ap prepare": "Ap prepare",
+            "Valide": "Valide", "Refize": "Refize", "An livrezon": "An livrezon", "Peman verifye": "Peman verifye",
             "La puissance au service de votre récolte": "Pisans lan nan sèvis rekòt ou.",
             "La puissance au service de votre récolte.": "Pisans lan nan sèvis rekòt ou.",
             "Delmas 33, toupre Hôpital La Paix": "Delmas 33, toupre Lopital La Paix",
@@ -1290,6 +1291,7 @@ def inject_settings():
         },
         "en": {
             "An atant": "Pending", "Ap prepare": "Preparing",
+            "Valide": "Approved", "Refize": "Rejected", "An livrezon": "Out for delivery", "Peman verifye": "Payment verified",
             "An preparasyon": "In preparation", "An pwosesis": "Processing",
             "Livre": "Delivered", "Anile": "Cancelled", "Verifye": "Verified",
             "Resevwa": "Received", "Pa verifye": "Not verified",
@@ -1305,6 +1307,7 @@ def inject_settings():
         },
         "es": {
             "An atant": "Pendiente", "Ap prepare": "En preparación",
+            "Valide": "Aprobado", "Refize": "Rechazado", "An livrezon": "En reparto", "Peman verifye": "Pago verificado",
             "An preparasyon": "En preparación", "An pwosesis": "En proceso",
             "Livre": "Entregado", "Anile": "Cancelado", "Verifye": "Verificado",
             "Resevwa": "Recibido", "Pa verifye": "No verificado",
@@ -1322,6 +1325,7 @@ def inject_settings():
             "Delmas 33, toupre Lopital La Paix": "Delmas 33, près de l’Hôpital La Paix",
             "La puissance au service de votre récolte.": "La puissance au service de votre récolte.",
             "An atant": "En attente", "Ap prepare": "En préparation",
+            "Valide": "Validée", "Refize": "Refusé", "An livrezon": "En livraison", "Peman verifye": "Paiement vérifié",
             "Pisans lan nan sèvis rekòt ou.": "La puissance au service de votre récolte.",
             "La puissance au service de votre récolte": "La puissance au service de votre récolte.",
             "Delmas 33, toupre Hôpital La Paix": "Delmas 33, près de l’Hôpital La Paix",
