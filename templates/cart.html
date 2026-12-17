@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Panye mwen - JAMES BUSINESS{% endblock %}
+{% block content %}
+<div class="inner-page">
+  <header class="page-heading"><span class="eyebrow">JAMES BUSINESS</span><h1>Panye mwen</h1><p>Verifye pwodwi ak kantite yo anvan ou voye demann kòmann ou.</p></header>
+  {% if items %}
+  <form method="POST" action="{{ url_for('cart_update') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="products">
+      {% for entry in items %}
+      {% set p = entry.product %}
+      <article class="product-card">
+        <a class="photo" href="{{ url_for('product_detail', product_id=p.id) }}">
+          {% if p.image %}<img src="{{ image_url(p.image) }}" alt="{{ p.name }}">{% else %}<div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>{% endif %}
+        </a>
+        <div class="product-info">
+          <h3>{{ p.name }}</h3><p>{{ p.description }}</p>
+          <strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}Pri sou demann{% endif %}</strong>
+          <label style="display:block;margin-top:12px;">Kantite</label>
+          <input type="number" name="qty_{{ p.id }}" value="{{ entry.quantity }}" min="1" max="100" required style="width:100%;padding:10px;">
+          <button class="btn" type="submit" formaction="{{ url_for('cart_remove', product_id=p.id) }}" formmethod="POST" style="margin-top:8px;background:#a83232;">Retire pwodwi sa a</button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    <button class="btn" type="submit" style="margin-top:18px;">Mete kantite yo ajou</button>
+  </form>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+    <a class="btn" href="{{ url_for('cart_checkout') }}">Kontinye pou kòmande</a>
+    <form method="POST" action="{{ url_for('cart_clear') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit" style="background:#555;">Vide panye a</button></form>
+  </div>
+  <p>Pri final la ap konfime avèk ou. Pa fè peman anvan ekip nou an konfime kòmann lan.</p>
+  {% else %}
+  <p>Panye ou vid pou kounye a.</p><a class="btn" href="{{ url_for('shop') }}">Ale nan boutik la</a>
+  {% endif %}
+</div>
+{% endblock %}
