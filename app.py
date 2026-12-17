@@ -1559,6 +1559,15 @@ def inject_settings():
         "Men travay Direktè oswa Ko-direktris la ba ou. Ou ka mete eta chak travay ajou.": ("Voici les tâches attribuées par le directeur ou la codirectrice. Vous pouvez mettre à jour le statut de chaque tâche.", "These are tasks assigned by the director or co-director. You can update each task's status.", "Estas son las tareas asignadas por el director o la codirectora. Puede actualizar el estado de cada tarea."),
         "Mete travay la ajou": ("Mettre à jour la tâche", "Update task", "Actualizar tarea"),
         "Ou poko resevwa okenn travay. Kontakte responsab ou.": ("Vous n’avez encore reçu aucune tâche. Contactez votre responsable.", "You have not received any tasks yet. Contact your manager.", "Todavía no ha recibido tareas. Contacte con su responsable."),
+        "Atansyon: restorasyon sa a ranplase bazdone ak fichye lokal yo. Li pa modifye foto/videyo ki nan Supabase; fichye Supabase ki deja la yo rete san chanjman.": ("Attention : cette restauration remplace la base de données et les fichiers locaux. Elle ne modifie pas les photos/vidéos dans Supabase ; les fichiers déjà présents dans Supabase restent inchangés.", "Warning: this restore replaces the database and local files. It does not modify photos/videos in Supabase; existing Supabase files remain unchanged.", "Atención: esta restauración reemplaza la base de datos y los archivos locales. No modifica las fotos/vídeos de Supabase; los archivos existentes allí permanecen intactos."),
+        "Lyen YouTube oswa Facebook (yon lyen sou chak liy)": ("Liens YouTube ou Facebook (un lien par ligne)", "YouTube or Facebook links (one link per line)", "Enlaces de YouTube o Facebook (un enlace por línea)"),
+        "Montre pri a": ("Afficher le prix", "Show price", "Mostrar precio"),
+        "Tit": ("Titre", "Title", "Título"),
+        "Foto (JPG, PNG oswa WEBP; 5 MB maksimòm)": ("Photo (JPG, PNG ou WEBP ; 5 Mo maximum)", "Photo (JPG, PNG, or WEBP; 5 MB maximum)", "Foto (JPG, PNG o WEBP; máximo 5 MB)"),
+        "Deskripsyon / omaj": ("Description / hommage", "Description / tribute", "Descripción / homenaje"),
+        "Non": ("Nom", "Name", "Nombre"),
+        "Non itilizatè / imel": ("Nom d’utilisateur / e-mail", "Username / email", "Nombre de usuario / correo electrónico"),
+        "Dat limit (si genyen)": ("Date limite (facultative)", "Due date (if any)", "Fecha límite (si corresponde)"),
     }
     def localize_html(value):
         if language == "ht":
