@@ -213,5 +213,28 @@ class HybridConnectionTests(unittest.TestCase):
         self.assertTrue(raw.closed)
 
 
+    def test_context_manager_returns_facade_and_delegates_success(self):
+        raw = FakeConnection()
+        with HybridConnection(raw) as conn:
+            self.assertIsInstance(conn, HybridConnection)
+        self.assertEqual(raw.context_exit, (None, None, None))
+
+    def test_context_manager_delegates_exception_without_suppressing(self):
+        raw = FakeConnection()
+        error = RuntimeError("expected test error")
+        with self.assertRaisesRegex(RuntimeError, "expected test error"):
+            with HybridConnection(raw):
+                raise error
+        self.assertIs(raw.context_exit[1], error)
+        self.assertIs(raw.context_exit[0], RuntimeError)
+
+    def test_cursor_method_preserves_cursor_arguments(self):
+        raw = FakeConnection()
+        conn = HybridConnection(raw)
+        cursor = conn.cursor()
+        self.assertIsInstance(cursor, HybridCursor)
+        self.assertIs(cursor._cursor, raw.cursor_instance)
+
+
 if __name__ == "__main__":
     unittest.main()
