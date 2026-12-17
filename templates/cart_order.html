@@ -1,39 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Konfime kòmann - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t('cart_checkout_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page" style="max-width:720px;">
-  <h1>Voye kòmann panye ou</h1>
-  <h2>Pwodwi ou chwazi yo</h2>
+  <h1>{{ t('cart_checkout_title') }}</h1>
+  <h2>{{ t('selected_products') }}</h2>
   <ul>{% for entry in items %}<li>{{ entry.product.name }} — kantite: {{ entry.quantity }}</li>{% endfor %}</ul>
-  <p>Pri final la ap konfime avèk ou. Pa fè peman anvan ekip nou an konfime pri a.</p>
+  <p>{{ t('final_price_note') }}</p>
   <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Non konplè</label><input name="customer" required maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
-    <label>Nimewo telefòn</label><input name="phone" required maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
-    <label>Nimewo WhatsApp (si diferan)</label><input name="whatsapp" id="cartWhatsapp" maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
-    <label><input type="checkbox" name="whatsapp_same" id="cartWhatsappSame" style="width:auto;"> Menm nimewo ak telefòn mwen</label>
-    <label>Adrès livrezon</label><textarea name="address" required maxlength="300" style="width:100%;padding:12px;margin:8px 0;"></textarea>
-    <label>Metòd peman ou prevwa itilize</label>
+    <label>{{ t('full_name') }}</label><input name="customer" required maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('phone') }}</label><input name="phone" required maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('whatsapp_different') }}</label><input name="whatsapp" id="cartWhatsapp" maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
+    <label><input type="checkbox" name="whatsapp_same" id="cartWhatsappSame" style="width:auto;"> {{ t('same_phone') }}</label>
+    <label>{{ t('delivery_address') }}</label><textarea name="address" required maxlength="300" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>{{ t('payment_method_planned') }}</label>
     <select name="method" id="cartPaymentMethod" required style="width:100%;padding:12px;margin:8px 0;">
-      <option value="Apre validasyon">M ap peye apre konfimasyon pri a</option>
-      <option value="Lajan kach (nan men)">Lajan kach (nan men)</option>
+      <option value="Apre validasyon">{{ t('pay_after_confirmation') }}</option>
+      <option value="{{ t('cash_hand_short') }}">{{ t('cash_hand_short') }}</option>
       <option value="MonCash">MonCash</option><option value="NatCash">NatCash</option>
     </select>
     <div style="background:#f3f7fb;padding:12px;border-radius:8px;margin:10px 0;">
-      <b>Kont peman JAMES BUSINESS</b>
+      <b>{{ t('payment_account') }}</b>
       <p>MonCash: <b>{{ biz.get('moncash','4782 71 34') }}</b></p>
       <p>NatCash: <b>{{ biz.get('natcash','3369 99 16') }}</b></p>
-      <p>Non sou kont yo: <b>{{ biz.get('account_name','Septembre Jameson') }}</b></p>
-      <small>Pa voye lajan anvan ekip nou an konfime pri final la.</small>
+      <p>{{ t('account_names') }}: <b>{{ biz.get('account_name','Septembre Jameson') }}</b></p>
+      <small>{{ t('payment_warning') }}</small>
     </div>
     <div id="cartPayerDetails">
-      <label>Non moun ki sou kont peman an</label><input name="payer_name" maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
-      <label>Nimewo moun ki voye peman an</label><input name="payer_phone" maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
-      <label>Referans tranzaksyon</label><input name="reference" maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
-      <label>Foto prèv peman (obligatwa pou MonCash/NatCash)</label><input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
+      <label>{{ t('payer_account') }}</label><input name="payer_name" maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
+      <label>{{ t('payer_sender_phone') }}</label><input name="payer_phone" maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
+      <label>{{ t('reference') }}</label><input name="reference" maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
+      <label>{{ t('payment_proof') }}</label><input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
     </div>
-    <label>Mesaj oswa detay sou kòmann ou</label><textarea name="customer_message" maxlength="1000" rows="4" style="width:100%;padding:12px;margin:8px 0;"></textarea>
-    <button class="btn" type="submit" style="width:100%;margin-top:12px;">Voye demann kòmann</button>
+    <label>{{ t('order_message') }}</label><textarea name="customer_message" maxlength="1000" rows="4" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <button class="btn" type="submit" style="width:100%;margin-top:12px;">{{ t('send_order_request') }}</button>
   </form>
 </div>
 <script>
