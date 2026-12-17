@@ -3,7 +3,7 @@
 
 <section class="hero hero-redesign">
   <div class="hero-copy">
-    <span class="eyebrow">JAMES BUSINESS · BOUTIK AK PWODWI DIVER</span>
+    <span class="eyebrow">{{ t('store_label') }}</span>
     <h1>{{ t('hero_title') }}</h1>
     <p>{{ t('hero_intro') }}</p>
     <div class="hero-actions">
@@ -12,8 +12,8 @@
     </div>
     <div class="hero-stats">
       <div><b>{{ t('durable') }}</b><small>{{ t('durable_equipment') }}</small></div>
-      <div><b>Pèfòmans</b><small>{{ t('performance_work') }}</small></div>
-      <div><b>Konfyans</b><small>{{ t('customer_service') }}</small></div>
+      <div><b>{{ t('performance_label') }}</b><small>{{ t('performance_work') }}</small></div>
+      <div><b>{{ t('trust_label') }}</b><small>{{ t('customer_service') }}</small></div>
     </div>
   </div>
 
@@ -27,7 +27,7 @@
       {% endif %}
     </div>
     <div class="hero-float-note"><span class="hero-note-icon">✦</span><span><b>{{ t('easy_choice') }}</b><small>{{ t('quality_choice_service') }}</small></span></div>
-    <div class="hero-index">01 <i></i> PRODUCTS &amp; SERVICES</div>
+    <div class="hero-index">01 <i></i> {{ t('products_services') }}</div>
   </div>
   <div class="hero-decoration" aria-hidden="true"></div>
 </section>
