@@ -155,6 +155,9 @@ jobs:
                   content_type="multipart/form-data",
                   follow_redirects=False,
               )
-              assert forbidden_response.status_code == 403, forbidden_response.status_code
+              assert forbidden_response.status_code in (302, 403), forbidden_response.status_code
+              with sqlite3.connect(app.DB_PATH) as db:
+                  marker = db.execute("SELECT value FROM restore_ci_marker").fetchone()
+                  assert marker == ("restored",), marker
           print("Owner restore, path traversal rejection, and non-owner authorization tests passed.")
           PY
