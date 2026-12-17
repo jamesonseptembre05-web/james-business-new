@@ -5,6 +5,7 @@ must follow isolated tests and a separate regression review.
 """
 import os
 import stat
+import tempfile
 from pathlib import Path, PurePosixPath
 
 
@@ -120,3 +121,34 @@ def validate_zip_infos(infos, max_entries=3000, max_uncompressed_bytes=600 * 102
     if database_count != 1:
         raise ValueError("ZIP must contain exactly one james_business.db")
     return normalized_names
+
+
+def extract_zip_member_bounded(archive, info, target, max_bytes):
+    """Extract one ZIP member atomically, enforcing its actual streamed size.
+
+    The caller must validate the ZIP member name and choose a trusted target path
+    before calling this helper. The destination's parent directory must exist.
+    A failed or oversized extraction leaves any existing destination untouched.
+    """
+    target = Path(target)
+    if not target.parent.is_dir():
+        raise ValueError("Extraction target directory must already exist")
+    fd, temporary_name = tempfile.mkstemp(
+        prefix=".zip-extract-", suffix=".tmp", dir=str(target.parent)
+    )
+    try:
+        with os.fdopen(fd, "wb") as output:
+            with archive.open(info, "r") as source:
+                copied = copy_stream_bounded(source, output, max_bytes)
+            output.flush()
+            os.fsync(output.fileno())
+        if copied != info.file_size:
+            raise ValueError("Extracted size does not match ZIP metadata")
+        os.replace(temporary_name, target)
+        return copied
+    except Exception:
+        try:
+            os.unlink(temporary_name)
+        except FileNotFoundError:
+            pass
+        raise
