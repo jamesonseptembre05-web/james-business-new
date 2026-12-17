@@ -1152,7 +1152,7 @@ def valid_video_content(filename, data):
         return len(data) >= 8 and data[4:8] in {b"ftyp", b"moov"}
     if extension == "webm":
         # WebM is an EBML container.
-        return data.startswith(b"\\x1a\\x45\\xdf\\xa3")
+        return data.startswith(b"\x1a\x45\xdf\xa3")
     return False
 
 
