@@ -94,7 +94,7 @@ class BoundedStreamTests(unittest.TestCase):
 import stat
 import zipfile
 
-from backup.zip_safety import validate_zip_infos
+from backup.zip_safety import validate_zip_infos, extract_zip_member_bounded
 
 
 class ZipMetadataTests(unittest.TestCase):
@@ -149,6 +149,43 @@ class ZipMetadataTests(unittest.TestCase):
             validate_zip_infos([self.info("james_business.db"), symlink])
         with self.assertRaises(ValueError):
             validate_zip_infos([self.info("james_business.db"), fifo])
+
+
+class BoundedZipExtractionTests(unittest.TestCase):
+    def make_archive(self, payload):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_STORED) as archive:
+            archive.writestr("uploads/photo.bin", payload)
+        buffer.seek(0)
+        return zipfile.ZipFile(buffer, "r")
+
+    def test_extracts_member_within_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "photo.bin"
+            with self.make_archive(b"image-data") as archive:
+                info = archive.getinfo("uploads/photo.bin")
+                copied = extract_zip_member_bounded(archive, info, target, 20)
+            self.assertEqual(copied, 10)
+            self.assertEqual(target.read_bytes(), b"image-data")
+
+    def test_oversized_member_preserves_existing_destination(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "photo.bin"
+            target.write_bytes(b"original")
+            with self.make_archive(b"0123456789") as archive:
+                info = archive.getinfo("uploads/photo.bin")
+                with self.assertRaises(ValueError):
+                    extract_zip_member_bounded(archive, info, target, 5)
+            self.assertEqual(target.read_bytes(), b"original")
+            self.assertEqual(list(Path(directory).glob(".zip-extract-*.tmp")), [])
+
+    def test_requires_existing_trusted_parent_directory(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / "missing" / "photo.bin"
+            with self.make_archive(b"x") as archive:
+                info = archive.getinfo("uploads/photo.bin")
+                with self.assertRaises(ValueError):
+                    extract_zip_member_bounded(archive, info, target, 10)
 
 
 if __name__ == "__main__":
