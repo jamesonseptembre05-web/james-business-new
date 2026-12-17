@@ -1118,18 +1118,30 @@ def restore_backup():
 
         with zipfile.ZipFile(zip_path, "r") as archive:
             infos = archive.infolist()
-            if len(infos) > 2000 or sum(item.file_size for item in infos) > 100 * 1024 * 1024:
-                raise ValueError("Backup la twò gwo oswa li gen twòp fichye.")
+            if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
+                raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
             if archive.testzip() is not None:
                 raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
-            names = {item.filename for item in infos}
-            if "james_business.db" not in names:
-                raise ValueError("Mwen pa jwenn james_business.db nan ZIP la.")
+            names = [item.filename for item in infos]
+            if names.count("james_business.db") != 1:
+                raise ValueError("ZIP la dwe genyen yon sèl james_business.db.")
+            seen_names = set()
+            supabase_count = 0
             for item in infos:
                 name = item.filename.replace("\\", "/")
                 parts = Path(name).parts
-                if name.startswith("/") or ".." in parts:
+                if (name.startswith("/") or "\x00" in name or ".." in parts
+                        or (parts and ":" in parts[0])):
                     raise ValueError("ZIP la gen yon chemen fichye ki pa an sekirite.")
+                if name in seen_names:
+                    raise ValueError("ZIP la gen non fichye ki repete; restorasyon an kanpe.")
+                seen_names.add(name)
+                unix_mode = (item.external_attr >> 16) & 0o170000
+                if unix_mode == 0o120000:
+                    raise ValueError("ZIP la gen yon lyen fichye ki pa otorize.")
+                if name.startswith("supabase/") and not item.is_dir():
+                    supabase_count += 1
+                    continue
                 if name == "james_business.db":
                     with archive.open(item) as source, staged_db.open("wb") as target:
                         shutil.copyfileobj(source, target)
@@ -1171,7 +1183,10 @@ def restore_backup():
                 shutil.move(str(old_uploads), str(UPLOAD_DIR))
             raise
 
-        flash("Restorasyon fini. Bazdone ak foto backup la retabli sou sit la.", "success")
+        flash(
+            f"Restorasyon bazdone ak fichye lokal yo fini. {supabase_count} fichye Supabase nan ZIP la pa t modifye; fichye Supabase ki deja sou kont ou rete jan yo te ye.",
+            "success",
+        )
     except (zipfile.BadZipFile, OSError, sqlite3.Error, ValueError) as error:
         if old_uploads.exists() and not UPLOAD_DIR.exists():
             shutil.move(str(old_uploads), str(UPLOAD_DIR))
