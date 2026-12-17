@@ -1057,6 +1057,11 @@ def contact():
 
 
 
+
+def localized_message(creole, french):
+    return french if session.get("language") == "fr" else creole
+
+
 def get_cart_products():
     cart = session.get("cart", {})
     if not isinstance(cart, dict):
@@ -1094,7 +1099,7 @@ def cart_add(product_id):
     except (TypeError, ValueError):
         quantity = 1
     if not 1 <= quantity <= 100:
-        flash("Kantite a dwe ant 1 ak 100.", "error")
+        flash(localized_message("Kantite a dwe ant 1 ak 100.", "La quantité doit être comprise entre 1 et 100."), "error")
         return redirect(request.referrer or url_for("shop"))
     with connect() as c:
         product = c.execute(
@@ -1111,7 +1116,7 @@ def cart_add(product_id):
         current = 0
     cart[str(product_id)] = min(100, current + quantity)
     session["cart"] = cart
-    flash("Pwodwi a ajoute nan panye ou.", "success")
+    flash(localized_message("Pwodwi a ajoute nan panye ou.", "Le produit a été ajouté à votre panier."), "success")
     return redirect(request.referrer or url_for("shop"))
 
 
@@ -1135,7 +1140,7 @@ def cart_update():
         except (TypeError, ValueError):
             continue
     session["cart"] = cart
-    flash("Panye ou mete ajou.", "success")
+    flash(localized_message("Panye ou mete ajou.", "Votre panier a été mis à jour."), "success")
     return redirect(url_for("cart_view"))
 
 
@@ -1145,14 +1150,14 @@ def cart_remove(product_id):
     if isinstance(cart, dict):
         cart.pop(str(product_id), None)
     session["cart"] = cart
-    flash("Pwodwi a retire nan panye a.", "success")
+    flash(localized_message("Pwodwi a retire nan panye a.", "Le produit a été retiré du panier."), "success")
     return redirect(url_for("cart_view"))
 
 
 @app.post("/panye/vide")
 def cart_clear():
     session["cart"] = {}
-    flash("Panye a vid kounye a.", "success")
+    flash(localized_message("Panye a vid kounye a.", "Votre panier est maintenant vide."), "success")
     return redirect(url_for("cart_view"))
 
 
@@ -1161,7 +1166,7 @@ def cart_clear():
 def cart_checkout():
     items = get_cart_products()
     if not items:
-        flash("Panye ou vid. Ajoute pwodwi anvan ou kòmande.", "error")
+        flash(localized_message("Panye ou vid. Ajoute pwodwi anvan ou kòmande.", "Votre panier est vide. Ajoutez des produits avant de passer commande."), "error")
         return redirect(url_for("shop"))
     if request.method == "POST":
         customer = request.form.get("customer", "").strip()[:100]
@@ -1179,11 +1184,11 @@ def cart_checkout():
         upload_error = check_image_upload(proof_file)
         valid_methods = ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)")
         if not customer or not phone or not address:
-            flash("Tanpri ranpli non, telefòn ak adrès livrezon ou.", "error")
+            flash(localized_message("Tanpri ranpli non, telefòn ak adrès livrezon ou.", "Veuillez renseigner votre nom, votre téléphone et votre adresse de livraison."), "error")
         elif method not in valid_methods:
-            flash("Chwazi yon metòd peman ki valab.", "error")
+            flash(localized_message("Chwazi yon metòd peman ki valab.", "Veuillez choisir un mode de paiement valide."), "error")
         elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference or not proof_file):
-            flash("Pou MonCash/NatCash, ranpli enfòmasyon moun ki peye a, referans lan epi mete prèv peman an.", "error")
+            flash(localized_message("Pou MonCash/NatCash, ranpli enfòmasyon moun ki peye a, referans lan epi mete prèv peman an.", "Pour MonCash/NatCash, renseignez les coordonnées du payeur, la référence et joignez la preuve de paiement."), "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
@@ -1215,7 +1220,7 @@ def cart_checkout():
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             session["cart"] = {}
-            flash(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", "success")
+            flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes."), "success")
             return redirect(url_for("home"))
     return render_template("cart_order.html", items=items)
 
