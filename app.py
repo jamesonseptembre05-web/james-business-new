@@ -240,6 +240,8 @@ def init_db():
         add_column(c, "orders", "testimonial", "TEXT DEFAULT ''")
         add_column(c, "orders", "testimonial_consent", "INTEGER NOT NULL DEFAULT 0")
         add_column(c, "orders", "would_recommend", "TEXT DEFAULT ''")
+        add_column(c, "orders", "delivered_by", "TEXT DEFAULT ''")
+        add_column(c, "orders", "delivered_at", "TEXT DEFAULT ''")
         add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
         # Migrate older databases whose role constraint did not include managers.
         table_sql = c.execute(
@@ -1395,8 +1397,15 @@ def update_order_offer(oid):
         order_row = c.execute("SELECT id FROM orders WHERE id=?", (oid,)).fetchone()
         if not order_row:
             abort(404)
-        c.execute("UPDATE orders SET final_price=?, total=?, status=? WHERE id=?",
-                  (final_price, final_price, status, oid))
+        delivered_by = session.get("full_name") or ("Direktè prensipal" if session.get("role") == "owner" else "Administrasyon")
+        delivered_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
+        c.execute("""
+            UPDATE orders
+            SET final_price=?, total=?, status=?,
+                delivered_by=CASE WHEN ?='Livre' THEN ? ELSE delivered_by END,
+                delivered_at=CASE WHEN ?='Livre' THEN COALESCE(NULLIF(delivered_at,''), ?) ELSE delivered_at END
+            WHERE id=?
+        """, (final_price, final_price, status, status, delivered_by, status, delivered_at, oid))
         order_row = c.execute("SELECT customer, phone, items, payment_status, receipt_token FROM orders WHERE id=?", (oid,)).fetchone()
         if status == "Livre" and order_row["payment_status"] == "Verifye" and final_price and not order_row["receipt_token"]:
             c.execute(
@@ -1762,7 +1771,15 @@ def order_status(oid):
     ):
         abort(400)
     with connect() as c:
-        c.execute("UPDATE orders SET status=? WHERE id=?", (status, oid))
+        delivered_by = session.get("full_name") or ("Direktè prensipal" if session.get("role") == "owner" else "Administrasyon")
+        delivered_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
+        c.execute("""
+            UPDATE orders
+            SET status=?,
+                delivered_by=CASE WHEN ?='Livre' THEN ? ELSE delivered_by END,
+                delivered_at=CASE WHEN ?='Livre' THEN COALESCE(NULLIF(delivered_at,''), ?) ELSE delivered_at END
+            WHERE id=?
+        """, (status, status, delivered_by, status, delivered_at, oid))
         row = c.execute("SELECT payment_status, final_price, receipt_token FROM orders WHERE id=?", (oid,)).fetchone()
         if status == "Livre" and row and row["payment_status"] == "Verifye" and row["final_price"]:
             if not row["receipt_token"]:
