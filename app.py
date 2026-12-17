@@ -474,6 +474,8 @@ def video_embed_url(value):
             video_id = parse_qs(parsed.query).get("v", [""])[0]
             if not video_id and parsed.path.startswith("/embed/"):
                 video_id = parsed.path.split("/embed/", 1)[1].split("/")[0]
+            if not video_id and parsed.path.startswith("/shorts/"):
+                video_id = parsed.path.split("/shorts/", 1)[1].split("/")[0]
         elif host == "youtu.be":
             video_id = parsed.path.strip("/").split("/")[0]
         else:
@@ -1481,6 +1483,8 @@ def add_special_gallery_item():
         return redirect(url_for("admin") + "#galri-espesyal")
     with connect() as c:
         featured = 1 if request.form.get("is_featured") == "on" else 0
+        if featured:
+            c.execute("UPDATE special_gallery SET is_featured=0 WHERE category=?", (category,))
         c.execute("INSERT INTO special_gallery(category,title,description,event_date,image,is_featured) VALUES(?,?,?,?,?,?)",
                   (category, title, description, event_date, image, featured))
     flash("Foto espesyal la pibliye.", "success")
@@ -1502,7 +1506,7 @@ def edit_special_gallery_item(item_id):
         flash(error, "error")
         return redirect(url_for("admin") + "#galri-espesyal")
     with connect() as c:
-        row = c.execute("SELECT image FROM special_gallery WHERE id=?", (item_id,)).fetchone()
+        row = c.execute("SELECT image, category FROM special_gallery WHERE id=?", (item_id,)).fetchone()
         if not row:
             abort(404)
         try:
@@ -1510,8 +1514,13 @@ def edit_special_gallery_item(item_id):
         except ValueError as error:
             flash(str(error), "error")
             return redirect(url_for("admin") + "#galri-espesyal")
+        featured = 1 if request.form.get("is_featured") == "on" else 0
+        if featured:
+            c.execute("UPDATE special_gallery SET is_featured=0 WHERE category=? AND id<>?", (row["category"], item_id))
         c.execute("UPDATE special_gallery SET title=?,description=?,event_date=?,image=?,is_featured=? WHERE id=?",
-                  (title, description, event_date, image, 1 if request.form.get("is_featured") == "on" else 0, item_id))
+                  (title, description, event_date, image, featured, item_id))
+    if image != row["image"]:
+        remove_local_upload(row["image"])
     flash("Souvenir la modifye.", "success")
     return redirect(url_for("admin") + "#galri-espesyal")
 
