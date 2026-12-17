@@ -30,36 +30,36 @@ class SQLiteMigrationPreflightTests(unittest.TestCase):
 
     def test_detects_orphan_product_media(self):
         db = make_db()
-        db.execute("INSERT INTO product_media VALUES (1, 404, 'image')")
+        db.execute("INSERT INTO product_media (id, product_id, media_type, media_url, sort_order, created_at) VALUES (1, 404, 'image', '', 0, '')")
         report = inspect_database(db)
         self.assertTrue(any("product_media.product_id: 1" in p for p in report["problems"]))
         db.close()
 
     def test_detects_orphan_staff_task(self):
         db = make_db()
-        db.execute("INSERT INTO staff_tasks VALUES (1, 404)")
+        db.execute("INSERT INTO staff_tasks (id, title, description, assigned_to, status, due_date, created_at) VALUES (1, 't', '', 404, 'An atant', '', '')")
         report = inspect_database(db)
         self.assertTrue(any("staff_tasks.assigned_to: 1" in p for p in report["problems"]))
         db.close()
 
     def test_detects_orphan_notification_staff(self):
         db = make_db()
-        db.execute("INSERT INTO staff_notifications VALUES (1, 404)")
+        db.execute("INSERT INTO staff_notifications (id, staff_id, message, task_id, created_at) VALUES (1, 404, 'm', 0, '')")
         report = inspect_database(db)
         self.assertTrue(any("staff_notifications.staff_id: 1" in p for p in report["problems"]))
         db.close()
 
     def test_detects_invalid_staff_role(self):
         db = make_db()
-        db.execute("INSERT INTO staff_accounts VALUES (1, 'unknown')")
+        db.execute("INSERT INTO staff_accounts (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at) VALUES (1, 'u', 'U', 'unknown', 'Jeneral', 'x', 1, '', '')")
         report = inspect_database(db)
         self.assertTrue(any("staff_accounts.role: 1" in p for p in report["problems"]))
         db.close()
 
     def test_detects_invalid_media_type(self):
         db = make_db()
-        db.execute("INSERT INTO products VALUES (1)")
-        db.execute("INSERT INTO product_media VALUES (1, 1, 'other')")
+        db.execute("INSERT INTO products (id, name) VALUES (1, 'p')")
+        db.execute("INSERT INTO product_media (id, product_id, media_type, media_url, sort_order, created_at) VALUES (1, 1, 'other', '', 0, '')")
         report = inspect_database(db)
         self.assertTrue(any("product_media.media_type: 1" in p for p in report["problems"]))
         db.close()
@@ -82,7 +82,7 @@ class SQLiteMigrationPreflightTests(unittest.TestCase):
                 media_type TEXT
             )
         """)
-        db.execute("INSERT INTO product_media VALUES (1, 404, 'image')")
+        db.execute("INSERT INTO product_media (id, product_id, media_type, media_url, sort_order, created_at) VALUES (1, 404, 'image', '', 0, '')")
         report = inspect_database(db)
         self.assertTrue(any("SQLite foreign_key_check: 1 violation(s)" in p for p in report["problems"]))
         db.close()
