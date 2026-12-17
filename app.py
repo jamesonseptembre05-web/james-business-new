@@ -50,7 +50,7 @@ limiter = Limiter(
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 
 
-LANGUAGES = ("ht", "fr")
+LANGUAGES = ("ht", "fr", "en", "es")
 TRANSLATIONS = {
  "ht": {
   "gallery_title":"Galri Foto","gallery_intro":"Foto pwodwi ak ekipman ki disponib nan boutik nou an.","view_product":"Gade detay pwodwi a →","no_gallery":"Poko gen foto pwodwi. Foto yo ap parèt isit la lè administratè a ajoute yo.","team_title":"Ekip nou","team_intro":"Yon ekip ki la pou akonpaye w, reponn kesyon w epi ede w jwenn pwodwi ki koresponn ak bezwen w.","team_empty":"N ap prezante manm ekip nou yo isit la.","commitment":"Angajman nou","commitment_p1":"JAMES BUSINESS konsantre sou ekipman pou moulen ak solisyon ki ede kliyan travay pwodwi agrikòl ak lòt pwodwi sèk.","commitment_p2":"Nou la pou ede w jwenn enfòmasyon sou pwodwi yo, chwazi ekipman ki koresponn ak bezwen w, epi jwenn sipò pou kòmann ou.","talk_to_us":"Pale ak nou →",
