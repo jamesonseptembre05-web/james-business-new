@@ -528,6 +528,9 @@
           <div><small>Nimewo ki voye peman an</small><b>{{ order.payer_phone or 'Pa presize' }}</b></div>
           {% endif %}
         </div>
+        {% if order.status == 'Livre' and order.delivered_at %}
+          <p class="status-chip">Livrezon konfime pa {{ order.delivered_by or 'Administrasyon' }} · {{ order.delivered_at }}</p>
+        {% endif %}
         {% if order.proof_image %}
           <a class="proof-link" href="{{ image_url(order.proof_image) }}" target="_blank" rel="noopener">
             <img src="{{ image_url(order.proof_image) }}" alt="Prèv peman kòmann {{ order.id }}">
