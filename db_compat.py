@@ -74,3 +74,58 @@ def qmark_to_format(sql: str) -> str:
     if state in ("single", "double", "block_comment"):
         raise ValueError(f"Unterminated SQL {state.replace('_', ' ')}")
     return "".join(out)
+
+
+class HybridRow:
+    """Small row object supporting both SQLite-style integer and named access.
+
+    The Flask application uses both row[0] and row["column"] patterns. This
+    adapter primitive is intentionally standalone until the full PostgreSQL
+    connection layer and application integration tests are ready.
+    """
+
+    def __init__(self, columns, values):
+        names = [
+            column.name if hasattr(column, "name") else str(column)
+            for column in columns
+        ]
+        values = tuple(values)
+        if len(names) != len(values):
+            raise ValueError("Column metadata and row values have different lengths.")
+        self._names = tuple(names)
+        self._values = values
+        self._positions = {name: index for index, name in enumerate(self._names)}
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return self._values[key]
+        if isinstance(key, str):
+            try:
+                return self._values[self._positions[key]]
+            except KeyError as exc:
+                raise IndexError(f"No such column: {key}") from exc
+        raise TypeError("Row indices must be integers or column names.")
+
+    def __iter__(self):
+        return iter(self._values)
+
+    def __len__(self):
+        return len(self._values)
+
+    def keys(self):
+        return self._names
+
+    def values(self):
+        return self._values
+
+    def items(self):
+        return tuple(zip(self._names, self._values))
+
+    def get(self, key, default=None):
+        try:
+            return self[key]
+        except (IndexError, TypeError):
+            return default
+
+    def as_dict(self):
+        return dict(self.items())
