@@ -85,3 +85,29 @@ No routes or application code were modified by this audit. The live app remains
 SQLite. No production backup/restore was run; no customer data, credentials,
 Render settings, Supabase objects, or production database were accessed or
 changed.
+
+## Source locations and isolated-test preparation
+
+The reviewed implementation is currently concentrated in `app.py`:
+
+- `restore_backup()`: ZIP metadata checks and extraction, approximately
+  lines 2234–2295 on the audited revision.
+- `download_backup()`: owner-triggered ZIP creation and local upload walk,
+  approximately lines 2324–2356.
+- `automatic_backup()`: token validation and a second ZIP creation path,
+  approximately lines 2365–2416.
+
+A dedicated `tests/test_backup_restore.py` file was not present on the
+staging branch when checked (GitHub returned 404). The next implementation
+step should establish an isolated test harness before changing either route.
+Tests must use temporary directories, temporary SQLite databases, synthetic
+ZIP files, and mocked HTTP/Supabase responses only. They must never point at
+`DB_PATH`, the live `UPLOAD_DIR`, a real Supabase project, or Render.
+
+To avoid duplicating security-sensitive behavior across two routes, the
+implementation should first factor shared archive creation and bounded
+extraction into small helpers with explicit limits. Only after unit tests pass
+should the two routes be switched to those helpers, followed by Flask route
+regression tests for authorization, response behavior, and rollback. Until
+then, the findings above remain open; this audit does not claim the routes are
+protected against these cases.
