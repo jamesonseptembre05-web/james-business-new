@@ -327,7 +327,18 @@ def init_db():
                 f"{supabase_url}/storage/v1/object/public/{bucket}/products/{name}"
                 for name in photo_names
             ]
-            for position, photo_url in enumerate(photo_urls, start=1):
+            if not model_180["image"]:
+                c.execute(
+                    "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
+                    (photo_urls[0], model_180["id"]),
+                )
+            # The first photo is the product's main image; keep only the other
+            # two in the detail-page gallery to avoid showing the same photo twice.
+            c.execute(
+                "DELETE FROM product_media WHERE product_id=? AND media_url=?",
+                (model_180["id"], photo_urls[0]),
+            )
+            for position, photo_url in enumerate(photo_urls[1:], start=2):
                 c.execute(
                     """INSERT INTO product_media(product_id, media_type, media_url, sort_order)
                        SELECT ?, 'image', ?, ?
@@ -336,11 +347,6 @@ def init_db():
                            WHERE product_id=? AND media_url=?
                        )""",
                     (model_180["id"], photo_url, position, model_180["id"], photo_url),
-                )
-            if not model_180["image"]:
-                c.execute(
-                    "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
-                    (photo_urls[0], model_180["id"]),
                 )
 
 
