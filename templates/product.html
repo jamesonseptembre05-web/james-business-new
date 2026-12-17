@@ -2,7 +2,7 @@
 {% block title %}{{ product.name }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page product-page">
-  <a class="back-link" href="{{ url_for('shop') }}">← Retounen nan boutik la</a>
+  <a class="back-link" href="{{ url_for('shop') }}">← {{ t('back_shop') }}</a>
   <section class="product-detail-layout">
     <div class="product-detail-gallery">
       <div class="product-detail-visual">
@@ -27,22 +27,22 @@
       {% endif %}
     </div>
     <div class="product-detail-copy">
-      <span class="eyebrow">JAMES BUSINESS · PWODWI</span>
+      <span class="eyebrow">JAMES BUSINESS · {{ t('product_label') }}</span>
       <h1>{{ product.name }}</h1>
       <p>{{ product.description }}</p>
       {% if product.price_visible and product.price %}
         <div class="detail-price">{{ "{:,}".format(product.price).replace(",", " ") }} GDS</div>
       {% else %}
-        <div class="detail-price">Pri sou demann</div>
+        <div class="detail-price">{{ t('ask_price') }}</div>
       {% endif %}
       <a href="{{ url_for('order', product_id=product.id) }}" class="btn detail-order-btn">{{ t('order_now') }} →</a>
       <form method="POST" action="{{ url_for('cart_add', product_id=product.id) }}" style="margin-top:10px;">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <label>Kantite <input type="number" name="quantity" value="1" min="1" max="100" required style="width:75px;padding:8px;"></label>
-        <button class="btn" type="submit" style="background:#123e68;margin-top:8px;">Ajoute nan panye 🛒</button>
+        <label>{{ t('quantity') }} <input type="number" name="quantity" value="1" min="1" max="100" required style="width:75px;padding:8px;"></label>
+        <button class="btn" type="submit" style="background:#123e68;margin-top:8px;">{{ t('add_cart') }} 🛒</button>
       </form>
-      <p class="detail-help">Ou bezwen plis enfòmasyon? Kontakte ekip nou an anvan ou pase kòmann.</p>
-      <a class="detail-contact-link" href="{{ url_for('contact') }}">Kontakte nou</a>
+      <p class="detail-help">{{ t('more_info') }}</p>
+      <a class="detail-contact-link" href="{{ url_for('contact') }}">{{ t('contact_team_link') }}</a>
     </div>
   </section>
 </div>
