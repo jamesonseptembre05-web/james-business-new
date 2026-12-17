@@ -27,4 +27,41 @@ jobs:
           assert response.status_code == 200, response.status_code
           assert response.get_json() == {"status": "ok"}
           print("Application startup and /health check passed.")
+
+          # Verify automatic backups are private and contain the SQLite database and local uploads.
+          import os
+          import tempfile
+          import zipfile
+          from pathlib import Path
+
+          with tempfile.TemporaryDirectory() as temp_dir:
+              app.DB_PATH = str(Path(temp_dir) / "test_business.db")
+              app.UPLOAD_DIR = Path(temp_dir) / "uploads"
+              app.UPLOAD_DIR.mkdir()
+              app.init_db()
+              (app.UPLOAD_DIR / "ci-check.txt").write_text("backup test", encoding="utf-8")
+
+              os.environ.pop("BACKUP_API_TOKEN", None)
+              assert client.get("/api/automatic-backup").status_code == 503
+
+              os.environ["BACKUP_API_TOKEN"] = "ci-test-token-with-at-least-32-characters"
+              assert client.get(
+                  "/api/automatic-backup",
+                  headers={"Authorization": "Bearer wrong-token"},
+              ).status_code == 401
+
+              backup_response = client.get(
+                  "/api/automatic-backup",
+                  headers={"Authorization": "Bearer ci-test-token-with-at-least-32-characters"},
+              )
+              assert backup_response.status_code == 200, backup_response.status_code
+              with zipfile.ZipFile(io.BytesIO(backup_response.data)) as backup:
+                  names = set(backup.namelist())
+                  assert "james_business.db" in names
+                  assert "uploads/ci-check.txt" in names
+                  assert "BACKUP_README.txt" in names
+                  assert backup.testzip() is None
+              os.environ.pop("BACKUP_API_TOKEN", None)
+
+          print("Automatic backup authorization and ZIP content tests passed.")
           PY
