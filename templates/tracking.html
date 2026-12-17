@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Swivi kòmann - JAMES BUSINESS{% endblock %}
+{% block content %}
+<div class="inner-page" style="max-width:760px;">
+  <header class="page-heading">
+    <span class="eyebrow">SÈVIS KLIYAN</span>
+    <h1>Swiv kòmann ou</h1>
+    <p>Antre nimewo kòmann ou ak telefòn ou te itilize lè ou te fè kòmann nan.</p>
+  </header>
+  <form class="admin-form" method="POST" action="{{ url_for('order_tracking') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Nimewo kòmann
+      <input type="number" name="order_id" min="1" step="1" required placeholder="Egzanp: 25">
+    </label>
+    <label>Nimewo telefòn ou
+      <input type="tel" name="phone" required autocomplete="tel" placeholder="Telefòn ou te mete nan kòmann nan">
+    </label>
+    <button class="admin-submit" type="submit">Verifye kòmann mwen</button>
+  </form>
+  {% if order %}
+  <section class="admin-section" style="margin-top:22px;">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">KÒMANN #{{ order.id }}</span><h2>{{ order.status }}</h2>
+        <p>Mèsi {{ order.customer }}. Men dènye enfòmasyon sou kòmann ou.</p>
+      </div>
+      <span class="status-chip">{{ order.payment_status or 'An atant' }}</span>
+    </div>
+    <div class="admin-order-grid">
+      <div><small>Pwodwi</small><b>{{ order.items }}</b></div>
+      <div><small>Dat kòmann</small><b>{{ order.created_at }}</b></div>
+      <div><small>Eta kòmann</small><b>{{ order.status }}</b></div>
+      <div><small>Eta peman</small><b>{{ order.payment_status or 'An atant' }}</b></div>
+    </div>
+    <p style="margin-top:16px;">Pou nenpòt kesyon, kontakte ekip JAMES BUSINESS sou WhatsApp.</p>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}
