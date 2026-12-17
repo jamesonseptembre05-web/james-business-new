@@ -4,7 +4,7 @@
 <div class="inner-page" style="max-width:720px;">
   <h1>{{ t('cart_checkout_title') }}</h1>
   <h2>{{ t('selected_products') }}</h2>
-  <ul>{% for entry in items %}<li>{{ entry.product.name }} — kantite: {{ entry.quantity }}</li>{% endfor %}</ul>
+  <ul>{% for entry in items %}<li>{{ entry.product.name }} — {{ t('cart_quantity_prefix')|lower }}: {{ entry.quantity }}</li>{% endfor %}</ul>
   <p>{{ t('final_price_note') }}</p>
   <form method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -16,7 +16,7 @@
     <label>{{ t('payment_method_planned') }}</label>
     <select name="method" id="cartPaymentMethod" required style="width:100%;padding:12px;margin:8px 0;">
       <option value="Apre validasyon">{{ t('pay_after_confirmation') }}</option>
-      <option value="{{ t('cash_hand_short') }}">{{ t('cash_hand_short') }}</option>
+      <option value="Lajan kach (nan men)">{{ t('cash_hand_short') }}</option>
       <option value="MonCash">MonCash</option><option value="NatCash">NatCash</option>
     </select>
     <div style="background:#f3f7fb;padding:12px;border-radius:8px;margin:10px 0;">
