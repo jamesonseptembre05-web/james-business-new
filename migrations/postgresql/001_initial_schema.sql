@@ -27,7 +27,7 @@ CREATE TABLE IF NOT EXISTS special_gallery (
     visible INTEGER NOT NULL DEFAULT 1,
     is_featured INTEGER NOT NULL DEFAULT 0,
     sort_order INTEGER NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS product_media (
@@ -36,7 +36,7 @@ CREATE TABLE IF NOT EXISTS product_media (
     media_type TEXT NOT NULL CHECK (media_type IN ('image', 'video', 'video_link')),
     media_url TEXT NOT NULL,
     sort_order INTEGER NOT NULL DEFAULT 0,
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS orders (
     items TEXT NOT NULL,
     total BIGINT NOT NULL,
     status TEXT DEFAULT 'Resevwa',
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     payment_status TEXT NOT NULL DEFAULT 'An atant',
     proof_image TEXT DEFAULT '',
     color TEXT DEFAULT '',
@@ -91,7 +91,7 @@ CREATE TABLE IF NOT EXISTS staff_accounts (
     department TEXT NOT NULL DEFAULT 'Jeneral',
     password_hash TEXT NOT NULL,
     active INTEGER NOT NULL DEFAULT 1,
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     password_changed_at TEXT DEFAULT ''
 );
 
@@ -102,7 +102,7 @@ CREATE TABLE IF NOT EXISTS staff_tasks (
     assigned_to BIGINT NOT NULL REFERENCES staff_accounts(id),
     status TEXT NOT NULL DEFAULT 'An atant',
     due_date TEXT DEFAULT '',
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE IF NOT EXISTS staff_notifications (
@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS staff_notifications (
     staff_id BIGINT NOT NULL REFERENCES staff_accounts(id),
     message TEXT NOT NULL,
     task_id BIGINT DEFAULT 0,
-    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE INDEX IF NOT EXISTS idx_product_media_product_sort
