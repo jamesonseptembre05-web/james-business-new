@@ -1668,18 +1668,30 @@ def gallery():
 
 @app.get("/galri-espesyal")
 def special_gallery():
-    if session.get("language", "ht") == "fr":
-        labels = {
-            "admin": "Administrateur", "wife": "Mon épouse", "tribute": "Hommage spécial",
-            "birthday": "Anniversaire", "memories": "Souvenirs et moments spéciaux",
-            "team": "Équipe JAMES BUSINESS", "achievements": "Réalisations et réussites",
-        }
-    else:
-        labels = {
+    language = session.get("language", "ht")
+    gallery_labels = {
+        "ht": {
             "admin": "Administratè", "wife": "Madanm mwen", "tribute": "Omaj espesyal",
             "birthday": "Anivèsè", "memories": "Souvni ak moman espesyal",
             "team": "Ekip JAMES BUSINESS", "achievements": "Reyalizasyon ak siksè",
-        }
+        },
+        "fr": {
+            "admin": "Administrateur", "wife": "Mon épouse", "tribute": "Hommage spécial",
+            "birthday": "Anniversaire", "memories": "Souvenirs et moments spéciaux",
+            "team": "Équipe JAMES BUSINESS", "achievements": "Réalisations et réussites",
+        },
+        "en": {
+            "admin": "Administrator", "wife": "My wife", "tribute": "Special tribute",
+            "birthday": "Birthday", "memories": "Memories and special moments",
+            "team": "JAMES BUSINESS Team", "achievements": "Achievements and successes",
+        },
+        "es": {
+            "admin": "Administrador", "wife": "Mi esposa", "tribute": "Homenaje especial",
+            "birthday": "Cumpleaños", "memories": "Recuerdos y momentos especiales",
+            "team": "Equipo JAMES BUSINESS", "achievements": "Logros y éxitos",
+        },
+    }
+    labels = gallery_labels.get(language, gallery_labels["ht"])
     with connect() as c:
         rows = c.execute("SELECT * FROM special_gallery WHERE visible=1 ORDER BY is_featured DESC, sort_order,id DESC").fetchall()
     sections = []
@@ -1704,8 +1716,10 @@ def contact():
 
 
 
-def localized_message(creole, french):
-    return french if session.get("language") == "fr" else creole
+def localized_message(creole, french, english=None, spanish=None):
+    language = session.get("language", "ht")
+    messages = {"ht": creole, "fr": french, "en": english or creole, "es": spanish or creole}
+    return messages.get(language, creole)
 
 
 def get_cart_products():
@@ -1745,7 +1759,7 @@ def cart_add(product_id):
     except (TypeError, ValueError):
         quantity = 1
     if not 1 <= quantity <= 100:
-        flash(localized_message("Kantite a dwe ant 1 ak 100.", "La quantité doit être comprise entre 1 et 100."), "error")
+        flash(localized_message("Kantite a dwe ant 1 ak 100.", "La quantité doit être comprise entre 1 et 100.", "Quantity must be between 1 and 100.", "La cantidad debe estar entre 1 y 100."), "error")
         return redirect(request.referrer or url_for("shop"))
     with connect() as c:
         product = c.execute(
@@ -1762,7 +1776,7 @@ def cart_add(product_id):
         current = 0
     cart[str(product_id)] = min(100, current + quantity)
     session["cart"] = cart
-    flash(localized_message("Pwodwi a ajoute nan panye ou.", "Le produit a été ajouté à votre panier."), "success")
+    flash(localized_message("Pwodwi a ajoute nan panye ou.", "Le produit a été ajouté à votre panier.", "The product was added to your cart.", "El producto se añadió a su carrito."), "success")
     return redirect(request.referrer or url_for("shop"))
 
 
@@ -1786,7 +1800,7 @@ def cart_update():
         except (TypeError, ValueError):
             continue
     session["cart"] = cart
-    flash(localized_message("Panye ou mete ajou.", "Votre panier a été mis à jour."), "success")
+    flash(localized_message("Panye ou mete ajou.", "Votre panier a été mis à jour.", "Your cart has been updated.", "Su carrito se ha actualizado."), "success")
     return redirect(url_for("cart_view"))
 
 
@@ -1796,14 +1810,14 @@ def cart_remove(product_id):
     if isinstance(cart, dict):
         cart.pop(str(product_id), None)
     session["cart"] = cart
-    flash(localized_message("Pwodwi a retire nan panye a.", "Le produit a été retiré du panier."), "success")
+    flash(localized_message("Pwodwi a retire nan panye a.", "Le produit a été retiré du panier.", "The product was removed from your cart.", "El producto se eliminó de su carrito."), "success")
     return redirect(url_for("cart_view"))
 
 
 @app.post("/panye/vide")
 def cart_clear():
     session["cart"] = {}
-    flash(localized_message("Panye a vid kounye a.", "Votre panier est maintenant vide."), "success")
+    flash(localized_message("Panye a vid kounye a.", "Votre panier est maintenant vide.", "Your cart is now empty.", "Su carrito está vacío."), "success")
     return redirect(url_for("cart_view"))
 
 
@@ -1812,7 +1826,7 @@ def cart_clear():
 def cart_checkout():
     items = get_cart_products()
     if not items:
-        flash(localized_message("Panye ou vid. Ajoute pwodwi anvan ou kòmande.", "Votre panier est vide. Ajoutez des produits avant de passer commande."), "error")
+        flash(localized_message("Panye ou vid. Ajoute pwodwi anvan ou kòmande.", "Votre panier est vide. Ajoutez des produits avant de passer commande.", "Your cart is empty. Add products before checking out.", "Su carrito está vacío. Añada productos antes de realizar el pedido."), "error")
         return redirect(url_for("shop"))
     if request.method == "POST":
         customer = request.form.get("customer", "").strip()[:100]
@@ -1830,11 +1844,11 @@ def cart_checkout():
         upload_error = check_image_upload(proof_file)
         valid_methods = ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)")
         if not customer or not phone or not address:
-            flash(localized_message("Tanpri ranpli non, telefòn ak adrès livrezon ou.", "Veuillez renseigner votre nom, votre téléphone et votre adresse de livraison."), "error")
+            flash(localized_message("Tanpri ranpli non, telefòn ak adrès livrezon ou.", "Veuillez renseigner votre nom, votre téléphone et votre adresse de livraison.", "Please enter your name, phone number, and delivery address.", "Complete su nombre, teléfono y dirección de entrega."), "error")
         elif method not in valid_methods:
-            flash(localized_message("Chwazi yon metòd peman ki valab.", "Veuillez choisir un mode de paiement valide."), "error")
+            flash(localized_message("Chwazi yon metòd peman ki valab.", "Veuillez choisir un mode de paiement valide.", "Please choose a valid payment method.", "Seleccione un método de pago válido."), "error")
         elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference or not proof_file):
-            flash(localized_message("Pou MonCash/NatCash, ranpli enfòmasyon moun ki peye a, referans lan epi mete prèv peman an.", "Pour MonCash/NatCash, renseignez les coordonnées du payeur, la référence et joignez la preuve de paiement."), "error")
+            flash(localized_message("Pou MonCash/NatCash, ranpli enfòmasyon moun ki peye a, referans lan epi mete prèv peman an.", "Pour MonCash/NatCash, renseignez les coordonnées du payeur, la référence et joignez la preuve de paiement.", "For MonCash/NatCash, enter the payer's details and transaction reference, then attach payment proof.", "Para MonCash/NatCash, introduzca los datos del pagador y la referencia de la transacción, y adjunte el comprobante de pago."), "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
@@ -1867,7 +1881,7 @@ def cart_checkout():
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             session["cart"] = {}
-            flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes."), "success")
+            flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes.", f"ORDER #{order_id} RECEIVED! All products in your cart have been recorded. Please wait for the JAMES BUSINESS team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Hemos registrado todos los productos de su carrito. Espere a que el equipo de JAMES BUSINESS confirme el precio final y los siguientes pasos."), "success")
             return redirect(url_for("customer_receipt", token=receipt_token))
     return render_template("cart_order.html", items=items)
 
@@ -1940,21 +1954,21 @@ def order(product_id):
         proof_file = request.files.get("proof_image")
         upload_error = check_image_upload(proof_file)
         if not customer or not phone or not address:
-            flash(localized_message("Kòmann pa voye: tanpri ranpli non konplè, telefòn ak adrès livrezon ou.", "Commande non envoyée : veuillez renseigner votre nom complet, votre téléphone et votre adresse de livraison."), "error")
+            flash(localized_message("Kòmann pa voye: tanpri ranpli non konplè, telefòn ak adrès livrezon ou.", "Commande non envoyée : veuillez renseigner votre nom complet, votre téléphone et votre adresse de livraison.", "Order not sent: please enter your full name, phone number, and delivery address.", "Pedido no enviado: introduzca su nombre completo, teléfono y dirección de entrega."), "error")
         elif not quantity_valid:
-            flash(localized_message("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "Commande non envoyée : la quantité est obligatoire et doit être comprise entre 1 et 100."), "error")
+            flash(localized_message("Kòmann pa voye: kantite a obligatwa epi li dwe ant 1 ak 100.", "Commande non envoyée : la quantité est obligatoire et doit être comprise entre 1 et 100.", "Order not sent: quantity is required and must be between 1 and 100.", "Pedido no enviado: la cantidad es obligatoria y debe estar entre 1 y 100."), "error")
         elif method not in ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)"):
-            flash(localized_message("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "Commande non envoyée : veuillez choisir un mode de paiement valide."), "error")
+            flash(localized_message("Kòmann pa voye: tanpri chwazi yon metòd peman ki valab.", "Commande non envoyée : veuillez choisir un mode de paiement valide.", "Order not sent: please choose a valid payment method.", "Pedido no enviado: seleccione un método de pago válido."), "error")
         elif customer_rating == -1:
-            flash(localized_message("Kòmann pa voye: chwazi yon nòt ant 1 ak 5 etwal, oswa kite chan an vid.", "Commande non envoyée : choisissez une note de 1 à 5 étoiles ou laissez ce champ vide."), "error")
+            flash(localized_message("Kòmann pa voye: chwazi yon nòt ant 1 ak 5 etwal, oswa kite chan an vid.", "Commande non envoyée : choisissez une note de 1 à 5 étoiles ou laissez ce champ vide.", "Order not sent: choose a rating from 1 to 5 stars, or leave this field blank.", "Pedido no enviado: elija una valoración de 1 a 5 estrellas o deje este campo en blanco."), "error")
         elif discovery_source not in ("", "Facebook", "WhatsApp", "TikTok", "Google", "Zanmi/Fanmi", "Kliyan deja achte", "Lòt"):
-            flash(localized_message("Kòmann pa voye: chwazi yon sous referans ki valab.", "Commande non envoyée : veuillez choisir une source de recommandation valide."), "error")
+            flash(localized_message("Kòmann pa voye: chwazi yon sous referans ki valab.", "Commande non envoyée : veuillez choisir une source de recommandation valide.", "Order not sent: please choose a valid referral source.", "Pedido no enviado: seleccione una fuente de referencia válida."), "error")
         elif would_recommend not in ("", "Wi", "Non"):
-            flash(localized_message("Kòmann pa voye: repons rekòmandasyon an pa valab.", "Commande non envoyée : la réponse concernant la recommandation n’est pas valide."), "error")
+            flash(localized_message("Kòmann pa voye: repons rekòmandasyon an pa valab.", "Commande non envoyée : la réponse concernant la recommandation n’est pas valide.", "Order not sent: the recommendation response is invalid.", "Pedido no enviado: la respuesta sobre la recomendación no es válida."), "error")
         elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference):
-            flash(localized_message("Kòmann pa voye: pou MonCash/NatCash, antre non ak telefòn moun ki peye a ansanm ak referans tranzaksyon an.", "Commande non envoyée : pour MonCash/NatCash, indiquez le nom et le téléphone du payeur ainsi que la référence de transaction."), "error")
+            flash(localized_message("Kòmann pa voye: pou MonCash/NatCash, antre non ak telefòn moun ki peye a ansanm ak referans tranzaksyon an.", "Commande non envoyée : pour MonCash/NatCash, indiquez le nom et le téléphone du payeur ainsi que la référence de transaction.", "Order not sent: for MonCash/NatCash, enter the payer's name, phone number, and transaction reference.", "Pedido no enviado: para MonCash/NatCash, introduzca el nombre, teléfono del pagador y la referencia de la transacción."), "error")
         elif method in ("MonCash", "NatCash") and not proof_file:
-            flash(localized_message("Kòmann pa voye: si ou chwazi MonCash oswa NatCash, ou dwe mete foto prèv peman an.", "Commande non envoyée : si vous choisissez MonCash ou NatCash, vous devez joindre une preuve de paiement."), "error")
+            flash(localized_message("Kòmann pa voye: si ou chwazi MonCash oswa NatCash, ou dwe mete foto prèv peman an.", "Commande non envoyée : si vous choisissez MonCash ou NatCash, vous devez joindre une preuve de paiement.", "Order not sent: if you choose MonCash or NatCash, you must attach payment proof.", "Pedido no enviado: si elige MonCash o NatCash, debe adjuntar el comprobante de pago."), "error")
         elif upload_error:
             flash(upload_error, "error")
         else:
@@ -1985,7 +1999,7 @@ def order(product_id):
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
-            flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes."), "success")
+            flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes.", f"ORDER #{order_id} RECEIVED! Thank you for choosing JAMES BUSINESS. Your request has been recorded. Please wait for our team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Gracias por elegir JAMES BUSINESS. Hemos registrado su solicitud. Espere la respuesta de nuestro equipo para confirmar el precio final y los siguientes pasos."), "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
 
