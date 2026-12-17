@@ -78,8 +78,11 @@ class SQLiteMigrationPreflightTests(unittest.TestCase):
         db.execute("""
             CREATE TABLE product_media(
                 id INTEGER PRIMARY KEY,
-                product_id INTEGER REFERENCES products(id),
-                media_type TEXT
+                product_id INTEGER NOT NULL REFERENCES products(id),
+                media_type TEXT NOT NULL,
+                media_url TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT
             )
         """)
         db.execute("INSERT INTO product_media (id, product_id, media_type, media_url, sort_order, created_at) VALUES (1, 404, 'image', '', 0, '')")
