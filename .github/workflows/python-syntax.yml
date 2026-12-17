@@ -29,6 +29,7 @@ jobs:
           print("Application startup and /health check passed.")
 
           # Verify automatic backups are private and contain the SQLite database and local uploads.
+          import io
           import os
           import tempfile
           import zipfile
