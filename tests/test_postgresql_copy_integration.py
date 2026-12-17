@@ -138,6 +138,53 @@ class PostgreSQLCopyIntegrationTests(unittest.TestCase):
             self.assertGreater(cursor.fetchone()[0], 1)
 
 
+
+    def test_task_and_notification_rollback_together_on_notification_failure(self):
+        from psycopg import errors
+
+        with self.pg.cursor() as cursor:
+            cursor.execute(
+                """
+                INSERT INTO staff_accounts(username, full_name, role, password_hash)
+                VALUES (%s, %s, %s, %s)
+                RETURNING id
+                """,
+                ("atomicity-fixture", "Atomicity Fixture", "employee", "not-a-real-password"),
+            )
+            staff_id = cursor.fetchone()[0]
+        self.pg.commit()
+
+        with self.assertRaises(errors.ForeignKeyViolation):
+            with psycopg.connect(DSN) as transaction:
+                task_id = transaction.execute(
+                    """
+                    INSERT INTO staff_tasks(title, description, assigned_to, due_date)
+                    VALUES (%s, %s, %s, %s)
+                    RETURNING id
+                    """,
+                    ("Atomicity test task", "Must roll back", staff_id, ""),
+                ).fetchone()[0]
+                transaction.execute(
+                    """
+                    INSERT INTO staff_notifications(staff_id, message, task_id)
+                    VALUES (%s, %s, %s)
+                    """,
+                    (999999999, "Force FK failure", task_id),
+                )
+
+        with self.pg.cursor() as cursor:
+            cursor.execute(
+                "SELECT COUNT(*) FROM staff_tasks WHERE title = %s",
+                ("Atomicity test task",),
+            )
+            self.assertEqual(cursor.fetchone()[0], 0)
+            cursor.execute(
+                "SELECT COUNT(*) FROM staff_notifications WHERE message = %s",
+                ("Force FK failure",),
+            )
+            self.assertEqual(cursor.fetchone()[0], 0)
+        self.pg.commit()
+
     def test_hybrid_connection_adapter_against_real_postgresql(self):
         from db_compat import HybridConnection
 
