@@ -1,0 +1,158 @@
+"""Isolated Flask regression tests for backup and restore routes.
+
+The application module calls init_db() during import. These tests therefore
+redirect DATABASE_PATH and UPLOAD_FOLDER to a private temporary root before
+importing app. No production database, uploads, Supabase, or Render resources
+are used.
+"""
+import io
+import os
+import sqlite3
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest.mock import patch
+
+_TEST_ROOT = Path(tempfile.mkdtemp(prefix="james-business-backup-tests-"))
+os.environ["DATABASE_PATH"] = str(_TEST_ROOT / "test.db")
+os.environ["UPLOAD_FOLDER"] = str(_TEST_ROOT / "uploads")
+os.environ["SECRET_KEY"] = "isolated-test-secret"
+os.environ["BACKUP_API_TOKEN"] = "isolated-test-token-" + ("x" * 40)
+
+import app as application  # noqa: E402
+
+
+class BackupRestoreRouteTests(unittest.TestCase):
+    def setUp(self):
+        self.root = Path(tempfile.mkdtemp(prefix="case-", dir=str(_TEST_ROOT)))
+        self.db_path = self.root / "database.db"
+        self.upload_dir = self.root / "uploads"
+        self.upload_dir.mkdir()
+        self.previous_db = application.DB_PATH
+        self.previous_uploads = application.UPLOAD_DIR
+        self.previous_root = application.ROOT
+        application.DB_PATH = str(self.db_path)
+        application.UPLOAD_DIR = self.upload_dir
+        application.ROOT = self.root
+        application.app.config.update(TESTING=True, WTF_CSRF_ENABLED=False)
+        self.client = application.app.test_client()
+        self.client.set_cookie("session", "")
+        with self.client.session_transaction() as sess:
+            sess["admin"] = True
+            sess["role"] = "owner"
+        self._create_database(self.db_path)
+        application.add_supabase_storage_to_zip = lambda archive: 0
+
+    def tearDown(self):
+        application.DB_PATH = self.previous_db
+        application.UPLOAD_DIR = self.previous_uploads
+        application.ROOT = self.previous_root
+
+    @staticmethod
+    def _create_database(path):
+        with sqlite3.connect(path) as connection:
+            connection.executescript(
+                """
+                CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT);
+                CREATE TABLE orders (id INTEGER PRIMARY KEY, customer TEXT);
+                CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT);
+                """
+            )
+
+    def _backup_zip(self, database_bytes=None, upload_name=None, upload_bytes=b""):
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+            if database_bytes is None:
+                database_bytes = self.db_path.read_bytes()
+            archive.writestr("james_business.db", database_bytes)
+            if upload_name:
+                archive.writestr("uploads/" + upload_name, upload_bytes)
+        buffer.seek(0)
+        return buffer
+
+    def test_admin_backup_requires_owner(self):
+        with self.client.session_transaction() as sess:
+            sess["role"] = "codirector"
+        response = self.client.get("/admin/backup")
+        self.assertEqual(response.status_code, 403)
+
+    def test_admin_backup_contains_database_and_local_upload(self):
+        (self.upload_dir / "nested").mkdir()
+        (self.upload_dir / "nested" / "photo.webp").write_bytes(b"photo-data")
+        response = self.client.get("/admin/backup")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/zip")
+        with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+            self.assertIn("james_business.db", archive.namelist())
+            self.assertIn("uploads/nested/photo.webp", archive.namelist())
+            self.assertEqual(archive.read("uploads/nested/photo.webp"), b"photo-data")
+
+    def test_automatic_backup_rejects_missing_or_wrong_token(self):
+        with patch.dict(os.environ, {"BACKUP_API_TOKEN": "isolated-test-token-" + ("x" * 40)}):
+            self.assertEqual(self.client.get("/api/automatic-backup").status_code, 401)
+            self.assertEqual(
+                self.client.get(
+                    "/api/automatic-backup",
+                    headers={"Authorization": "Bearer wrong-token"},
+                ).status_code,
+                401,
+            )
+
+    def test_automatic_backup_accepts_valid_token(self):
+        token = os.environ["BACKUP_API_TOKEN"]
+        response = self.client.get(
+            "/api/automatic-backup",
+            headers={"Authorization": "Bearer " + token},
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.mimetype, "application/zip")
+
+    def test_restore_accepts_valid_isolated_database_and_upload(self):
+        replacement_db = self.root / "replacement.db"
+        self._create_database(replacement_db)
+        payload = self._backup_zip(
+            database_bytes=replacement_db.read_bytes(),
+            upload_name="restored/photo.webp",
+            upload_bytes=b"restored-photo",
+        )
+        response = self.client.post(
+            "/admin/restore",
+            data={
+                "confirm_restore": "yes",
+                "backup_file": (payload, "backup.zip"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(self.db_path.exists())
+        self.assertEqual(
+            (self.upload_dir / "restored" / "photo.webp").read_bytes(),
+            b"restored-photo",
+        )
+        self.assertFalse((self.root / ".restore_safety").exists())
+
+    def test_restore_rejects_archive_without_database(self):
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w") as archive:
+            archive.writestr("uploads/photo.webp", b"photo")
+        payload.seek(0)
+        response = self.client.post(
+            "/admin/restore",
+            data={
+                "confirm_restore": "yes",
+                "backup_file": (payload, "invalid.zip"),
+            },
+            content_type="multipart/form-data",
+        )
+        self.assertEqual(response.status_code, 302)
+        with sqlite3.connect(self.db_path) as connection:
+            self.assertIsNotNone(
+                connection.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table' AND name='products'"
+                ).fetchone()
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
