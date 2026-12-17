@@ -150,6 +150,18 @@ class HybridCursor:
     def rowcount(self):
         return self._cursor.rowcount
 
+    def execute(self, sql, params=None):
+        query = qmark_to_format(sql)
+        if params is None:
+            self._cursor.execute(query)
+        else:
+            self._cursor.execute(query, params)
+        return self
+
+    def executemany(self, sql, parameter_sets):
+        self._cursor.executemany(qmark_to_format(sql), parameter_sets)
+        return self
+
     def _row(self, values):
         if values is None:
             return None
@@ -171,3 +183,37 @@ class HybridCursor:
 
     def close(self):
         return self._cursor.close()
+
+
+class HybridConnection:
+    """Minimal psycopg connection facade; not a full SQLite replacement."""
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, sql, params=None):
+        cursor = self._connection.cursor()
+        return HybridCursor(cursor).execute(sql, params)
+
+    def executemany(self, sql, parameter_sets):
+        cursor = self._connection.cursor()
+        return HybridCursor(cursor).executemany(sql, parameter_sets)
+
+    def cursor(self, *args, **kwargs):
+        return HybridCursor(self._connection.cursor(*args, **kwargs))
+
+    def commit(self):
+        return self._connection.commit()
+
+    def rollback(self):
+        return self._connection.rollback()
+
+    def close(self):
+        return self._connection.close()
+
+    def __enter__(self):
+        self._connection.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return self._connection.__exit__(exc_type, exc_value, traceback)
