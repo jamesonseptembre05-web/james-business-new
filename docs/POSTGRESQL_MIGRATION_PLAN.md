@@ -103,3 +103,10 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - The test checks that the PostgreSQL DDL does not accidentally add `NOT NULL` to those columns, preventing a schema-only migration from rejecting existing NULL values.
 - GitHub Actions completed successfully for commit `1a1ddbd5ed7ecf974de15cb4229a21e7e823b8b6`: [run 50127208748](https://github.com/jamesonseptembre05-web/james-business-new/actions/runs/50127208748).
 - This remains static regression coverage. A live PostgreSQL parser/runtime test and a copy-based data migration test are still required; neither is available in this environment. No production deployment or database changes were made.
+
+### Timestamp representation compatibility review
+
+- The current SQLite schema stores all `created_at` values as TEXT (with `CURRENT_TIMESTAMP` defaults), not as a native timestamp type.
+- The PostgreSQL staging DDL therefore uses TEXT for those six `created_at` columns. This preserves the existing string representation returned to the Flask application and avoids introducing Python datetime objects during an initial copy.
+- This is a compatibility decision for the first migration stage; timestamp parsing, sorting, and timezone semantics still require application-level integration tests before production use.
+- No application code, production database, Render environment, or Supabase resources were changed.
