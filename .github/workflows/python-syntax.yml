@@ -82,6 +82,23 @@ jobs:
                   app.UPLOAD_DIR = original_upload_dir
           print("Image upload content-signature and rejection tests passed.")
 
+          # Oversized images must be rejected after reading only the limit plus one byte.
+          class OversizedImageStream:
+              def __init__(self):
+                  self.requested_size = None
+              def read(self, size=-1):
+                  self.requested_size = size
+                  return b"x" * size
+
+          oversized_image_stream = OversizedImageStream()
+          try:
+              app.save_image(FileStorage(stream=oversized_image_stream, filename="oversized.jpg"))
+              raise AssertionError("Oversized image was accepted.")
+          except ValueError as error:
+              assert "5 MB" in str(error)
+          assert oversized_image_stream.requested_size == 5 * 1024 * 1024 + 1
+          print("Image upload size-limit test passed.")
+
           # Oversized videos must be rejected after reading only the limit plus one byte.
           class OversizedVideoStream:
               def __init__(self):
