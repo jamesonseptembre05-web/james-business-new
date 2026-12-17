@@ -13,6 +13,11 @@
       <div class="product-info"><h3>{{ p.name }}</h3><p>{{ p.description }}</p>
         <div class="product-bottom"><strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask') }}{% endif %}</strong><a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}">↗</a></div>
         <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
+        <form method="POST" action="{{ url_for('cart_add', product_id=p.id) }}" style="margin-top:8px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Kantite <input type="number" name="quantity" value="1" min="1" max="100" required style="width:70px;padding:7px;"></label>
+          <button class="btn" type="submit" style="background:#123e68;margin-top:6px;">Ajoute nan panye 🛒</button>
+        </form>
       </div>
     </article>
     {% else %}<p>{{ t('no_products') }}</p>{% endfor %}
