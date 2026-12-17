@@ -68,8 +68,8 @@
 <footer id="contact">
   <div>
     <h3>JAMES BUSINESS</h3>
-    <p>{{ biz.get('slogan','La puissance au service de votre récolte.') }}</p>
-    <p>{{ biz.get('address','Delmas 33, près de Hôpital La Paix') }}</p>
+    <p>{{ biz.get('slogan') or t('brand_slogan') }}</p>
+    <p>{{ biz.get('address') or t('default_business_address') }}</p>
   </div>
 
   <div>
@@ -82,7 +82,7 @@
   <div>
     <b>{{ t("contact_us") }}</b>
     <p>
-      WhatsApp:
+      {{ t('whatsapp_label') }}:
       <a href="https://wa.me/509{{ biz.get('whatsapp','4782 71 34').replace(' ','').replace('-','') }}" target="_blank" rel="noopener">
         +509 {{ biz.get('whatsapp','4782 71 34') }}
       </a>
@@ -109,14 +109,14 @@
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = "👁";
-    button.setAttribute("aria-label", "Montre modpas la");
+    button.setAttribute("aria-label", "{{ t('eye_show') }}");
     button.setAttribute("aria-pressed", "false");
     button.style.cssText = "position:absolute;right:8px;top:50%;transform:translateY(-50%);z-index:2;border:0;background:transparent;padding:6px;cursor:pointer;font-size:19px;line-height:1;";
     button.addEventListener("click", function () {
       const show = input.type === "password";
       input.type = show ? "text" : "password";
       button.textContent = show ? "🙈" : "👁";
-      button.setAttribute("aria-label", show ? "Kache modpas la" : "Montre modpas la");
+      button.setAttribute("aria-label", show ? "{{ t('eye_hide') }}" : "{{ t('eye_show') }}");
       button.setAttribute("aria-pressed", show ? "true" : "false");
     });
     wrapper.appendChild(button);
