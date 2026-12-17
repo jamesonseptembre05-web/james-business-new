@@ -94,7 +94,7 @@ class BoundedStreamTests(unittest.TestCase):
 import stat
 import zipfile
 
-from backup.zip_safety import validate_zip_infos, extract_zip_member_bounded
+from backup.zip_safety import validate_zip_infos, extract_zip_member_bounded, collect_regular_files_bounded
 
 
 class ZipMetadataTests(unittest.TestCase):
@@ -186,6 +186,35 @@ class BoundedZipExtractionTests(unittest.TestCase):
                 info = archive.getinfo("uploads/photo.bin")
                 with self.assertRaises(ValueError):
                     extract_zip_member_bounded(archive, info, target, 10)
+
+
+
+class BoundedUploadInventoryTests(unittest.TestCase):
+    def test_collects_files_and_aggregate_size(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a.bin").write_bytes(b"123")
+            (root / "b.bin").write_bytes(b"4567")
+            files, total = collect_regular_files_bounded(root, max_files=2, max_bytes=7)
+            self.assertEqual(len(files), 2)
+            self.assertEqual(total, 7)
+            self.assertEqual(sum(item[2] for item in files), 7)
+
+    def test_rejects_file_count_over_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a.bin").write_bytes(b"a")
+            (root / "b.bin").write_bytes(b"b")
+            with self.assertRaises(ValueError):
+                collect_regular_files_bounded(root, max_files=1, max_bytes=10)
+
+    def test_rejects_aggregate_size_over_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a.bin").write_bytes(b"123")
+            (root / "b.bin").write_bytes(b"456")
+            with self.assertRaises(ValueError):
+                collect_regular_files_bounded(root, max_files=5, max_bytes=5)
 
 
 if __name__ == "__main__":
