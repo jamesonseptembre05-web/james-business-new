@@ -16,11 +16,11 @@
       <div class="product-media-grid">
         {% for item in media %}
           {% if item.media_type == "image" %}
-            <a href="{{ image_url(item.media_url) }}" target="_blank" rel="noopener"><img src="{{ image_url(item.media_url) }}" alt="Foto {{ product.name }}"></a>
+            <a href="{{ image_url(item.media_url) }}" target="_blank" rel="noopener"><img src="{{ image_url(item.media_url) }}" alt="{{ t('photo_label') }} {{ product.name }}"></a>
           {% elif item.media_type == "video" %}
             <video controls preload="metadata" playsinline><source src="{{ image_url(item.media_url) }}"></video>
           {% else %}
-            <iframe src="{{ video_embed_url(item.media_url) }}" title="Videyo {{ product.name }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+            <iframe src="{{ video_embed_url(item.media_url) }}" title="{{ t('video_label') }} {{ product.name }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
           {% endif %}
         {% endfor %}
       </div>
