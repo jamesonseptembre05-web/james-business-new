@@ -40,7 +40,7 @@ class PostgreSQLCopyIntegrationTests(unittest.TestCase):
         self.sqlite_path = Path(self.temp.name) / "source.sqlite"
         self.source = sqlite3.connect(self.sqlite_path)
         with self.pg.cursor() as cursor:
-            for table in COPY_ORDER:
+            for table in reversed(COPY_ORDER):
                 cursor.execute(f'DELETE FROM "{table}"')
         self.pg.commit()
 
