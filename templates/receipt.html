@@ -4,7 +4,7 @@
 <div style="max-width:720px;margin:30px auto;background:#fff;padding:28px;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.08);">
   <div style="text-align:center;border-bottom:2px solid #0b3158;padding-bottom:18px;">
     <h1 style="margin:0;color:#0b3158;">JAMES BUSINESS</h1>
-    <p>{{ biz.get('slogan') or t('brand_slogan') }}</p>
+    <p>{{ display_text(biz.get('slogan') or t('brand_slogan')) }}</p>
     <h2>{{ t('receipt_title') }}</h2>
     <strong>{{ t('receipt_title') }} JB-{{ "%06d"|format(order.id) }}</strong>
   </div>
