@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071b36">
-  <meta name="description" content="JAMES BUSINESS — Ekipman moulin ak solisyon pou rekòt ou.">
+  <meta name="description" content="{{ t('metadata_description') }}">
 
   <link rel="manifest" href="/manifest.json">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=14">
@@ -34,8 +34,6 @@
       <div class="language-picker" aria-label="{{ t('menu') }}">
         <a href="{{ url_for('set_language', language='ht') }}">🇭🇹 Kreyòl</a>
         <a href="{{ url_for('set_language', language='fr') }}">🇫🇷 Français</a>
-        <a href="{{ url_for('set_language', language='en') }}">🇺🇸 English</a>
-        <a href="{{ url_for('set_language', language='es') }}">🇪🇸 Español</a>
       </div>
       <a href="{{ url_for('home') }}">{{ t("home") }}</a>
       <a href="{{ url_for('shop') }}">{{ t("shop") }}</a>
