@@ -25,14 +25,20 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
-from backup.zip_safety import (\n    validate_zip_infos, extract_zip_member_bounded,\n    collect_regular_files_bounded, safe_zip_parts, copy_stream_bounded,\n)
+from backup.zip_safety import (
+    validate_zip_infos, extract_zip_member_bounded,
+    collect_regular_files_bounded, safe_zip_parts, copy_stream_bounded,
+)
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_FOLDER", str(ROOT / "static" / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
-ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}\nBACKUP_MAX_ENTRIES = 3000\nBACKUP_MAX_UNCOMPRESSED_BYTES = 600 * 1024 * 1024\nBACKUP_SUPABASE_LIST_RESPONSE_BYTES = 2 * 1024 * 1024
+ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}
+BACKUP_MAX_ENTRIES = 3000
+BACKUP_MAX_UNCOMPRESSED_BYTES = 600 * 1024 * 1024
+BACKUP_SUPABASE_LIST_RESPONSE_BYTES = 2 * 1024 * 1024
 
 app = Flask(__name__)
 app.config.update(
