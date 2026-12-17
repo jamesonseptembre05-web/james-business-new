@@ -5,15 +5,15 @@
   <div class="hero-copy">
     <span class="eyebrow">JAMES BUSINESS · BOUTIK AK PWODWI DIVER</span>
     <h1>{{ t('hero_title') }}</h1>
-    <p>Dekouvri yon varyete pwodwi pou lakay ou, biznis ou ak aktivite pwofesyonèl ou. Nou la pou ede w jwenn sa w bezwen.</p>
+    <p>{{ t('hero_intro') }}</p>
     <div class="hero-actions">
-      <a class="btn" href="{{ url_for('shop') }}">Dekouvri pwodwi yo <span aria-hidden="true">↗</span></a>
-      <a class="hero-secondary-link" href="{{ url_for('contact') }}">Pale ak ekip nou an</a>
+      <a class="btn" href="{{ url_for('shop') }}">{{ t('discover_products') }} <span aria-hidden="true">↗</span></a>
+      <a class="hero-secondary-link" href="{{ url_for('contact') }}">{{ t('talk_team') }}</a>
     </div>
     <div class="hero-stats">
-      <div><b>Solid</b><small>Ekipman dirab</small></div>
-      <div><b>Pèfòmans</b><small>Travay efikas</small></div>
-      <div><b>Konfyans</b><small>Sèvis kliyan</small></div>
+      <div><b>{{ t('durable') }}</b><small>{{ t('durable_equipment') }}</small></div>
+      <div><b>Pèfòmans</b><small>{{ t('performance_work') }}</small></div>
+      <div><b>Konfyans</b><small>{{ t('customer_service') }}</small></div>
     </div>
   </div>
 
@@ -26,27 +26,27 @@
         <div class="hero-machine-placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
       {% endif %}
     </div>
-    <div class="hero-float-note"><span class="hero-note-icon">✦</span><span><b>Sa w bezwen, pi fasil</b><small>Kalite · Chwa · Sèvis</small></span></div>
+    <div class="hero-float-note"><span class="hero-note-icon">✦</span><span><b>{{ t('easy_choice') }}</b><small>{{ t('quality_choice_service') }}</small></span></div>
     <div class="hero-index">01 <i></i> PRODUCTS &amp; SERVICES</div>
   </div>
   <div class="hero-decoration" aria-hidden="true"></div>
 </section>
 
 <div class="trust trust-redesign">
-  <span><i>✓</i> Gwo chwa pwodwi</span>
-  <span><i>✓</i> Plizyè metòd peman</span>
-  <span><i>✓</i> Sèvis livrezon</span>
-  <span><i>✓</i> Sipò kliyan</span>
+  <span><i>✓</i> {{ t('large_selection') }}</span>
+  <span><i>✓</i> {{ t('payments') }}</span>
+  <span><i>✓</i> {{ t('delivery_service') }}</span>
+  <span><i>✓</i> {{ t('customer_support') }}</span>
 </div>
 
 <section class="section home-products-section" id="boutik">
   <div class="section-head">
     <div>
-      <span class="eyebrow">SELEKSYON JAMES BUSINESS</span>
-      <h2>Pwodwi nou yo</h2>
-      <p>Gade pwodwi ki disponib yo, konpare detay yo epi chwazi sa ki bon pou bezwen w.</p>
+      <span class="eyebrow">{{ t('selection') }}</span>
+      <h2>{{ t('our_products_title') }}</h2>
+      <p>{{ t('products_intro') }}</p>
     </div>
-    <a class="btn home-all-products" href="{{ url_for('shop') }}">Tout pwodwi yo ↗</a>
+    <a class="btn home-all-products" href="{{ url_for('shop') }}">{{ t('all_products') }} ↗</a>
   </div>
   <div class="products">
     {% for p in products %}
@@ -76,21 +76,21 @@
 </section>
 
 <section class="home-links home-links-redesign" aria-label="Dekouvri JAMES BUSINESS">
-  <a class="home-link-card" href="{{ url_for('gallery') }}"><span>▧</span><b>Galri foto</b><small>Gade pwodwi ak ekipman nou yo.</small><strong>Gade galri a ↗</strong></a>
-  <a class="home-link-card" href="{{ url_for('team') }}"><span>♧</span><b>Ekip nou</b><small>Rankontre moun k ap sèvi kliyan nou yo.</small><strong>Aprann plis ↗</strong></a>
-  <a class="home-link-card" href="{{ url_for('special_gallery') }}"><span>♡</span><b>Galri espesyal</b><small>Foto, omaj, anivèsè ak bèl souvenir.</small><strong>Gade souvenir yo ↗</strong></a>
-  <a class="home-link-card" href="{{ url_for('contact') }}"><span>✆</span><b>Kontakte nou</b><small>Poze kesyon oswa mande plis detay.</small><strong>Pale avèk nou ↗</strong></a>
+  <a class="home-link-card" href="{{ url_for('gallery') }}"><span>▧</span><b>{{ t('photo_gallery') }}</b><small>{{ t('see_products') }}</small><strong>{{ t('see_gallery') }} ↗</strong></a>
+  <a class="home-link-card" href="{{ url_for('team') }}"><span>♧</span><b>{{ t('our_team') }}</b><small>{{ t('meet_team') }}</small><strong>{{ t('learn_more') }} ↗</strong></a>
+  <a class="home-link-card" href="{{ url_for('special_gallery') }}"><span>♡</span><b>{{ t('special_gallery') }}</b><small>{{ t('special_gallery_desc') }}</small><strong>{{ t('see_memories') }} ↗</strong></a>
+  <a class="home-link-card" href="{{ url_for('contact') }}"><span>✆</span><b>{{ t('contact_title') }}</b><small>{{ t('ask_details') }}</small><strong>{{ t('talk_with_us') }} ↗</strong></a>
 </section>
 
 {% if members %}
 <section class="section team-home-section" id="equipe-akey">
   <div class="section-head">
     <div>
-      <span class="eyebrow">MOUN KI DÈYÈ SÈVIS LA</span>
-      <h2>Jesyonè ak ekip nou</h2>
-      <p>Men kèk moun k ap travay pou sèvi kliyan nou yo.</p>
+      <span class="eyebrow">{{ t('people_behind') }}</span>
+      <h2>{{ t('managers_team') }}</h2>
+      <p>{{ t('team_people_desc') }}</p>
     </div>
-    <a class="btn" href="{{ url_for('team') }}">Wè tout ekip la ↗</a>
+    <a class="btn" href="{{ url_for('team') }}">{{ t('see_all_team') }} ↗</a>
   </div>
   <div class="team-grid">
     {% for member in members %}
@@ -117,7 +117,7 @@
     <h2>{{ t('find_equipment') }}</h2>
     <p>{{ t('contact_team') }}</p>
   </div>
-  <a class="btn light" href="{{ url_for('contact') }}">Kontakte nou ↗</a>
+  <a class="btn light" href="{{ url_for('contact') }}">{{ t('contact_us_button') }} ↗</a>
 </section>
 
 {% endblock %}
