@@ -1,6 +1,6 @@
 import unittest
 
-from db_compat import HybridCursor, HybridRow, qmark_to_format
+from db_compat import HybridConnection, HybridCursor, HybridRow, qmark_to_format
 
 
 class QmarkConversionTests(unittest.TestCase):
@@ -95,6 +95,14 @@ class FakeCursor:
     def __iter__(self):
         return iter(self.rows)
 
+    def execute(self, sql, params=None):
+        self.last_execute = (sql, params)
+        return self
+
+    def executemany(self, sql, parameter_sets):
+        self.last_executemany = (sql, list(parameter_sets))
+        return self
+
     def close(self):
         return None
 
@@ -118,6 +126,61 @@ class HybridCursorTests(unittest.TestCase):
         cursor = HybridCursor(FakeCursor())
         cursor.fetchall()
         self.assertIsNone(cursor.fetchone())
+
+
+
+class FakeConnection:
+    def __init__(self):
+        self.cursor_instance = FakeCursor()
+        self.committed = False
+        self.rolled_back = False
+        self.closed = False
+
+    def cursor(self, *args, **kwargs):
+        return self.cursor_instance
+
+    def commit(self):
+        self.committed = True
+
+    def rollback(self):
+        self.rolled_back = True
+
+    def close(self):
+        self.closed = True
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        self.context_exit = (exc_type, exc_value, traceback)
+        return False
+
+
+class HybridConnectionTests(unittest.TestCase):
+    def test_execute_translates_placeholders_and_wraps_result(self):
+        raw = FakeConnection()
+        conn = HybridConnection(raw)
+        row = conn.execute("SELECT * FROM t WHERE id=?", (7,)).fetchone()
+        self.assertEqual(raw.cursor_instance.last_execute,
+                         ("SELECT * FROM t WHERE id=%s", (7,)))
+        self.assertEqual(row["name"], "First")
+
+    def test_executemany_translates_placeholders(self):
+        raw = FakeConnection()
+        conn = HybridConnection(raw)
+        conn.executemany("INSERT INTO t VALUES (?)", [(1,), (2,)])
+        self.assertEqual(raw.cursor_instance.last_executemany,
+                         ("INSERT INTO t VALUES (%s)", [(1,), (2,)]))
+
+    def test_transaction_and_close_methods_delegate(self):
+        raw = FakeConnection()
+        conn = HybridConnection(raw)
+        conn.commit()
+        conn.rollback()
+        conn.close()
+        self.assertTrue(raw.committed)
+        self.assertTrue(raw.rolled_back)
+        self.assertTrue(raw.closed)
 
 
 if __name__ == "__main__":
