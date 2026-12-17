@@ -15,6 +15,8 @@ class SafeZipPathTests(unittest.TestCase):
         bad_paths = (
             "../outside.txt",
             "uploads/../../outside.txt",
+            "uploads//photo.webp",
+            "uploads/./photo.webp",
             "/etc/passwd",
             "C:/outside.txt",
             "folder\\..\\outside.txt",
