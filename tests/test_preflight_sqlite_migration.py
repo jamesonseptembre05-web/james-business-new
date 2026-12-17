@@ -65,5 +65,28 @@ class SQLiteMigrationPreflightTests(unittest.TestCase):
         db.close()
 
 
+    def test_detects_missing_required_table(self):
+        db = make_db()
+        db.execute("DROP TABLE special_gallery")
+        report = inspect_database(db)
+        self.assertTrue(any("Missing required table: special_gallery" in p for p in report["problems"]))
+        db.close()
+
+    def test_detects_declared_foreign_key_violation(self):
+        db = make_db()
+        db.execute("DROP TABLE product_media")
+        db.execute("""
+            CREATE TABLE product_media(
+                id INTEGER PRIMARY KEY,
+                product_id INTEGER REFERENCES products(id),
+                media_type TEXT
+            )
+        """)
+        db.execute("INSERT INTO product_media VALUES (1, 404, 'image')")
+        report = inspect_database(db)
+        self.assertTrue(any("SQLite foreign_key_check: 1 violation(s)" in p for p in report["problems"]))
+        db.close()
+
+
 if __name__ == "__main__":
     unittest.main()
