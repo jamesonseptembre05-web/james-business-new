@@ -75,7 +75,8 @@ class BackupRestoreRouteTests(unittest.TestCase):
         with self.client.session_transaction() as sess:
             sess["role"] = "codirector"
         response = self.client.get("/admin/backup")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers.get("Location", ""))
 
     def test_admin_backup_contains_database_and_local_upload(self):
         (self.upload_dir / "nested").mkdir()
