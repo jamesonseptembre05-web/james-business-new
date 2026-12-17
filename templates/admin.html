@@ -41,6 +41,7 @@
     <a href="#ajoute">Ajoute pwodwi</a>
     <a href="#pwodwi">Pwodwi yo</a>
     <a href="#ekip">Ekip nou</a>
+    <a href="#galri-espesyal">Galri espesyal</a>
     {% if current_role == 'owner' %}<a href="#ko-direktris">Ko-direktris</a><a href="#kont-anplwaye">Kont anplwaye</a>{% endif %}
     <a href="#travay-ekip">Travay ekip la</a>
     <a href="#koman">Kòmann ak peman {% if new_orders_count %}<span class="status-chip">{{ new_orders_count }} nouvo</span>{% endif %}</a>
@@ -158,6 +159,79 @@
     </div>
   </section>
 
+
+
+
+  <section class="admin-section" id="galri-espesyal">
+    <div class="admin-section-head"><div><span class="eyebrow">SOUVENIR JAMES BUSINESS</span><h2>Galri espesyal</h2>
+      <p>Ajoute foto administratè, madanm, omaj, anivèsè, souvenir, ekip ak reyalizasyon. Ou ka modifye, kache oswa efase chak foto.</p></div>
+      <span class="admin-count">{{ special_items|length }} foto</span>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('add_special_gallery_item') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>+ Pibliye yon nouvo foto espesyal</h3>
+      <div class="admin-fields">
+        <label>Seksyon
+          <select name="category" required>
+            <option value="">Chwazi seksyon</option>
+            <option value="admin">Administratè</option>
+            <option value="wife">Madanm mwen</option>
+            <option value="tribute">Omaj espesyal</option>
+            <option value="birthday">Anivèsè</option>
+            <option value="memories">Souvenir ak moman espesyal</option>
+            <option value="team">Ekip JAMES BUSINESS</option>
+            <option value="achievements">Reyalizasyon ak siksè</option>
+          </select>
+        </label>
+        <label>Tit foto a <input name="title" required maxlength="140" placeholder="Ekri tit oswa non moun nan"></label>
+        <label>Dat (si genyen) <input type="date" name="event_date"></label>
+        <label class="wide">Deskripsyon / omaj <textarea name="description" maxlength="1200" rows="3" placeholder="Ekri yon dedikasyon oswa detay sou foto a..."></textarea></label>
+        <label class="wide">Foto (JPG, PNG oswa WEBP; 5 MB maksimòm) <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+      </div>
+      <label class="check-line"><input type="checkbox" name="is_featured"> Mete foto sa kòm foto prensipal seksyon an</label>
+      <button class="admin-submit" type="submit">Pibliye foto espesyal la</button>
+    </form>
+    <div class="admin-product-list">
+      {% set category_labels = {'admin':'Administratè','wife':'Madanm mwen','tribute':'Omaj espesyal','birthday':'Anivèsè','memories':'Souvenir ak moman espesyal','team':'Ekip JAMES BUSINESS','achievements':'Reyalizasyon ak siksè'} %}
+      {% for item in special_items %}
+      <article class="admin-product">
+        <div class="admin-product-top">
+          <img class="admin-product-image" src="{{ image_url(item.image) }}" alt="{{ item.title }}">
+          <div class="admin-product-summary">
+            <h3>{{ item.title }}</h3>
+            <p>{{ category_labels.get(item.category, item.category) }}{% if item.event_date %} · {{ item.event_date }}{% endif %}</p>
+            <span class="status-chip {% if item.visible %}is-visible{% else %}is-hidden{% endif %}">{% if item.visible %}Piblik{% else %}Kache{% endif %}</span>
+            {% if item.is_featured %}<small>Foto prensipal seksyon an</small>{% endif %}
+          </div>
+        </div>
+        <details class="edit-details">
+          <summary>Modifye foto, tit oswa dat</summary>
+          <form class="admin-form compact" method="POST" action="{{ url_for('edit_special_gallery_item', item_id=item.id) }}" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="admin-fields">
+              <label>Tit <input name="title" required maxlength="140" value="{{ item.title }}"></label>
+              <label>Dat <input type="date" name="event_date" value="{{ item.event_date }}"></label>
+              <label class="wide">Deskripsyon / omaj <textarea name="description" maxlength="1200" rows="3">{{ item.description }}</textarea></label>
+              <label class="wide">Ranplase foto (kite vid pou konsève foto aktyèl la) <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+            </div>
+            <label class="check-line"><input type="checkbox" name="is_featured" {% if item.is_featured %}checked{% endif %}> Foto prensipal seksyon an</label>
+            <button class="admin-submit" type="submit">Sove chanjman yo</button>
+          </form>
+        </details>
+        <div class="admin-actions">
+          <form method="POST" action="{{ url_for('toggle_special_gallery_visibility', item_id=item.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="admin-secondary" type="submit">{% if item.visible %}Kache{% else %}Pibliye{% endif %}</button>
+          </form>
+          <form method="POST" action="{{ url_for('delete_special_gallery_item', item_id=item.id) }}" onsubmit="return confirm('Ou vle efase foto espesyal sa a?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="admin-danger" type="submit">Efase</button>
+          </form>
+        </div>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen foto espesyal. Ou ka pibliye premye foto a anlè a.</p>{% endfor %}
+    </div>
+  </section>
 
   <section class="admin-section" id="ekip">
     <div class="admin-section-head"><div><span class="eyebrow">EKIP JAMES BUSINESS</span><h2>Jere ekip nou</h2><p>Ajoute moun, fonksyon ak foto; modifye oswa efase yo nenpòt lè.</p></div><span class="admin-count">{{ members|length }} manm</span></div>
