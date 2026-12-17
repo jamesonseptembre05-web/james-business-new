@@ -2244,6 +2244,7 @@ def restore_backup():
     old_uploads = safety_dir / f"uploads_before_restore_{stamp}"
     db_replaced = False
     uploads_replaced = False
+    uploads_existed_before = UPLOAD_DIR.exists()
 
     try:
         zip_path = temp_dir / "uploaded_backup.zip"
@@ -2321,7 +2322,7 @@ def restore_backup():
                 if UPLOAD_DIR.exists():
                     shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
                 shutil.move(str(old_uploads), str(UPLOAD_DIR))
-            elif uploads_replaced and UPLOAD_DIR.exists():
+            elif not uploads_existed_before and UPLOAD_DIR.exists():
                 shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
             raise
 
