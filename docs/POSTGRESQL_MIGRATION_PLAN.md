@@ -172,3 +172,9 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - GitHub Actions now starts an isolated PostgreSQL 16 service container for this test, installs the pinned dependencies, and runs the integration test independently from the static/unit-test job.
 - The integration fixture contains synthetic test records only. It does not connect to Supabase, Render, the production database, or customer data.
 - This is a CI integration test against a fresh disposable PostgreSQL service, not a test against the user's Supabase project. A separate staging database supplied by the user is not required for this CI check.
+### Application row-access compatibility primitive
+
+- A fresh scan of app.py confirms that database result rows are accessed both by numeric index (fetchone()[0]) and by column name (row["role"], row["id"], and similar patterns).
+- Added a standalone HybridRow helper in db_compat.py. It supports both access styles, plus keys(), values(), items(), get(), and as_dict().
+- Added unit tests for integer/named indexing, missing columns, invalid key types, metadata length mismatch, and mapping helpers.
+- The helper is not connected to the live Flask app yet. Cursor metadata conversion, fetch methods, transaction/context-manager behavior, generated IDs, and application startup still need to be implemented and tested together before any backend selector is introduced.
