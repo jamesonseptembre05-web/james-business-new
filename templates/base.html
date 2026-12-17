@@ -32,8 +32,10 @@
 
     <nav class="menu-panel">
       <div class="language-picker" aria-label="{{ t('menu') }}">
-        <a href="{{ url_for('set_language', language='ht') }}">🇭🇹 Kreyòl</a>
-        <a href="{{ url_for('set_language', language='fr') }}">🇫🇷 Français</a>
+        <a href="{{ url_for('set_language', language='ht') }}" lang="ht" hreflang="ht" {% if lang == 'ht' %}aria-current="page"{% endif %}>🇭🇹 Kreyòl</a>
+        <a href="{{ url_for('set_language', language='fr') }}" lang="fr" hreflang="fr" {% if lang == 'fr' %}aria-current="page"{% endif %}>🇫🇷 Français</a>
+        <a href="{{ url_for('set_language', language='en') }}" lang="en" hreflang="en" {% if lang == 'en' %}aria-current="page"{% endif %}>🇬🇧 English</a>
+        <a href="{{ url_for('set_language', language='es') }}" lang="es" hreflang="es" {% if lang == 'es' %}aria-current="page"{% endif %}>🇪🇸 Español</a>
       </div>
       <a href="{{ url_for('home') }}">{{ t("home") }}</a>
       <a href="{{ url_for('shop') }}">{{ t("shop") }}</a>
