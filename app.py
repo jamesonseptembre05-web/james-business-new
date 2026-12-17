@@ -25,14 +25,14 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
-from backup.zip_safety import validate_zip_infos, extract_zip_member_bounded
+from backup.zip_safety import (\n    validate_zip_infos, extract_zip_member_bounded,\n    collect_regular_files_bounded, safe_zip_parts, copy_stream_bounded,\n)
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_FOLDER", str(ROOT / "static" / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
-ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}
+ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}\nBACKUP_MAX_ENTRIES = 3000\nBACKUP_MAX_UNCOMPRESSED_BYTES = 600 * 1024 * 1024\nBACKUP_SUPABASE_LIST_RESPONSE_BYTES = 2 * 1024 * 1024
 
 app = Flask(__name__)
 app.config.update(
@@ -1040,8 +1040,11 @@ def save_image(file, folder="misc"):
     return name
 
 
-def add_supabase_storage_to_zip(archive):
-    """Add every object in the configured Supabase bucket to a private backup ZIP."""
+def add_supabase_storage_to_zip(
+    archive, max_files=2500, max_total_bytes=500 * 1024 * 1024,
+    max_entries=3000,
+):
+    """Add validated Supabase objects while enforcing listing and download limits."""
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     bucket = os.environ.get("SUPABASE_BUCKET", "")
@@ -1055,9 +1058,8 @@ def add_supabase_storage_to_zip(archive):
     }
     pending = [""]
     file_count = 0
+    scanned_entries = 0
     total_bytes = 0
-    max_files = 2500
-    max_total_bytes = 500 * 1024 * 1024
 
     while pending:
         prefix = pending.pop()
@@ -1075,19 +1077,28 @@ def add_supabase_storage_to_zip(archive):
             )
             try:
                 with urlopen(list_request, timeout=30) as response:
-                    entries = json.loads(response.read().decode("utf-8"))
-            except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+                    raw_entries = response.read(BACKUP_SUPABASE_LIST_RESPONSE_BYTES + 1)
+                if len(raw_entries) > BACKUP_SUPABASE_LIST_RESPONSE_BYTES:
+                    raise ValueError("Repons lis Supabase la depase limit sekirite a.")
+                entries = json.loads(raw_entries.decode("utf-8"))
+            except (HTTPError, URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as error:
                 raise ValueError(
                     f"Sovgad Supabase la pa ka li lis fichye yo ({type(error).__name__})."
                 )
 
-            if not isinstance(entries, list):
+            if not isinstance(entries, list) or len(entries) > 100:
                 raise ValueError("Supabase retounen yon lis fichye ki pa valab.")
             for entry in entries:
-                name = entry.get("name", "")
-                if not name or name in (".", "..") or "/" in name or "\\" in name:
-                    continue
+                scanned_entries += 1
+                if scanned_entries > max_entries:
+                    raise ValueError("Lis Supabase la depase limit kantite antre backup la.")
+                if not isinstance(entry, dict):
+                    raise ValueError("Supabase retounen yon antre fichye ki pa valab.")
+                name = entry.get("name")
+                if not isinstance(name, str) or not name or name in (".", "..") or "/" in name or "\\" in name:
+                    raise ValueError("Supabase retounen yon non fichye ki pa valab.")
                 object_path = f"{prefix}/{name}" if prefix else name
+                safe_zip_parts("supabase/" + object_path)
                 metadata = entry.get("metadata")
                 if entry.get("id") is None and metadata is None:
                     pending.append(object_path)
@@ -1095,7 +1106,10 @@ def add_supabase_storage_to_zip(archive):
 
                 file_count += 1
                 if file_count > max_files:
-                    raise ValueError("Sovgad Supabase depase limit 2,500 fichye.")
+                    raise ValueError("Sovgad Supabase depase limit kantite fichye ki rete a.")
+                remaining_bytes = max_total_bytes - total_bytes
+                if remaining_bytes < 0:
+                    raise ValueError("Sovgad Supabase depase limit gwosè a.")
                 download_url = (
                     f"{supabase_url}/storage/v1/object/"
                     f"{quote(bucket, safe='')}/{quote(object_path, safe='/')}"
@@ -1106,15 +1120,15 @@ def add_supabase_storage_to_zip(archive):
                 })
                 try:
                     with urlopen(download_request, timeout=60) as response:
-                        data = response.read(max_total_bytes - total_bytes + 1)
+                        data = response.read(remaining_bytes + 1)
                 except (HTTPError, URLError, TimeoutError, OSError) as error:
                     raise ValueError(
                         f"Sovgad Supabase pa ka telechaje yon fichye ({type(error).__name__})."
                     )
+                if len(data) > remaining_bytes:
+                    raise ValueError("Foto ak videyo Supabase yo depase limit gwosè backup la.")
                 total_bytes += len(data)
-                if total_bytes > max_total_bytes:
-                    raise ValueError("Foto ak videyo Supabase yo depase limit backup 500 MB.")
-                archive.writestr(str(Path("supabase") / object_path), data)
+                archive.writestr("supabase/" + object_path, data)
 
             if len(entries) < 100:
                 break
