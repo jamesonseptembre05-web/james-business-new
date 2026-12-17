@@ -51,7 +51,7 @@ cursor.execute("UPDATE staff_accounts SET changed_at=strftime('%Y-%m-%d','now')"
 
     def test_staging_does_not_activate_postgresql_factory_in_app(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
-        self.assertNotRegex(app_source, r"(?m)^\\s*(?:from\\s+db_factory\\s+import|import\\s+db_factory)")
+        self.assertNotRegex(app_source, r"(?m)^\s*(?:from\s+db_factory\s+import|import\s+db_factory)")
         self.assertNotIn("create_connection(", app_source)
         self.assertIn("sqlite3.connect(DB_PATH)", app_source)
 
