@@ -1494,12 +1494,14 @@ def add_special_gallery_item():
 @app.post("/admin/special-gallery/<int:item_id>/edit")
 @admin_required
 def edit_special_gallery_item(item_id):
+    category = request.form.get("category", "")
+    allowed_categories = {"admin", "wife", "tribute", "birthday", "memories", "team", "achievements"}
     title = request.form.get("title", "").strip()[:140]
     description = request.form.get("description", "").strip()[:1200]
     event_date = request.form.get("event_date", "").strip()[:10]
     image_file = request.files.get("image")
-    if not title:
-        flash("Tit la obligatwa.", "error")
+    if category not in allowed_categories or not title:
+        flash("Chwazi yon seksyon epi antre yon tit ki valab.", "error")
         return redirect(url_for("admin") + "#galri-espesyal")
     error = check_image_upload(image_file)
     if error:
@@ -1516,9 +1518,9 @@ def edit_special_gallery_item(item_id):
             return redirect(url_for("admin") + "#galri-espesyal")
         featured = 1 if request.form.get("is_featured") == "on" else 0
         if featured:
-            c.execute("UPDATE special_gallery SET is_featured=0 WHERE category=? AND id<>?", (row["category"], item_id))
-        c.execute("UPDATE special_gallery SET title=?,description=?,event_date=?,image=?,is_featured=? WHERE id=?",
-                  (title, description, event_date, image, featured, item_id))
+            c.execute("UPDATE special_gallery SET is_featured=0 WHERE category=? AND id<>?", (category, item_id))
+        c.execute("UPDATE special_gallery SET category=?,title=?,description=?,event_date=?,image=?,is_featured=? WHERE id=?",
+                  (category, title, description, event_date, image, featured, item_id))
     if image != row["image"]:
         remove_local_upload(row["image"])
     flash("Souvenir la modifye.", "success")
