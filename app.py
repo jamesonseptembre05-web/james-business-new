@@ -25,6 +25,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
+from backup.zip_safety import validate_zip_infos, extract_zip_member_bounded
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
@@ -2242,6 +2243,7 @@ def restore_backup():
     old_db = safety_dir / f"database_before_restore_{stamp}.db"
     old_uploads = safety_dir / f"uploads_before_restore_{stamp}"
     db_replaced = False
+    uploads_replaced = False
 
     try:
         zip_path = temp_dir / "uploaded_backup.zip"
@@ -2251,42 +2253,40 @@ def restore_backup():
         staged_uploads.mkdir()
 
         with zipfile.ZipFile(zip_path, "r") as archive:
-            infos = archive.infolist()
-            if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
-                raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
+            validated = validate_zip_infos(
+                archive.infolist(),
+                max_entries=3000,
+                max_uncompressed_bytes=600 * 1024 * 1024,
+            )
             if archive.testzip() is not None:
                 raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
-            names = [item.filename for item in infos]
-            if names.count("james_business.db") != 1:
-                raise ValueError("ZIP la dwe genyen yon sèl james_business.db.")
-            seen_names = set()
+
             supabase_count = 0
-            for item in infos:
-                name = item.filename.replace("\\", "/")
-                parts = Path(name).parts
-                if (name.startswith("/") or "\x00" in name or ".." in parts
-                        or (parts and ":" in parts[0])):
-                    raise ValueError("ZIP la gen yon chemen fichye ki pa an sekirite.")
-                if name in seen_names:
-                    raise ValueError("ZIP la gen non fichye ki repete; restorasyon an kanpe.")
-                seen_names.add(name)
-                unix_mode = (item.external_attr >> 16) & 0o170000
-                if unix_mode == 0o120000:
-                    raise ValueError("ZIP la gen yon lyen fichye ki pa otorize.")
-                if name.startswith("supabase/") and not item.is_dir():
-                    supabase_count += 1
+            remaining_bytes = 600 * 1024 * 1024
+            for item, parts, is_directory in validated:
+                if is_directory:
+                    if parts[0] == "uploads" and len(parts) > 1:
+                        (staged_uploads / Path(*parts[1:])).mkdir(
+                            parents=True, exist_ok=True
+                        )
                     continue
-                if name == "james_business.db":
-                    with archive.open(item) as source, staged_db.open("wb") as target:
-                        shutil.copyfileobj(source, target)
-                elif name.startswith("uploads/") and not item.is_dir():
+
+                if parts == ("james_business.db",):
+                    copied = extract_zip_member_bounded(
+                        archive, item, staged_db, remaining_bytes
+                    )
+                    remaining_bytes -= copied
+                elif parts[0] == "supabase" and len(parts) > 1:
+                    supabase_count += 1
+                elif parts[0] == "uploads" and len(parts) > 1:
                     relative = Path(*parts[1:])
-                    if not relative.parts:
-                        continue
                     target_path = staged_uploads / relative
                     target_path.parent.mkdir(parents=True, exist_ok=True)
-                    with archive.open(item) as source, target_path.open("wb") as target:
-                        shutil.copyfileobj(source, target)
+                    copied = extract_zip_member_bounded(
+                        archive, item, target_path, remaining_bytes
+                    )
+                    remaining_bytes -= copied
+
 
         check = sqlite3.connect(str(staged_db))
         try:
@@ -2310,11 +2310,19 @@ def restore_backup():
             db_replaced = True
             UPLOAD_DIR.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(staged_uploads), str(UPLOAD_DIR))
+            uploads_replaced = True
         except Exception:
-            if db_replaced and old_db.exists():
-                os.replace(str(old_db), str(live_db))
-            if old_uploads.exists() and not UPLOAD_DIR.exists():
+            if db_replaced:
+                if old_db.exists():
+                    os.replace(str(old_db), str(live_db))
+                else:
+                    live_db.unlink(missing_ok=True)
+            if old_uploads.exists():
+                if UPLOAD_DIR.exists():
+                    shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
                 shutil.move(str(old_uploads), str(UPLOAD_DIR))
+            elif uploads_replaced and UPLOAD_DIR.exists():
+                shutil.rmtree(UPLOAD_DIR, ignore_errors=True)
             raise
 
         flash(
