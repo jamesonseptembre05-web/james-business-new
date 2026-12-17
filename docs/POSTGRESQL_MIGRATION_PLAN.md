@@ -143,3 +143,11 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - The manifest is a verification aid, not a data exporter or importer. Matching counts and hashes can help prove a copy is exact; differing hashes identify a table requiring investigation without exposing its contents.
 - Added unit tests for privacy, deterministic output, content-change detection, and missing-table rejection. CI now compiles the safety scripts and runs the full test suite.
 - This does not connect to PostgreSQL or change production. A real backup copy and a disposable PostgreSQL test database are still required before implementing or testing record transfer.
+### Before/after manifest comparison
+
+- Added `scripts/compare_sqlite_manifests.py` to compare two privacy-preserving table manifests.
+- The comparison reports only table/column presence, row-count differences, and digest differences; it never prints individual records.
+- A successful comparison requires every table's column list, row count, and SHA-256 digest to match exactly.
+- Example: `python scripts/compare_sqlite_manifests.py before.json after.json`.
+- Added unit tests for exact matches, row-count differences, digest differences, column differences, and missing tables. CI compiles the comparison tool and runs the full test suite.
+- Important: this comparator is designed for like-for-like snapshots using the same canonical value representation. It is not yet a PostgreSQL manifest reader; a future PostgreSQL-side verifier must normalize PostgreSQL values identically before using these hashes.
