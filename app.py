@@ -290,7 +290,9 @@ FINAL_TRANSLATIONS = {
   "message_placeholder":"Kesyon, detay oswa sa ou ta renmen negosye…","rating_five":"5 etwal","rating_four":"4 etwal","rating_three":"3 etwal","rating_two":"2 etwal","rating_one":"1 etwal",
   "cart_clear":"Vide panye a","cart_quantity_prefix":"Kantite","order_example":"Egzanp: 25","phone_label":"Nimewo telefòn ou",
   "order_prefix":"KÒMANN","not_specified":"Pa presize","delivery_confirmed_by_team":"Ekip JAMES BUSINESS ap konfime dat livrezon an.",
-  "paid_total":"Total peye","whatsapp_label":"WhatsApp","eye_show":"Montre modpas la","eye_hide":"Kache modpas la"
+  "paid_total":"Total peye","whatsapp_label":"WhatsApp","eye_show":"Montre modpas la","eye_hide":"Kache modpas la",
+  "default_business_address":"Delmas 33, toupre Hôpital La Paix","friend_family":"Zanmi oswa fanmi","previous_customer":"Mwen te deja achte",
+  "yes":"Wi","no":"Non"
  },
  "fr": {
   "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
@@ -302,7 +304,9 @@ FINAL_TRANSLATIONS = {
   "message_placeholder":"Questions, précisions ou conditions que vous souhaitez négocier…","rating_five":"5 étoiles","rating_four":"4 étoiles","rating_three":"3 étoiles","rating_two":"2 étoiles","rating_one":"1 étoile",
   "cart_clear":"Vider le panier","cart_quantity_prefix":"Quantité","order_example":"Exemple : 25","phone_label":"Votre numéro de téléphone",
   "order_prefix":"COMMANDE","not_specified":"Non précisé","delivery_confirmed_by_team":"La date de livraison sera confirmée par l’équipe JAMES BUSINESS.",
-  "paid_total":"Total payé","whatsapp_label":"WhatsApp","eye_show":"Afficher le mot de passe","eye_hide":"Masquer le mot de passe"
+  "paid_total":"Total payé","whatsapp_label":"WhatsApp","eye_show":"Afficher le mot de passe","eye_hide":"Masquer le mot de passe",
+  "default_business_address":"Delmas 33, près de l’Hôpital La Paix","friend_family":"Un ami ou un membre de la famille","previous_customer":"J’ai déjà acheté chez vous",
+  "yes":"Oui","no":"Non"
  }
 }
 
@@ -903,6 +907,9 @@ def inject_settings():
     display_values = {
         "ht": {
             "An atant": "An atant", "Ap prepare": "Ap prepare",
+            "La puissance au service de votre récolte": "Pisans lan nan sèvis rekòt ou.",
+            "La puissance au service de votre récolte.": "Pisans lan nan sèvis rekòt ou.",
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, toupre Hôpital La Paix",
             "An preparasyon": "An preparasyon", "An pwosesis": "An pwosesis",
             "Livre": "Livre", "Anile": "Anile", "Verifye": "Verifye",
             "Pa verifye": "Pa verifye", "À payer à la livraison": "Peye lè yo livre",
@@ -911,6 +918,9 @@ def inject_settings():
         },
         "fr": {
             "An atant": "En attente", "Ap prepare": "En préparation",
+            "Pisans lan nan sèvis rekòt ou.": "La puissance au service de votre récolte.",
+            "La puissance au service de votre récolte": "La puissance au service de votre récolte.",
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, près de l’Hôpital La Paix",
             "An preparasyon": "En préparation", "An pwosesis": "En cours de traitement",
             "Livre": "Livré", "Anile": "Annulée", "Verifye": "Vérifié",
             "Pa verifye": "Non vérifié", "À payer à la livraison": "À payer à la livraison",
