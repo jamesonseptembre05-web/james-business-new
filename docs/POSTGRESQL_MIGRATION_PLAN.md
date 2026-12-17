@@ -151,3 +151,10 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - Example: `python scripts/compare_sqlite_manifests.py before.json after.json`.
 - Added unit tests for exact matches, row-count differences, digest differences, column differences, and missing tables. CI compiles the comparison tool and runs the full test suite.
 - Important: this comparator is designed for like-for-like snapshots using the same canonical value representation. It is not yet a PostgreSQL manifest reader; a future PostgreSQL-side verifier must normalize PostgreSQL values identically before using these hashes.
+### SQLite/PostgreSQL schema-parity guard
+
+- Added scripts/validate_schema_parity.py. It reads the existing app.py SQLite CREATE TABLE definitions and also collects the incremental add_column(...) migrations, then compares all nine tables with the staged PostgreSQL DDL.
+- The check fails if PostgreSQL is missing a SQLite column, adds an unexpected column, or lacks a table definition.
+- Added tests for current parity, incremental columns, missing/extra columns, and missing table definitions.
+- GitHub Actions now compiles and runs this parity check on staging changes.
+- This is a structural column check only: it does not yet prove matching data types, defaults, nullability, indexes, constraints, SQL behavior, or runtime compatibility. Those still require separate tests before cutover.
