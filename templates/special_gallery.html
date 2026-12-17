@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Galri espesyal - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t('special_gallery_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page special-gallery-page">
   <section class="page-heading">
     <span class="eyebrow">JAMES BUSINESS · SOUVENIR</span>
-    <h1>Galri espesyal</h1>
-    <p>Foto, moman enpòtan, omaj ak bèl reyalizasyon nou vle konsève.</p>
+    <h1>{{ t('special_gallery_title') }}</h1>
+    <p>{{ t('special_gallery_intro') }}</p>
   </section>
   {% for section in gallery_sections %}
   <section class="special-gallery-section">
     <div class="section-head">
-      <div><span class="eyebrow">SOUVENIR JAMES BUSINESS</span><h2>{{ section.label }}</h2></div>
+      <div><span class="eyebrow">{{ t('special_memories') }}</span><h2>{{ section.label }}</h2></div>
     </div>
     <div class="special-gallery-grid">
       {% for item in section.items %}
@@ -27,7 +27,7 @@
   </section>
   {% endfor %}
   {% if not gallery_sections %}
-  <p class="admin-empty">Pa gen foto piblik nan galri sa a pou kounye a.</p>
+  <p class="admin-empty">{{ t('no_special_photos') }}</p>
   {% endif %}
 </div>
 {% endblock %}
