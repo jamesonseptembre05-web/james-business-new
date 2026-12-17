@@ -75,3 +75,48 @@ def copy_stream_bounded(source, target, max_bytes, chunk_size=64 * 1024):
             raise ValueError("Stream exceeds configured byte limit")
         target.write(chunk)
         copied += len(chunk)
+
+
+def validate_zip_infos(infos, max_entries=3000, max_uncompressed_bytes=600 * 1024 * 1024):
+    """Validate ZIP metadata before extraction; return normalized names.
+
+    This is an early metadata gate. Callers must still enforce actual streamed
+    bytes with copy_stream_bounded while extracting each member.
+    """
+    if len(infos) > max_entries:
+        raise ValueError("ZIP contains too many entries")
+    seen = set()
+    total_size = 0
+    normalized_names = []
+    database_count = 0
+
+    for info in infos:
+        raw_name = info.filename
+        is_directory = info.is_dir()
+        name = raw_name[:-1] if is_directory and raw_name.endswith("/") else raw_name
+        parts = safe_zip_parts(name)
+        normalized = "/".join(parts)
+        if normalized in seen:
+            raise ValueError("ZIP contains duplicate entry names")
+        seen.add(normalized)
+        mode = (info.external_attr >> 16) & 0o170000
+        if mode == stat.S_IFLNK:
+            raise ValueError("ZIP symbolic links are not allowed")
+        if mode not in (0, stat.S_IFREG, stat.S_IFDIR):
+            raise ValueError("ZIP contains an unsupported filesystem entry")
+        if is_directory and mode == stat.S_IFREG:
+            raise ValueError("ZIP directory has inconsistent file metadata")
+        if not is_directory and mode == stat.S_IFDIR:
+            raise ValueError("ZIP file has inconsistent directory metadata")
+        if not is_directory and normalized == "james_business.db":
+            database_count += 1
+        if info.file_size < 0:
+            raise ValueError("ZIP entry has an invalid size")
+        total_size += info.file_size
+        if total_size > max_uncompressed_bytes:
+            raise ValueError("ZIP exceeds the declared uncompressed size limit")
+        normalized_names.append((info, parts, is_directory))
+
+    if database_count != 1:
+        raise ValueError("ZIP must contain exactly one james_business.db")
+    return normalized_names
