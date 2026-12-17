@@ -49,7 +49,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
-    MAX_CONTENT_LENGTH=150 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=200 * 1024 * 1024,
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
 CSRFProtect(app)
