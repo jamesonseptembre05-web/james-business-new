@@ -42,6 +42,10 @@ jobs:
               app.init_db()
               (app.UPLOAD_DIR / "ci-check.txt").write_text("backup test", encoding="utf-8")
 
+              # Keep CI isolated from any Supabase credentials inherited by the runner.
+              for key in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_BUCKET"):
+                  os.environ.pop(key, None)
+
               os.environ.pop("BACKUP_API_TOKEN", None)
               assert client.get("/api/automatic-backup").status_code == 503
 
