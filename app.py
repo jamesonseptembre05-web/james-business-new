@@ -3060,7 +3060,7 @@ def customer_receipt(token):
     if not order:
         abort(404)
     if order["status"] != "Livre" or order["payment_status"] != "Verifye" or not order["final_price"]:
-        return render_template("receipt_pending.html", order=order), 403
+        return render_template("receipt_pending.html", order=order)
     return render_template("receipt.html", order=order, biz=settings())
 
 
