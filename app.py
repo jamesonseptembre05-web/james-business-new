@@ -40,6 +40,8 @@ BACKUP_MAX_ENTRIES = 3000
 BACKUP_MAX_UNCOMPRESSED_BYTES = 600 * 1024 * 1024
 BACKUP_SUPABASE_LIST_RESPONSE_BYTES = 2 * 1024 * 1024
 BACKUP_README_RESERVE_BYTES = 1024
+MAX_IMAGE_UPLOAD_BYTES = 5 * 1024 * 1024
+MAX_VIDEO_UPLOAD_BYTES = 45 * 1024 * 1024
 
 app = Flask(__name__)
 app.config.update(
@@ -1008,8 +1010,8 @@ def save_image(file, folder="misc"):
     if not allowed_file(file.filename):
         raise ValueError("Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
-    data = file.read()
-    if len(data) > 5 * 1024 * 1024:
+    data = file.stream.read(MAX_IMAGE_UPLOAD_BYTES + 1)
+    if len(data) > MAX_IMAGE_UPLOAD_BYTES:
         raise ValueError("Foto a twò gwo. Limit la se 5 MB.")
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
@@ -1154,8 +1156,8 @@ def save_video(file, folder="products"):
     if not allowed_video_file(file.filename):
         raise ValueError("Fòma videyo a pa aksepte. Itilize MP4, WEBM oswa MOV.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
-    data = file.read()
-    if len(data) > 45 * 1024 * 1024:
+    data = file.stream.read(MAX_VIDEO_UPLOAD_BYTES + 1)
+    if len(data) > MAX_VIDEO_UPLOAD_BYTES:
         raise ValueError("Videyo a twò gwo. Limit pou chak videyo se 45 MB.")
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
