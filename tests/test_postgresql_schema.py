@@ -82,14 +82,14 @@ class PostgreSQLSchemaValidationTests(unittest.TestCase):
         for table in timestamp_tables:
             with self.subTest(table=table):
                 match = re.search(
-                    rf"CREATE TABLE IF NOT EXISTS {table} \\((.*?)\\n\\);",
+                    rf"CREATE TABLE IF NOT EXISTS {table} \((.*?)\n\);",
                     self.schema,
                     re.S | re.I,
                 )
                 self.assertIsNotNone(match)
                 self.assertRegex(
                     match.group(1),
-                    r"(?im)^\\s*created_at\\s+TEXT\\s+DEFAULT\\s+CURRENT_TIMESTAMP\\s*,?\\s*$",
+                    r"(?im)^\s*created_at\s+TEXT\s+DEFAULT\s+CURRENT_TIMESTAMP\s*,?\s*$",
                 )
 
 
