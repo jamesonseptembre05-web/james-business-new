@@ -798,6 +798,170 @@ def contact():
     return render_template("contact.html")
 
 
+
+def get_cart_products():
+    cart = session.get("cart", {})
+    if not isinstance(cart, dict):
+        cart = {}
+    clean = {}
+    for key, value in cart.items():
+        try:
+            pid, qty = int(key), int(value)
+            if pid > 0 and 1 <= qty <= 100:
+                clean[str(pid)] = qty
+        except (TypeError, ValueError):
+            continue
+    session["cart"] = clean
+    if not clean:
+        return []
+    placeholders = ",".join("?" for _ in clean)
+    with connect() as c:
+        rows = c.execute(
+            f"SELECT * FROM products WHERE visible=1 AND id IN ({placeholders})",
+            tuple(int(k) for k in clean),
+        ).fetchall()
+    by_id = {str(row["id"]): row for row in rows}
+    items = []
+    for key, qty in clean.items():
+        product = by_id.get(key)
+        if product:
+            items.append({"product": product, "quantity": qty})
+    return items
+
+
+@app.post("/panye/ajoute/<int:product_id>")
+def cart_add(product_id):
+    try:
+        quantity = int(request.form.get("quantity", "1"))
+    except (TypeError, ValueError):
+        quantity = 1
+    if not 1 <= quantity <= 100:
+        flash("Kantite a dwe ant 1 ak 100.", "error")
+        return redirect(request.referrer or url_for("shop"))
+    with connect() as c:
+        product = c.execute(
+            "SELECT id FROM products WHERE id=? AND visible=1", (product_id,)
+        ).fetchone()
+    if not product:
+        abort(404)
+    cart = session.get("cart", {})
+    if not isinstance(cart, dict):
+        cart = {}
+    try:
+        current = int(cart.get(str(product_id), 0))
+    except (TypeError, ValueError):
+        current = 0
+    cart[str(product_id)] = min(100, current + quantity)
+    session["cart"] = cart
+    flash("Pwodwi a ajoute nan panye ou.", "success")
+    return redirect(request.referrer or url_for("shop"))
+
+
+@app.get("/panye")
+def cart_view():
+    items = get_cart_products()
+    return render_template("cart.html", items=items)
+
+
+@app.post("/panye/mete-ajou")
+def cart_update():
+    cart = {}
+    for key, value in request.form.items():
+        if not key.startswith("qty_"):
+            continue
+        try:
+            pid = int(key[4:])
+            qty = int(value)
+            if pid > 0 and 1 <= qty <= 100:
+                cart[str(pid)] = qty
+        except (TypeError, ValueError):
+            continue
+    session["cart"] = cart
+    flash("Panye ou mete ajou.", "success")
+    return redirect(url_for("cart_view"))
+
+
+@app.post("/panye/retire/<int:product_id>")
+def cart_remove(product_id):
+    cart = session.get("cart", {})
+    if isinstance(cart, dict):
+        cart.pop(str(product_id), None)
+    session["cart"] = cart
+    flash("Pwodwi a retire nan panye a.", "success")
+    return redirect(url_for("cart_view"))
+
+
+@app.post("/panye/vide")
+def cart_clear():
+    session["cart"] = {}
+    flash("Panye a vid kounye a.", "success")
+    return redirect(url_for("cart_view"))
+
+
+@app.route("/panye/kòmande", methods=["GET", "POST"])
+@limiter.limit("10 per hour")
+def cart_checkout():
+    items = get_cart_products()
+    if not items:
+        flash("Panye ou vid. Ajoute pwodwi anvan ou kòmande.", "error")
+        return redirect(url_for("shop"))
+    if request.method == "POST":
+        customer = request.form.get("customer", "").strip()[:100]
+        phone = request.form.get("phone", "").strip()[:40]
+        whatsapp = request.form.get("whatsapp", "").strip()[:40]
+        if request.form.get("whatsapp_same") == "on":
+            whatsapp = phone
+        address = request.form.get("address", "").strip()[:300]
+        method = request.form.get("method", "").strip()
+        reference = request.form.get("reference", "").strip()[:100]
+        payer_name = request.form.get("payer_name", "").strip()[:100]
+        payer_phone = request.form.get("payer_phone", "").strip()[:40]
+        message = request.form.get("customer_message", "").strip()[:1000]
+        proof_file = request.files.get("proof_image")
+        upload_error = check_image_upload(proof_file)
+        valid_methods = ("MonCash", "NatCash", "Apre validasyon", "Lajan kach (nan men)")
+        if not customer or not phone or not address:
+            flash("Tanpri ranpli non, telefòn ak adrès livrezon ou.", "error")
+        elif method not in valid_methods:
+            flash("Chwazi yon metòd peman ki valab.", "error")
+        elif method in ("MonCash", "NatCash") and (not payer_name or not payer_phone or not reference or not proof_file):
+            flash("Pou MonCash/NatCash, ranpli enfòmasyon moun ki peye a, referans lan epi mete prèv peman an.", "error")
+        elif upload_error:
+            flash(upload_error, "error")
+        else:
+            if method == "Lajan kach (nan men)":
+                reference = payer_name = payer_phone = ""
+                proof_file = None
+            try:
+                proof_image = save_image(proof_file, "payments")
+            except ValueError as error:
+                flash(str(error), "error")
+                return render_template("cart_order.html", items=items)
+            item_text = "; ".join(
+                f'{entry["product"]["name"]} x {entry["quantity"]}'
+                for entry in items
+            )[:2000]
+            with connect() as c:
+                c.execute("""
+                    INSERT INTO orders
+                    (customer, phone, address, method, reference, items, total,
+                     color, proposed_price, final_price, customer_message,
+                     proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
+                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
+                    VALUES (?, ?, ?, ?, ?, ?, 0, '', 0, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, '', 0, '', 0, '')
+                """, (
+                    customer, phone, address, method, reference, item_text, message,
+                    proof_image, payer_name, payer_phone, secrets.token_urlsafe(32),
+                    "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
+                    whatsapp,
+                ))
+                order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+            session["cart"] = {}
+            flash(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", "success")
+            return redirect(url_for("home"))
+    return render_template("cart_order.html", items=items)
+
+
 @app.get("/product/<int:product_id>")
 def product_detail(product_id):
     with connect() as c:
