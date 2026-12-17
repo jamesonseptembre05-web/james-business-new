@@ -209,6 +209,17 @@
           <form class="admin-form compact" method="POST" action="{{ url_for('edit_special_gallery_item', item_id=item.id) }}" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="admin-fields">
+              <label>Seksyon
+                <select name="category" required>
+                  <option value="admin" {% if item.category == 'admin' %}selected{% endif %}>Administratè</option>
+                  <option value="wife" {% if item.category == 'wife' %}selected{% endif %}>Madanm mwen</option>
+                  <option value="tribute" {% if item.category == 'tribute' %}selected{% endif %}>Omaj espesyal</option>
+                  <option value="birthday" {% if item.category == 'birthday' %}selected{% endif %}>Anivèsè</option>
+                  <option value="memories" {% if item.category == 'memories' %}selected{% endif %}>Souvenir ak moman espesyal</option>
+                  <option value="team" {% if item.category == 'team' %}selected{% endif %}>Ekip JAMES BUSINESS</option>
+                  <option value="achievements" {% if item.category == 'achievements' %}selected{% endif %}>Reyalizasyon ak siksè</option>
+                </select>
+              </label>
               <label>Tit <input name="title" required maxlength="140" value="{{ item.title }}"></label>
               <label>Dat <input type="date" name="event_date" value="{{ item.event_date }}"></label>
               <label class="wide">Deskripsyon / omaj <textarea name="description" maxlength="1200" rows="3">{{ item.description }}</textarea></label>
