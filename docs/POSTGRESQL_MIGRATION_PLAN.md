@@ -1,0 +1,62 @@
+# PostgreSQL migration plan (staging only)
+
+## Safety boundary
+
+- This document applies to `staging/postgresql-adapter` only.
+- Do not change `main`, Render environment variables, or the live service until the migration has passed the acceptance checks below.
+- Keep the current SQLite implementation available as a fallback until a verified data migration and rollback procedure exist.
+- Never place database credentials in source control, logs, test fixtures, or this document.
+
+## Current implementation findings
+
+The current application in `app.py` is SQLite-specific throughout, not just at connection setup:
+
+- `connect()` opens `sqlite3.connect(DB_PATH)` and returns `sqlite3.Row` rows.
+- `init_db()` uses `executescript`, SQLite `AUTOINCREMENT`, `PRAGMA table_info`, and `sqlite_master`.
+- Schema setup performs incremental additions to the `products`, `orders`, and `staff_accounts` tables, and rebuilds an older `staff_accounts` table to update its role constraint.
+- Order and staff-task creation use `SELECT last_insert_rowid()`; product creation relies on cursor `.lastrowid`.
+- Settings use `INSERT OR IGNORE` and `INSERT OR REPLACE`.
+- Other SQLite-specific expressions include `strftime(...)`, `COLLATE NOCASE`, and `sqlite3.IntegrityError`.
+- Backup and restore operate on SQLite database files: they use SQLite's backup API, `PRAGMA integrity_check`, `sqlite_master`, and replace the local database file.
+- The application also backs up local uploads and Supabase Storage objects. Those media workflows must remain intact.
+
+## Data and feature scope
+
+The PostgreSQL schema and migration must preserve all existing records and behavior for:
+
+1. `products` and `product_media` (including visibility, pricing, stock, images, and videos).
+2. `special_gallery`.
+3. `orders` (customer details, item descriptions, payment method/reference, payment proof, statuses, pricing, receipt token, delivery, rating, and testimonial fields).
+4. `settings`.
+5. `team_members`.
+6. `staff_accounts` (unique usernames, role constraints, active state, password hashes, and password-change timestamps).
+7. `staff_tasks` and `staff_notifications`.
+
+The existing Supabase Storage bucket remains the photo/media store; moving relational records to PostgreSQL must not rewrite or delete Supabase objects or their public URLs.
+
+## Required implementation approach
+
+1. Add a PostgreSQL driver as a pinned dependency, but do not activate it by changing production settings.
+2. Introduce an explicit database backend selector. PostgreSQL should only be selected when a dedicated PostgreSQL connection setting is present and its connection check succeeds. Otherwise retain the current SQLite behavior.
+3. Use a connection/cursor compatibility layer only if it preserves the row access patterns used by the application (both numeric and named indexing), parameter binding, transactions, row counts, and generated IDs. Prefer explicit `RETURNING id` for PostgreSQL inserts over relying on SQLite's `lastrowid` behavior.
+4. Create PostgreSQL-native schema initialization and versioned migrations. Use `information_schema` for schema inspection and PostgreSQL constraints/identity columns. Do not run SQLite schema-rebuild logic on PostgreSQL.
+5. Translate each SQLite-only SQL construct deliberately: conflict handling, case-insensitive matching, timestamps, generated IDs, and integrity exceptions. Do not perform unsafe global string replacements on SQL.
+6. Implement a database-neutral backup/export and validated restore/import path before enabling PostgreSQL. Keep media backup/restore, ZIP path validation, and Supabase Storage behavior.
+7. Add an explicit, repeatable SQLite-to-PostgreSQL data migration with row counts, foreign-key validation, identity-sequence repair, and a rollback plan. It must not seed duplicate sample products or overwrite live settings.
+8. Keep database credentials in Render's secret environment settings only. Use a dedicated variable such as `SUPABASE_DATABASE_URL` during staged rollout; do not repurpose an unknown existing `DATABASE_URL` value.
+
+## Acceptance checks before any production cutover
+
+- Python syntax/compile checks and application startup using SQLite.
+- PostgreSQL startup against a disposable test database, including a second startup to prove migrations are idempotent.
+- CRUD tests for every table listed above, including generated IDs, uniqueness, foreign keys, and transaction rollback.
+- Customer order tests for cash-on-delivery and MonCash/NatCash flows, including proof-image handling and receipt links.
+- Admin/staff tests: login, role permissions, create/edit/revoke/restore accounts, task assignment, notifications, and password changes.
+- Product/media/gallery/team/settings tests, including Supabase URLs.
+- Backup creation and restore tests in both directions where supported; reject corrupt/incomplete archives without changing live data.
+- SQLite-to-PostgreSQL migration test using a copy of a real backup, with before/after row counts and representative record comparisons.
+- Verify no production change until all checks pass and a tested rollback is ready.
+
+## Current status
+
+This is a staging checklist only. No application code, database credentials, Render environment settings, or production data are changed by adding this document.
