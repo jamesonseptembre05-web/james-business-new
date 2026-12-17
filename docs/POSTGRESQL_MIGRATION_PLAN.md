@@ -125,3 +125,12 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - The script does not connect to PostgreSQL, edit the SQLite source, repair records, or print customer/order contents. It exits non-zero when a blocker is found.
 - Added unit tests using temporary in-memory SQLite databases, including valid, orphan-reference, and invalid-enum cases.
 - This is a preflight tool only; it does not perform a data transfer. Run it against a verified copy of the production backup, never the only live database file.
+### Preflight schema and integrity coverage (2026-12-17)
+
+- Extended the read-only preflight to run SQLite `PRAGMA integrity_check` and report a blocker when the database is not healthy.
+- Added explicit required-column checks for all nine tables against the staged PostgreSQL schema, so incomplete/older table layouts are reported before row-level queries run.
+- Expanded the fixture to model the complete expected table columns and added a regression test for a missing required column.
+- Kept the checks read-only. The preflight still reports counts and compatibility blockers only; it does not repair, normalize, or transfer any records.
+- GitHub Actions passed for commit `417297ee8d039a9b777990db92f7ae10f6e1f6d2`: [run 50132602700](https://github.com/jamesonseptembre05-web/james-business-new/actions/runs/50132602700).
+- The earlier intermediate commits in this test iteration had failing CI runs while the fixture was being brought into alignment; the latest commit above is the verified passing state.
+- This remains static/unit-test verification. No production SQLite backup has been inspected, no PostgreSQL server has been connected, and no Render/Supabase settings or production data have been changed.
