@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Kontak - JAMES BUSINESS{% endblock %}
+{% block title %}{{ t('contact_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
 <div class="inner-page">
-  <header class="page-heading"><span class="eyebrow">NOU DISPONIB POU EDE W</span><h1>Kontakte JAMES BUSINESS</h1><p>Ekri nou oswa kontakte nou dirèkteman pou kesyon sou pwodwi, kòmann ak peman.</p></header>
-  <div class="contact-intro"><b>Nou la pou ede w.</b><p>Ekri nou sou WhatsApp oswa itilize enfòmasyon ki anba yo pou jwenn sipò sou pwodwi ak kòmann.</p></div>
+  <header class="page-heading"><span class="eyebrow">{{ t('here_to_help') }}</span><h1>{{ t('contact_page_title') }}</h1><p>{{ t('contact_intro') }}</p></header>
+  <div class="contact-intro"><b>{{ t('here_to_help') }}</b><p>{{ t('contact_support') }}</p></div>
   <div class="contact-grid">
-    <section class="contact-card"><b>Telefòn / WhatsApp</b><p>+509 {{ biz.get('whatsapp','4782 71 34') }}</p><a class="btn" href="https://wa.me/509{{ biz.get('whatsapp','4782 71 34').replace(' ','').replace('-','') }}" target="_blank" rel="noopener">Ekri nou sou WhatsApp ↗</a></section>
-    <section class="contact-card"><b>Adrès</b><p>{{ biz.get('address','Delmas 33, toupre Hôpital La Paix') }}</p></section>
-    <section class="contact-card"><b>MonCash</b><p>{{ biz.get('moncash','4782 71 34') }}<br>Kont: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
-    <section class="contact-card"><b>NatCash</b><p>{{ biz.get('natcash','3369 99 16') }}<br>Kont: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
+    <section class="contact-card"><b>{{ t('phone_whatsapp') }}</b><p>+509 {{ biz.get('whatsapp','4782 71 34') }}</p><a class="btn" href="https://wa.me/509{{ biz.get('whatsapp','4782 71 34').replace(' ','').replace('-','') }}" target="_blank" rel="noopener">{{ t('write_whatsapp') }} ↗</a></section>
+    <section class="contact-card"><b>{{ t('address_label') }}</b><p>{{ biz.get('address','Delmas 33, toupre Hôpital La Paix') }}</p></section>
+    <section class="contact-card"><b>MonCash</b><p>{{ biz.get('moncash','4782 71 34') }}<br>{{ t('footer_account') }}: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
+    <section class="contact-card"><b>NatCash</b><p>{{ biz.get('natcash','3369 99 16') }}<br>{{ t('footer_account') }}: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
   </div>
 </div>
 {% endblock %}
