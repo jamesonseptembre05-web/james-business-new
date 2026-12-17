@@ -199,6 +199,32 @@ class HybridConnection:
         cursor = self._connection.cursor()
         return HybridCursor(cursor).executemany(sql, parameter_sets)
 
+    def insert_returning_id(self, sql, params=None, id_column="id"):
+        """Execute one INSERT and return its generated PostgreSQL identifier.
+
+        Callers must opt in explicitly. Multi-statement SQL and existing
+        RETURNING clauses are rejected rather than rewritten ambiguously.
+        """
+        import re
+
+        if not isinstance(sql, str):
+            raise TypeError("sql must be a string")
+        if not isinstance(id_column, str) or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", id_column):
+            raise ValueError("id_column must be a simple SQL identifier")
+        statement = sql.strip()
+        if statement.endswith(";"):
+            statement = statement[:-1].rstrip()
+        if ";" in statement:
+            raise ValueError("Only one INSERT statement is supported")
+        if not re.match(r"^INSERT\\s+INTO\\b", statement, flags=re.IGNORECASE):
+            raise ValueError("insert_returning_id only accepts INSERT INTO statements")
+        if re.search(r"\\bRETURNING\\b", statement, flags=re.IGNORECASE):
+            raise ValueError("Do not pass a statement that already has RETURNING")
+        cursor = self.execute(statement + ' RETURNING "' + id_column + '"', params)
+        row = cursor.fetchone()
+        if row is None:
+            raise RuntimeError("INSERT did not return an identifier")
+        return row[0]
     def cursor(self, *args, **kwargs):
         return HybridCursor(self._connection.cursor(*args, **kwargs))
 
