@@ -11,7 +11,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
         <label for="username">{{ t('username') }}</label>
-        <input id="username" type="text" name="username" placeholder="{% if employee_mode %}{{ t('username') }} anplwaye ou{% else %}{{ t('username') }} administratè{% endif %}" autocomplete="username" required
+        <input id="username" type="text" name="username" placeholder="{{ t('username') }}" autocomplete="username" required
         style="box-sizing:border-box;width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
         <label for="password"> {{ t('admin_password') }}</label>
