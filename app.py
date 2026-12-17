@@ -1337,6 +1337,9 @@ def inject_settings():
         return display_values.get(language, {}).get(value, value)
 
     static_text = {
+        "Administrasyon - JAMES BUSINESS": ("Administration - JAMES BUSINESS", "Administration - JAMES BUSINESS", "Administración - JAMES BUSINESS"),
+        "Espas anplwaye - JAMES BUSINESS": ("Espace employé - JAMES BUSINESS", "Employee area - JAMES BUSINESS", "Área de empleados - JAMES BUSINESS"),
+        "Jesyon depatman - JAMES BUSINESS": ("Gestion du département - JAMES BUSINESS", "Department management - JAMES BUSINESS", "Gestión del departamento - JAMES BUSINESS"),
         "Tablo administrasyon": ("Tableau d’administration", "Administration dashboard", "Panel de administración"),
         "Jere pwodwi, foto, kòmann ak verifikasyon peman yo nan menm espas la.": ("Gérez les produits, les photos, les commandes et les paiements au même endroit.", "Manage products, photos, orders, and payment verification in one place.", "Gestione productos, fotos, pedidos y verificación de pagos en un solo lugar."),
         "Retounen nan administrasyon": ("Retour à l’administration", "Back to administration", "Volver a administración"),
