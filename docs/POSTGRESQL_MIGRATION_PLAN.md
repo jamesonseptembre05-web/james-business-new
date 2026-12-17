@@ -85,3 +85,13 @@ A fresh read of the complete staging-branch `app.py` (3,092 lines) confirmed tha
 - Row access in the application includes both named keys (for example, `row["role"]`) and numeric indexing (for example, `fetchone()[0]`). Any compatibility row type must preserve both forms.
 
 This inventory is a source review, not a runtime test. It does not modify application code or connect to either database. The migration remains staging-only and PostgreSQL activation remains blocked until the acceptance checks above pass.
+
+
+## Additional schema compatibility review (2026-12-17)
+
+- Reviewed the live-branch SQLite table declarations and incremental `add_column` definitions against the staged PostgreSQL DDL.
+- Found several staged `NOT NULL` constraints that were stricter than the corresponding SQLite declarations, including optional descriptive/media fields, timestamps, and notification task IDs. Existing SQLite rows may legally contain NULL in those columns, so a direct copy could fail.
+- Relaxed the corresponding PostgreSQL column constraints while retaining the application's explicit NOT NULL requirements, defaults, identity keys, unique username constraint, role/media checks, and foreign keys.
+- This is a schema-compatibility adjustment only. It does not migrate or normalize records and does not prove runtime PostgreSQL behavior.
+- The regression test fixture for the schema validator was corrected after its first CI run failed because its test replacement string did not match the actual SQL line. The corrected commit's GitHub Actions run completed successfully: [run 50126707598](https://github.com/jamesonseptembre05-web/james-business-new/actions/runs/50126707598).
+- The adjusted DDL is still awaiting a PostgreSQL parser/runtime test against a disposable database. Production remains on SQLite; no Render settings, live data, or Supabase objects were changed.
