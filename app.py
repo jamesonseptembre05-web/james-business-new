@@ -292,7 +292,8 @@ FINAL_TRANSLATIONS = {
   "order_prefix":"KÒMANN","not_specified":"Pa presize","delivery_confirmed_by_team":"Ekip JAMES BUSINESS ap konfime dat livrezon an.",
   "paid_total":"Total peye","whatsapp_label":"WhatsApp","eye_show":"Montre modpas la","eye_hide":"Kache modpas la",
   "default_business_address":"Delmas 33, toupre Hôpital La Paix","friend_family":"Zanmi oswa fanmi","previous_customer":"Mwen te deja achte",
-  "yes":"Wi","no":"Non"
+  "yes":"Wi","no":"Non",
+  "receipt_whatsapp_message":"Bonjou {{ customer }}, men resi elektwonik JAMES BUSINESS pou kòmann JB-{{ order_id }}: {{ url }}"
  },
  "fr": {
   "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
@@ -306,7 +307,8 @@ FINAL_TRANSLATIONS = {
   "order_prefix":"COMMANDE","not_specified":"Non précisé","delivery_confirmed_by_team":"La date de livraison sera confirmée par l’équipe JAMES BUSINESS.",
   "paid_total":"Total payé","whatsapp_label":"WhatsApp","eye_show":"Afficher le mot de passe","eye_hide":"Masquer le mot de passe",
   "default_business_address":"Delmas 33, près de l’Hôpital La Paix","friend_family":"Un ami ou un membre de la famille","previous_customer":"J’ai déjà acheté chez vous",
-  "yes":"Oui","no":"Non"
+  "yes":"Oui","no":"Non",
+  "receipt_whatsapp_message":"Bonjour {{ customer }}, voici le reçu électronique JAMES BUSINESS pour la commande JB-{{ order_id }} : {{ url }}"
  }
 }
 
