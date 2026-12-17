@@ -122,6 +122,9 @@
                 <textarea name="video_links" rows="2" placeholder="https://youtu.be/..."></textarea>
               </label>
             </div>
+            <label class="check-line"><input type="checkbox" name="price_visible" {% if product.price_visible %}checked{% endif %}> Montre pri a</label>
+            <button class="admin-submit" type="submit">Sove modifikasyon yo</button>
+          </form>
             {% set product_media = product_media_by_id.get(product.id, []) %}
             {% if product_media %}
             <div class="media-admin-list wide">
@@ -137,9 +140,6 @@
               {% endfor %}
             </div>
             {% endif %}
-            <label class="check-line"><input type="checkbox" name="price_visible" {% if product.price_visible %}checked{% endif %}> Montre pri a</label>
-            <button class="admin-submit" type="submit">Sove modifikasyon yo</button>
-          </form>
         </details>
         <div class="admin-actions">
           <form method="POST" action="{{ url_for('visibility', pid=product.id) }}">
