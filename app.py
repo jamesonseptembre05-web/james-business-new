@@ -278,6 +278,21 @@ MORE_TRANSLATIONS = {
 }
 
 
+
+FINAL_TRANSLATIONS = {
+ "ht": {
+  "metadata_description":"JAMES BUSINESS — Tout kalite pwodwi ak sèvis pou lakay ou ak biznis ou.",
+  "products_services":"PWODWI AK SÈVIS","performance_label":"Pèfòmans","trust_label":"Konfyans","store_label":"BOUTIK JAMES BUSINESS",
+  "order_id_phone_error":"Antre nimewo kòmann lan ak telefòn ou kòrèkteman.","order_not_found":"Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo."
+ },
+ "fr": {
+  "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
+  "products_services":"PRODUITS ET SERVICES","performance_label":"Performance","trust_label":"Confiance","store_label":"BOUTIQUE JAMES BUSINESS",
+  "order_id_phone_error":"Veuillez saisir correctement le numéro de commande et votre téléphone.","order_not_found":"Aucune commande ne correspond aux informations fournies."
+ }
+}
+
+
 def connect():
     c = sqlite3.connect(DB_PATH)
     c.row_factory = sqlite3.Row
@@ -864,9 +879,11 @@ def headers(response):
 def inject_settings():
     language = session.get("language", "ht")
     def translate(key):
-        return MORE_TRANSLATIONS.get(language, {}).get(
-            key, EXTRA_TRANSLATIONS.get(language, {}).get(
-                key, TRANSLATIONS.get(language, {}).get(key, key)
+        return FINAL_TRANSLATIONS.get(language, {}).get(
+            key, MORE_TRANSLATIONS.get(language, {}).get(
+                key, EXTRA_TRANSLATIONS.get(language, {}).get(
+                    key, TRANSLATIONS.get(language, {}).get(key, key)
+                )
             )
         )
     return {"biz": settings(), "admin_logged": bool(session.get("admin")),
@@ -934,7 +951,7 @@ def order_tracking():
         order_id = request.form.get("order_id", "").strip()
         phone_digits = re.sub(r"\D", "", request.form.get("phone", ""))
         if not order_id.isdigit() or len(order_id) > 10 or len(phone_digits) < 8:
-            flash("Antre nimewo kòmann lan ak telefòn ou kòrèkteman.", "error")
+            flash(FINAL_TRANSLATIONS.get(session.get("language", "ht"), FINAL_TRANSLATIONS["ht"])["order_id_phone_error"], "error")
         else:
             with connect() as c:
                 candidate = c.execute(
@@ -945,7 +962,7 @@ def order_tracking():
             if candidate and re.sub(r"\D", "", candidate["phone"])[-8:] == phone_digits[-8:]:
                 order = candidate
             else:
-                flash("Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo.", "error")
+                flash(FINAL_TRANSLATIONS.get(session.get("language", "ht"), FINAL_TRANSLATIONS["ht"])["order_not_found"], "error")
     return render_template("tracking.html", order=order, searched=searched)
 
 
