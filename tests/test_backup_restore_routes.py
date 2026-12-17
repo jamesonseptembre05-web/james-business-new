@@ -37,10 +37,10 @@ class BackupRestoreRouteTests(unittest.TestCase):
         application.ROOT = self.root
         application.app.config.update(TESTING=True, WTF_CSRF_ENABLED=False)
         self.client = application.app.test_client()
-        self.client.set_cookie("session", "")
         with self.client.session_transaction() as sess:
             sess["admin"] = True
             sess["role"] = "owner"
+            sess["authenticated_at"] = __import__("time").time()
         self._create_database(self.db_path)
         application.add_supabase_storage_to_zip = lambda archive: 0
 
@@ -130,7 +130,8 @@ class BackupRestoreRouteTests(unittest.TestCase):
             (self.upload_dir / "restored" / "photo.webp").read_bytes(),
             b"restored-photo",
         )
-        self.assertFalse((self.root / ".restore_safety").exists())
+        self.assertEqual(list(self.root.glob("restore_*")), [])
+        self.assertTrue((self.root / ".restore_safety").exists())
 
     def test_restore_rejects_archive_without_database(self):
         payload = io.BytesIO()
