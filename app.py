@@ -3145,6 +3145,17 @@ def save_settings():
 
 @app.get("/health")
 def health():
+    """Report healthy only when the application's SQLite database is readable."""
+    try:
+        with connect() as c:
+            row = c.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='products'"
+            ).fetchone()
+        if row is None:
+            return {"status": "error", "database": "not_ready"}, 503
+    except (sqlite3.Error, OSError):
+        app.logger.exception("Health check could not access the application database")
+        return {"status": "error", "database": "unavailable"}, 503
     return {"status": "ok"}
 
 
