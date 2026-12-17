@@ -74,6 +74,24 @@ class PostgreSQLSchemaValidationTests(unittest.TestCase):
                         self.assertIn(column, declarations)
                         self.assertNotIn("NOT NULL", declarations[column])
 
+    def test_preserves_sqlite_text_timestamp_representation(self):
+        timestamp_tables = (
+            "special_gallery", "product_media", "orders",
+            "staff_accounts", "staff_tasks", "staff_notifications",
+        )
+        for table in timestamp_tables:
+            with self.subTest(table=table):
+                match = re.search(
+                    rf"CREATE TABLE IF NOT EXISTS {table} \\((.*?)\\n\\);",
+                    self.schema,
+                    re.S | re.I,
+                )
+                self.assertIsNotNone(match)
+                self.assertRegex(
+                    match.group(1),
+                    r"(?im)^\\s*created_at\\s+TEXT\\s+DEFAULT\\s+CURRENT_TIMESTAMP\\s*,?\\s*$",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
