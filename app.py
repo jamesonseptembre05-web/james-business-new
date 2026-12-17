@@ -2454,9 +2454,9 @@ def automatic_backup():
             source.close()
 
         database_size = snapshot_path.stat().st_size
-        if database_size > BACKUP_MAX_UNCOMPRESSED_BYTES:
+        if database_size + BACKUP_README_RESERVE_BYTES > BACKUP_MAX_UNCOMPRESSED_BYTES:
             raise ValueError("Bazdone a depase limit gwosè backup la.")
-        remaining_bytes = BACKUP_MAX_UNCOMPRESSED_BYTES - database_size
+        remaining_bytes = BACKUP_MAX_UNCOMPRESSED_BYTES - database_size - BACKUP_README_RESERVE_BYTES
         local_files, local_total = ([], 0)
         if UPLOAD_DIR.exists():
             local_files, local_total = collect_regular_files_bounded(
