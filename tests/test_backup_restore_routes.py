@@ -250,6 +250,49 @@ class BackupRestoreRouteTests(unittest.TestCase):
         )
         self.assertFalse((self.upload_dir / "replacement.webp").exists())
 
+
+    def test_restore_preserves_original_uploads_when_database_replace_fails(self):
+        with sqlite3.connect(self.db_path) as connection:
+            connection.execute(
+                "INSERT INTO products (id, name) VALUES (1, 'original-product')"
+            )
+        (self.upload_dir / "original.webp").write_bytes(b"original-photo")
+
+        replacement_db = self.root / "replacement.db"
+        self._create_database(replacement_db)
+        with sqlite3.connect(replacement_db) as connection:
+            connection.execute(
+                "INSERT INTO products (id, name) VALUES (1, 'replacement-product')"
+            )
+        payload = self._backup_zip(
+            database_bytes=replacement_db.read_bytes(),
+            upload_name="replacement.webp",
+            upload_bytes=b"replacement-photo",
+        )
+
+        real_replace = application.os.replace
+
+        def fail_staged_database_replace(source, destination):
+            if Path(source).name == "james_business.db" and Path(destination) == self.db_path:
+                raise OSError("simulated staged database replace failure")
+            return real_replace(source, destination)
+
+        with patch.object(application.os, "replace", side_effect=fail_staged_database_replace):
+            response = self._post_restore_payload(payload)
+
+        self.assertEqual(response.status_code, 302)
+        with sqlite3.connect(self.db_path) as connection:
+            product_name = connection.execute(
+                "SELECT name FROM products WHERE id = 1"
+            ).fetchone()[0]
+        self.assertEqual(product_name, "original-product")
+        self.assertEqual(
+            (self.upload_dir / "original.webp").read_bytes(),
+            b"original-photo",
+        )
+        self.assertFalse((self.upload_dir / "replacement.webp").exists())
+
+
     def _post_restore_payload(self, payload):
         return self.client.post(
             "/admin/restore",
