@@ -158,3 +158,11 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - Added tests for current parity, incremental columns, missing/extra columns, and missing table definitions.
 - GitHub Actions now compiles and runs this parity check on staging changes.
 - This is a structural column check only: it does not yet prove matching data types, defaults, nullability, indexes, constraints, SQL behavior, or runtime compatibility. Those still require separate tests before cutover.
+### Guarded SQLite-to-PostgreSQL copy runner
+
+- Added scripts/migrate_sqlite_to_postgresql.py. It defaults to dry-run: it opens only a user-supplied SQLite backup copy in read-only mode, runs the preflight checks, and reports per-table row counts without opening a PostgreSQL connection.
+- The optional apply path requires both --apply and --confirm-target-is-disposable, plus the local JAMES_BUSINESS_POSTGRES_DSN environment variable. No DSN or password is stored in source control.
+- Before writing, it checks that all nine PostgreSQL tables exist, their columns exactly match the SQLite source order, each ID column is a PostgreSQL identity column, and every target table is empty. It refuses to merge into a non-empty database.
+- It copies rows in foreign-key dependency order, preserves existing IDs, advances identity sequences, and verifies target row counts inside one PostgreSQL transaction. Any exception rolls back the target transaction. It never drops/truncates tables or modifies the SQLite source or Supabase media.
+- Added a pinned psycopg driver dependency on the staging branch and unit tests for dependency order, identifier safety, target emptiness, schema matching, and identity-column requirements.
+- This runner has NOT been executed against PostgreSQL. Unit tests use a fake target cursor; a real disposable PostgreSQL integration test, exact before/after content verification, and full application compatibility tests remain required. Do not use it with production credentials or a production database.
