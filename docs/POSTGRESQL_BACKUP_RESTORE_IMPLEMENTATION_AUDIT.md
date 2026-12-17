@@ -111,3 +111,17 @@ should the two routes be switched to those helpers, followed by Flask route
 regression tests for authorization, response behavior, and rollback. Until
 then, the findings above remain open; this audit does not claim the routes are
 protected against these cases.
+
+## Isolated primitives added on staging
+
+The branch now contains `backup/zip_safety.py` and
+`tests/test_backup_zip_safety.py`. The helper tests cover normalized ZIP path
+validation (including traversal, absolute, drive-like, NUL and ambiguous
+components), regular-file walking, rejection of file/directory symlinks, and
+actual streamed-byte limits.
+
+These are preparatory primitives only: neither Flask backup route nor the
+restore route calls them yet. They do not close the implementation findings
+above. The next step is to add isolated route-level regression coverage and
+then integrate the helpers with shared archive limits, preserving existing
+route authorization and rollback behavior.
