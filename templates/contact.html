@@ -6,7 +6,7 @@
   <div class="contact-intro"><b>{{ t('here_to_help') }}</b><p>{{ t('contact_support') }}</p></div>
   <div class="contact-grid">
     <section class="contact-card"><b>{{ t('phone_whatsapp') }}</b><p>+509 {{ biz.get('whatsapp','4782 71 34') }}</p><a class="btn" href="https://wa.me/509{{ biz.get('whatsapp','4782 71 34').replace(' ','').replace('-','') }}" target="_blank" rel="noopener">{{ t('write_whatsapp') }} ↗</a></section>
-    <section class="contact-card"><b>{{ t('address_label') }}</b><p>{{ biz.get('address','Delmas 33, toupre Hôpital La Paix') }}</p></section>
+    <section class="contact-card"><b>{{ t('address_label') }}</b><p>{{ display_text(biz.get('address') or t('default_business_address')) }}</p></section>
     <section class="contact-card"><b>MonCash</b><p>{{ biz.get('moncash','4782 71 34') }}<br>{{ t('footer_account') }}: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
     <section class="contact-card"><b>NatCash</b><p>{{ biz.get('natcash','3369 99 16') }}<br>{{ t('footer_account') }}: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
   </div>
