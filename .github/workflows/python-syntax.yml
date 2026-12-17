@@ -82,6 +82,23 @@ jobs:
                   app.UPLOAD_DIR = original_upload_dir
           print("Image upload content-signature and rejection tests passed.")
 
+          # Oversized videos must be rejected after reading only the limit plus one byte.
+          class OversizedVideoStream:
+              def __init__(self):
+                  self.requested_size = None
+              def read(self, size=-1):
+                  self.requested_size = size
+                  return b"x" * size
+
+          oversized_stream = OversizedVideoStream()
+          try:
+              app.save_video(FileStorage(stream=oversized_stream, filename="oversized.mp4"))
+              raise AssertionError("Oversized video was accepted.")
+          except ValueError as error:
+              assert "45 MB" in str(error)
+          assert oversized_stream.requested_size == 45 * 1024 * 1024 + 1
+          print("Video upload size-limit test passed.")
+
           print("Application startup and healthy/unhealthy database health checks passed.")
 
           # Verify automatic backups are private and contain the SQLite database and local uploads.
