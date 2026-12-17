@@ -116,5 +116,45 @@ jobs:
               safety_dir = app.ROOT / ".restore_safety"
               if safety_dir.exists():
                   shutil.rmtree(safety_dir)
-          print("Owner-authorized backup restoration test passed.")
+              # A ZIP path-traversal entry must be rejected without changing the live database.
+              malicious_archive = io.BytesIO()
+              with zipfile.ZipFile(malicious_archive, "w", zipfile.ZIP_DEFLATED) as backup:
+                  backup.write(app.DB_PATH, "james_business.db")
+                  backup.writestr("uploads/../escape-ci-check.txt", "must not be written")
+                  backup.writestr("BACKUP_README.txt", "malicious path test")
+              malicious_archive.seek(0)
+              malicious_response = client.post(
+                  "/admin/restore",
+                  data={
+                      "confirm_restore": "yes",
+                      "backup_file": (malicious_archive, "malicious-backup.zip"),
+                  },
+                  content_type="multipart/form-data",
+                  follow_redirects=False,
+              )
+              assert malicious_response.status_code == 302, malicious_response.status_code
+              with sqlite3.connect(app.DB_PATH) as db:
+                  marker = db.execute("SELECT value FROM restore_ci_marker").fetchone()
+                  assert marker == ("restored",), marker
+              assert not (app.ROOT / "escape-ci-check.txt").exists()
+
+              # A logged-in non-owner must not be allowed to restore backups.
+              with client.session_transaction() as session:
+                  session["role"] = "manager"
+              forbidden_archive = io.BytesIO()
+              with zipfile.ZipFile(forbidden_archive, "w", zipfile.ZIP_DEFLATED) as backup:
+                  backup.write(app.DB_PATH, "james_business.db")
+                  backup.writestr("BACKUP_README.txt", "authorization test")
+              forbidden_archive.seek(0)
+              forbidden_response = client.post(
+                  "/admin/restore",
+                  data={
+                      "confirm_restore": "yes",
+                      "backup_file": (forbidden_archive, "forbidden-backup.zip"),
+                  },
+                  content_type="multipart/form-data",
+                  follow_redirects=False,
+              )
+              assert forbidden_response.status_code == 403, forbidden_response.status_code
+          print("Owner restore, path traversal rejection, and non-owner authorization tests passed.")
           PY
