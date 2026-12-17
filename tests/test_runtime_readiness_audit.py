@@ -1,0 +1,41 @@
+import unittest
+
+from scripts.audit_postgresql_runtime_readiness import audit_source
+
+
+class RuntimeReadinessAuditTests(unittest.TestCase):
+    def test_reports_known_sqlite_runtime_dependencies(self):
+        source = """
+conn = sqlite3.connect(DB_PATH)
+conn.executescript(schema)
+cursor.execute("PRAGMA table_info(products)")
+cursor.execute("SELECT last_insert_rowid()")
+new_id = cursor.lastrowid
+cursor.execute("INSERT OR IGNORE INTO settings(key) VALUES (?)")
+cursor.execute("INSERT OR REPLACE INTO settings(key) VALUES (?)")
+cursor.execute("SELECT * FROM products COLLATE NOCASE")
+cursor.execute("SELECT strftime('%Y', created_at)")
+raise sqlite3.IntegrityError()
+"""
+        labels = [label for _, label in audit_source(source)]
+        self.assertIn("sqlite3 connection", labels)
+        self.assertIn("SQLite executescript", labels)
+        self.assertIn("SQLite PRAGMA", labels)
+        self.assertIn("SQLite generated-ID query", labels)
+        self.assertIn("SQLite lastrowid property", labels)
+        self.assertIn("SQLite INSERT OR IGNORE", labels)
+        self.assertIn("SQLite INSERT OR REPLACE", labels)
+        self.assertIn("SQLite NOCASE collation", labels)
+        self.assertIn("SQLite strftime SQL function", labels)
+        self.assertIn("SQLite exception type", labels)
+
+    def test_returns_line_numbers(self):
+        findings = audit_source("first = 1\nsqlite3.connect(path)")
+        self.assertEqual(findings, [(2, "sqlite3 connection")])
+
+    def test_clean_source_has_no_findings(self):
+        self.assertEqual(audit_source("value = 42\nprint(value)"), [])
+
+
+if __name__ == "__main__":
+    unittest.main()
