@@ -974,9 +974,9 @@ def valid_image_content(filename, data):
     """Check that uploaded image bytes match the allowed filename extension."""
     extension = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     signatures = {
-        "jpg": data.startswith(b"\\xff\\xd8\\xff"),
-        "jpeg": data.startswith(b"\\xff\\xd8\\xff"),
-        "png": data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"),
+        "jpg": data.startswith(b"\xff\xd8\xff"),
+        "jpeg": data.startswith(b"\xff\xd8\xff"),
+        "png": data.startswith(b"\x89PNG\r\n\x1a\n"),
         "webp": (
             len(data) >= 12
             and data.startswith(b"RIFF")
