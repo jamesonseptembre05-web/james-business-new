@@ -167,30 +167,69 @@
       <p>Ajoute foto administratè, madanm, omaj, anivèsè, souvenir, ekip ak reyalizasyon. Ou ka modifye, kache oswa efase chak foto.</p></div>
       <span class="admin-count">{{ special_items|length }} foto</span>
     </div>
-    <form class="admin-form" method="POST" action="{{ url_for('add_special_gallery_item') }}" enctype="multipart/form-data">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <h3>+ Pibliye yon nouvo foto espesyal</h3>
-      <div class="admin-fields">
-        <label>Seksyon
-          <select name="category" required>
-            <option value="">Chwazi seksyon</option>
-            <option value="admin">Administratè</option>
-            <option value="wife">Madanm mwen</option>
-            <option value="tribute">Omaj espesyal</option>
-            <option value="birthday">Anivèsè</option>
-            <option value="memories">Souvenir ak moman espesyal</option>
-            <option value="team">Ekip JAMES BUSINESS</option>
-            <option value="achievements">Reyalizasyon ak siksè</option>
-          </select>
-        </label>
-        <label>Tit foto a <input name="title" required maxlength="140" placeholder="Ekri tit oswa non moun nan"></label>
-        <label>Dat (si genyen) <input type="date" name="event_date"></label>
-        <label class="wide">Deskripsyon / omaj <textarea name="description" maxlength="1200" rows="3" placeholder="Ekri yon dedikasyon oswa detay sou foto a..."></textarea></label>
-        <label class="wide">Foto (JPG, PNG oswa WEBP; 5 MB maksimòm) <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
-      </div>
-      <label class="check-line"><input type="checkbox" name="is_featured"> Mete foto sa kòm foto prensipal seksyon an</label>
-      <button class="admin-submit" type="submit">Pibliye foto espesyal la</button>
-    </form>
+    <section class="admin-form special-gallery-form" id="galri-admin" style="margin-bottom:18px;">
+      <h3>Foto administratè</h3>
+      <p>Espas sa a se sèlman pou foto administratè a.</p>
+      <form method="POST" action="{{ url_for('add_special_gallery_item') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="category" value="admin">
+        <div class="admin-fields">
+          <label>Tit <input name="title" required maxlength="140" placeholder="Tit foto administratè a"></label>
+          <label>Dat (si genyen) <input type="date" name="event_date"></label>
+          <label class="wide">Deskripsyon / mesaj <textarea name="description" maxlength="1200" rows="3" placeholder="Ekri mesaj ou vle parèt la..."></textarea></label>
+          <label class="wide">Foto (JPG, PNG oswa WEBP; 5 MB maksimòm) <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label class="check-line"><input type="checkbox" name="is_featured"> Mete foto sa kòm foto prensipal seksyon an</label>
+        <button class="admin-submit" type="submit">Pibliye foto administratè a</button>
+      </form>
+    </section>
+    <section class="admin-form special-gallery-form" id="galri-wife" style="margin-bottom:18px;">
+      <h3>Foto madanm mwen</h3>
+      <p>Espas apa pou foto madanm ou ak ti deskripsyon ou vle mete.</p>
+      <form method="POST" action="{{ url_for('add_special_gallery_item') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="category" value="wife">
+        <div class="admin-fields">
+          <label>Tit <input name="title" required maxlength="140" placeholder="Tit oswa ti mesaj pou madanm mwen"></label>
+          <label>Dat (si genyen) <input type="date" name="event_date"></label>
+          <label class="wide">Deskripsyon / mesaj <textarea name="description" maxlength="1200" rows="3" placeholder="Ekri mesaj ou vle parèt la..."></textarea></label>
+          <label class="wide">Foto (JPG, PNG oswa WEBP; 5 MB maksimòm) <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label class="check-line"><input type="checkbox" name="is_featured"> Mete foto sa kòm foto prensipal seksyon an</label>
+        <button class="admin-submit" type="submit">Pibliye foto madanm mwen</button>
+      </form>
+    </section>
+    <section class="admin-form special-gallery-form" id="galri-tribute" style="margin-bottom:18px;">
+      <h3>Espas omaj</h3>
+      <p>Mete foto moun ou vle onore ak mesaj omaj pa li.</p>
+      <form method="POST" action="{{ url_for('add_special_gallery_item') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="category" value="tribute">
+        <div class="admin-fields">
+          <label>Tit <input name="title" required maxlength="140" placeholder="Non moun nan oswa tit omaj la"></label>
+          <label>Dat (si genyen) <input type="date" name="event_date"></label>
+          <label class="wide">Mesaj omaj <textarea name="description" maxlength="1200" rows="3" placeholder="Ekri mesaj ou vle parèt la..."></textarea></label>
+          <label class="wide">Foto (JPG, PNG oswa WEBP; 5 MB maksimòm) <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label class="check-line"><input type="checkbox" name="is_featured"> Mete foto sa kòm foto prensipal seksyon an</label>
+        <button class="admin-submit" type="submit">Pibliye omaj la</button>
+      </form>
+    </section>
+    <section class="admin-form special-gallery-form" style="margin-bottom:22px;">
+      <h3>Lòt galri: anivèsè, souvenir, ekip ak reyalizasyon</h3>
+      <form method="POST" action="{{ url_for('add_special_gallery_item') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="admin-fields">
+          <label>Seksyon <select name="category" required><option value="">Chwazi seksyon</option><option value="birthday">Anivèsè</option><option value="memories">Souvenir ak moman espesyal</option><option value="team">Ekip JAMES BUSINESS</option><option value="achievements">Reyalizasyon ak siksè</option></select></label>
+          <label>Tit <input name="title" required maxlength="140"></label>
+          <label>Dat <input type="date" name="event_date"></label>
+          <label class="wide">Deskripsyon <textarea name="description" maxlength="1200" rows="3"></textarea></label>
+          <label class="wide">Foto <input type="file" name="image" required accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"></label>
+        </div>
+        <label class="check-line"><input type="checkbox" name="is_featured"> Foto prensipal seksyon an</label>
+        <button class="admin-submit" type="submit">Pibliye nan lòt galri a</button>
+      </form>
+    </section>
     <div class="admin-product-list">
       {% set category_labels = {'admin':'Administratè','wife':'Madanm mwen','tribute':'Omaj espesyal','birthday':'Anivèsè','memories':'Souvenir ak moman espesyal','team':'Ekip JAMES BUSINESS','achievements':'Reyalizasyon ak siksè'} %}
       {% for item in special_items %}
@@ -209,17 +248,8 @@
           <form class="admin-form compact" method="POST" action="{{ url_for('edit_special_gallery_item', item_id=item.id) }}" enctype="multipart/form-data">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="admin-fields">
-              <label>Seksyon
-                <select name="category" required>
-                  <option value="admin" {% if item.category == 'admin' %}selected{% endif %}>Administratè</option>
-                  <option value="wife" {% if item.category == 'wife' %}selected{% endif %}>Madanm mwen</option>
-                  <option value="tribute" {% if item.category == 'tribute' %}selected{% endif %}>Omaj espesyal</option>
-                  <option value="birthday" {% if item.category == 'birthday' %}selected{% endif %}>Anivèsè</option>
-                  <option value="memories" {% if item.category == 'memories' %}selected{% endif %}>Souvenir ak moman espesyal</option>
-                  <option value="team" {% if item.category == 'team' %}selected{% endif %}>Ekip JAMES BUSINESS</option>
-                  <option value="achievements" {% if item.category == 'achievements' %}selected{% endif %}>Reyalizasyon ak siksè</option>
-                </select>
-              </label>
+              <input type="hidden" name="category" value="{{ item.category }}">
+              <label>Seksyon <strong>{{ category_labels.get(item.category, item.category) }}</strong></label>
               <label>Tit <input name="title" required maxlength="140" value="{{ item.title }}"></label>
               <label>Dat <input type="date" name="event_date" value="{{ item.event_date }}"></label>
               <label class="wide">Deskripsyon / omaj <textarea name="description" maxlength="1200" rows="3">{{ item.description }}</textarea></label>
