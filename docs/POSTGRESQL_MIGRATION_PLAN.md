@@ -134,3 +134,12 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - GitHub Actions passed for commit `417297ee8d039a9b777990db92f7ae10f6e1f6d2`: [run 50132602700](https://github.com/jamesonseptembre05-web/james-business-new/actions/runs/50132602700).
 - The earlier intermediate commits in this test iteration had failing CI runs while the fixture was being brought into alignment; the latest commit above is the verified passing state.
 - This remains static/unit-test verification. No production SQLite backup has been inspected, no PostgreSQL server has been connected, and no Render/Supabase settings or production data have been changed.
+### Privacy-preserving SQLite snapshot manifest (2026-12-17)
+
+- Added `scripts/sqlite_snapshot_manifest.py` to produce a before/after comparison manifest from a verified SQLite backup copy.
+- The script opens the source database in read-only mode, checks SQLite integrity and foreign-key consistency, and requires all nine application tables.
+- For each table it records column names, row count, and a deterministic SHA-256 digest over rows ordered by primary key. It does not include row values, customer names, phone numbers, order contents, or password hashes in the manifest.
+- Example: `python scripts/sqlite_snapshot_manifest.py /path/to/verified-copy.db --output before-migration-manifest.json`.
+- The manifest is a verification aid, not a data exporter or importer. Matching counts and hashes can help prove a copy is exact; differing hashes identify a table requiring investigation without exposing its contents.
+- Added unit tests for privacy, deterministic output, content-change detection, and missing-table rejection. CI now compiles the safety scripts and runs the full test suite.
+- This does not connect to PostgreSQL or change production. A real backup copy and a disposable PostgreSQL test database are still required before implementing or testing record transfer.
