@@ -55,17 +55,21 @@
 
 {% with messages=get_flashed_messages(with_categories=true) %}
   {% if messages %}
+    {% filter localize_html %}
     <div class="messages">
       {% for cat,msg in messages %}
         <div class="msg {{cat}}">{{msg}}</div>
       {% endfor %}
     </div>
+    {% endfilter %}
   {% endif %}
 {% endwith %}
 
+{% filter localize_html %}
 <main>
   {% block content %}{% endblock %}
 </main>
+{% endfilter %}
 
 <footer id="contact">
   <div>
