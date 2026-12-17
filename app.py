@@ -37,7 +37,7 @@ app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
     SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
-    MAX_CONTENT_LENGTH=50 * 1024 * 1024,
+    MAX_CONTENT_LENGTH=150 * 1024 * 1024,
 )
 CSRFProtect(app)
 limiter = Limiter(
@@ -157,6 +157,18 @@ def init_db():
             stock INTEGER NOT NULL DEFAULT 0,
             image TEXT DEFAULT '',
             visible INTEGER DEFAULT 1
+        );
+        CREATE TABLE IF NOT EXISTS special_gallery(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            category TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT DEFAULT '',
+            event_date TEXT DEFAULT '',
+            image TEXT NOT NULL,
+            visible INTEGER NOT NULL DEFAULT 1,
+            is_featured INTEGER NOT NULL DEFAULT 0,
+            sort_order INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT DEFAULT CURRENT_TIMESTAMP
         );
         CREATE TABLE IF NOT EXISTS product_media(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -591,6 +603,23 @@ def gallery():
             "SELECT * FROM products WHERE visible=1 AND image<>'' ORDER BY id DESC"
         ).fetchall()
     return render_template("gallery.html", products=products)
+
+
+@app.get("/galri-espesyal")
+def special_gallery():
+    labels = {
+        "admin": "Administratè", "wife": "Madanm mwen", "tribute": "Omaj espesyal",
+        "birthday": "Anivèsè", "memories": "Souvenir ak moman espesyal",
+        "team": "Ekip JAMES BUSINESS", "achievements": "Reyalizasyon ak siksè",
+    }
+    with connect() as c:
+        rows = c.execute("SELECT * FROM special_gallery WHERE visible=1 ORDER BY is_featured DESC, sort_order,id DESC").fetchall()
+    sections = []
+    for key, label in labels.items():
+        items = [row for row in rows if row["category"] == key]
+        if items:
+            sections.append({"category": key, "label": label, "items": items})
+    return render_template("special_gallery.html", gallery_sections=sections)
 
 
 @app.get("/ekip")
@@ -1145,6 +1174,7 @@ def admin():
             "SELECT COUNT(*) FROM orders WHERE status IN ('Resevwa','An atant')"
         ).fetchone()[0]
         members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
+        special_items = c.execute("SELECT * FROM special_gallery ORDER BY category, is_featured DESC, sort_order,id DESC").fetchall()
         staff = c.execute(
             "SELECT id, username, full_name, role, department, active, created_at, password_changed_at "
             "FROM staff_accounts ORDER BY id DESC"
@@ -1161,7 +1191,8 @@ def admin():
     return render_template("admin.html", products=products, orders=orders,
                            members=members, staff=staff, active_staff=active_staff,
                            tasks=tasks, new_orders_count=new_orders_count,
-                           product_media_by_id=product_media_by_id)
+                           product_media_by_id=product_media_by_id,
+                           special_items=special_items)
 
 
 @app.post("/admin/tasks")
@@ -1425,6 +1456,87 @@ def delete_team_member(member_id):
         except OSError: pass
     flash("Manm ekip la efase.", "success")
     return redirect(url_for("admin") + "#ekip")
+
+
+@app.post("/admin/special-gallery")
+@admin_required
+def add_special_gallery_item():
+    category = request.form.get("category", "")
+    allowed_categories = {"admin", "wife", "tribute", "birthday", "memories", "team", "achievements"}
+    title = request.form.get("title", "").strip()[:140]
+    description = request.form.get("description", "").strip()[:1200]
+    event_date = request.form.get("event_date", "").strip()[:10]
+    image_file = request.files.get("image")
+    if category not in allowed_categories or not title or not image_file or not image_file.filename:
+        flash("Chwazi seksyon an, mete yon tit ak yon foto.", "error")
+        return redirect(url_for("admin") + "#galri-espesyal")
+    error = check_image_upload(image_file)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("admin") + "#galri-espesyal")
+    try:
+        image = save_image(image_file, "special-gallery")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin") + "#galri-espesyal")
+    with connect() as c:
+        featured = 1 if request.form.get("is_featured") == "on" else 0
+        c.execute("INSERT INTO special_gallery(category,title,description,event_date,image,is_featured) VALUES(?,?,?,?,?,?)",
+                  (category, title, description, event_date, image, featured))
+    flash("Foto espesyal la pibliye.", "success")
+    return redirect(url_for("admin") + "#galri-espesyal")
+
+
+@app.post("/admin/special-gallery/<int:item_id>/edit")
+@admin_required
+def edit_special_gallery_item(item_id):
+    title = request.form.get("title", "").strip()[:140]
+    description = request.form.get("description", "").strip()[:1200]
+    event_date = request.form.get("event_date", "").strip()[:10]
+    image_file = request.files.get("image")
+    if not title:
+        flash("Tit la obligatwa.", "error")
+        return redirect(url_for("admin") + "#galri-espesyal")
+    error = check_image_upload(image_file)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("admin") + "#galri-espesyal")
+    with connect() as c:
+        row = c.execute("SELECT image FROM special_gallery WHERE id=?", (item_id,)).fetchone()
+        if not row:
+            abort(404)
+        try:
+            image = save_image(image_file, "special-gallery") or row["image"]
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("admin") + "#galri-espesyal")
+        c.execute("UPDATE special_gallery SET title=?,description=?,event_date=?,image=?,is_featured=? WHERE id=?",
+                  (title, description, event_date, image, 1 if request.form.get("is_featured") == "on" else 0, item_id))
+    flash("Souvenir la modifye.", "success")
+    return redirect(url_for("admin") + "#galri-espesyal")
+
+
+@app.post("/admin/special-gallery/<int:item_id>/visibility")
+@admin_required
+def toggle_special_gallery_visibility(item_id):
+    with connect() as c:
+        result = c.execute("UPDATE special_gallery SET visible=CASE visible WHEN 1 THEN 0 ELSE 1 END WHERE id=?", (item_id,))
+        if not result.rowcount:
+            abort(404)
+    return redirect(url_for("admin") + "#galri-espesyal")
+
+
+@app.post("/admin/special-gallery/<int:item_id>/delete")
+@admin_required
+def delete_special_gallery_item(item_id):
+    with connect() as c:
+        row = c.execute("SELECT image FROM special_gallery WHERE id=?", (item_id,)).fetchone()
+        if not row:
+            abort(404)
+        c.execute("DELETE FROM special_gallery WHERE id=?", (item_id,))
+    remove_local_upload(row["image"])
+    flash("Foto espesyal la efase.", "success")
+    return redirect(url_for("admin") + "#galri-espesyal")
 
 
 @app.post("/admin/product")
