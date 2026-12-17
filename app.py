@@ -309,6 +309,40 @@ def init_db():
             WHERE name='Moulin Modèl 180' AND price=14000
         """)
 
+        # Add the three existing Supabase product photos to Model 180 once.
+        supabase_url = os.environ.get(
+            "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
+        ).rstrip("/")
+        bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
+        model_180 = c.execute(
+            "SELECT id, image FROM products WHERE name='Moulin Modèl 180' ORDER BY id LIMIT 1"
+        ).fetchone()
+        if model_180:
+            photo_names = [
+                "1913bf98ad3f66a49eff7b06_20260718_125814.jpg",
+                "8a62dc2058bdc6c43be5e375_20260727_073426.jpg",
+                "d88427e8f1752df38b04c516_9bdfcd9f145248b49aab22c8784860b3.jpg",
+            ]
+            photo_urls = [
+                f"{supabase_url}/storage/v1/object/public/{bucket}/products/{name}"
+                for name in photo_names
+            ]
+            for position, photo_url in enumerate(photo_urls, start=1):
+                c.execute(
+                    """INSERT INTO product_media(product_id, media_type, media_url, sort_order)
+                       SELECT ?, 'image', ?, ?
+                       WHERE NOT EXISTS (
+                           SELECT 1 FROM product_media
+                           WHERE product_id=? AND media_url=?
+                       )""",
+                    (model_180["id"], photo_url, position, model_180["id"], photo_url),
+                )
+            if not model_180["image"]:
+                c.execute(
+                    "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
+                    (photo_urls[0], model_180["id"]),
+                )
+
 
 init_db()
 
