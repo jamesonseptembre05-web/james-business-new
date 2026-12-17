@@ -1,6 +1,7 @@
 import unittest
+from pathlib import Path
 
-from scripts.audit_postgresql_runtime_readiness import audit_source
+from scripts.audit_postgresql_runtime_readiness import ROOT, audit_source
 
 
 class RuntimeReadinessAuditTests(unittest.TestCase):
@@ -35,6 +36,12 @@ raise sqlite3.IntegrityError()
 
     def test_clean_source_has_no_findings(self):
         self.assertEqual(audit_source("value = 42\nprint(value)"), [])
+
+    def test_staging_does_not_activate_postgresql_factory_in_app(self):
+        app_source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertNotRegex(app_source, r"(?m)^\s*(?:from\s+db_factory\s+import|import\s+db_factory)")
+        self.assertNotIn("create_connection(", app_source)
+        self.assertIn("sqlite3.connect(DB_PATH)", app_source)
 
 
 if __name__ == "__main__":
