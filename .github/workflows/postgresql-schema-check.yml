@@ -1,0 +1,24 @@
+name: PostgreSQL migration static checks
+
+on:
+  push:
+    branches:
+      - staging/postgresql-adapter
+  pull_request:
+    branches:
+      - staging/postgresql-adapter
+
+jobs:
+  schema-static-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validator
+        run: python -m py_compile scripts/validate_postgresql_schema.py
+      - name: Validate PostgreSQL schema structure
+        run: python scripts/validate_postgresql_schema.py
