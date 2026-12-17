@@ -21,6 +21,7 @@ os.environ["SECRET_KEY"] = "isolated-test-secret"
 os.environ["BACKUP_API_TOKEN"] = "isolated-test-token-" + ("x" * 40)
 
 import app as application  # noqa: E402
+REAL_ADD_SUPABASE_STORAGE_TO_ZIP = application.add_supabase_storage_to_zip
 
 
 class BackupRestoreRouteTests(unittest.TestCase):
@@ -105,6 +106,28 @@ class BackupRestoreRouteTests(unittest.TestCase):
         with patch.object(application, "BACKUP_MAX_UNCOMPRESSED_BYTES", 16):
             with self.assertRaises(ValueError):
                 self.client.get("/admin/backup")
+
+    def test_supabase_backup_rejects_unsafe_object_names(self):
+        response = io.BytesIO(b'[{"name":"../escape","id":"file-id","metadata":{}}]')
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "https://storage.example.test",
+            "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+            "SUPABASE_BUCKET": "products",
+        }), patch.object(application, "urlopen", return_value=response):
+            with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+                with self.assertRaises(ValueError):
+                    REAL_ADD_SUPABASE_STORAGE_TO_ZIP(archive)
+
+    def test_supabase_backup_bounds_listing_response(self):
+        response = io.BytesIO(b" " * (application.BACKUP_SUPABASE_LIST_RESPONSE_BYTES + 1))
+        with patch.dict(os.environ, {
+            "SUPABASE_URL": "https://storage.example.test",
+            "SUPABASE_SERVICE_ROLE_KEY": "test-key",
+            "SUPABASE_BUCKET": "products",
+        }), patch.object(application, "urlopen", return_value=response):
+            with zipfile.ZipFile(io.BytesIO(), "w") as archive:
+                with self.assertRaises(ValueError):
+                    REAL_ADD_SUPABASE_STORAGE_TO_ZIP(archive)
 
     def test_automatic_backup_rejects_missing_or_wrong_token(self):
         with patch.dict(os.environ, {"BACKUP_API_TOKEN": "isolated-test-token-" + ("x" * 40)}):
