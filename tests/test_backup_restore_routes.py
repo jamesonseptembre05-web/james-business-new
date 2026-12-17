@@ -92,6 +92,13 @@ class BackupRestoreRouteTests(unittest.TestCase):
 
 
 
+    def test_request_limit_covers_maximum_advertised_product_media_batch(self):
+        advertised_maximum = (5 + 10 * 5 + 3 * 45) * 1024 * 1024
+        self.assertGreaterEqual(
+            application.app.config["MAX_CONTENT_LENGTH"],
+            advertised_maximum,
+        )
+
     def test_image_upload_size_limit_reads_only_limit_plus_one(self):
         upload = type("Upload", (), {})()
         upload.filename = "large.jpg"
