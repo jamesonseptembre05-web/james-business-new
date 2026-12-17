@@ -22,6 +22,7 @@ jobs:
         run: |
           python - <<'PY'
           import app
+          import io
           client = app.app.test_client()
           response = client.get("/health")
           assert response.status_code == 200, response.status_code
