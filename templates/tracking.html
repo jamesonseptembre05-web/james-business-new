@@ -10,9 +10,9 @@
   <form class="admin-form" method="POST" action="{{ url_for('order_tracking') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('order_number') }}
-      <input type="number" name="order_id" min="1" step="1" required placeholder="Egzanp: 25">
+      <input type="number" name="order_id" min="1" step="1" required placeholder="{{ t('order_example') }}">
     </label>
-    <label>Nimewo telefòn ou
+    <label>{{ t('phone_label') }}
       <input type="tel" name="phone" required autocomplete="tel" placeholder="{{ t('phone_used') }}">
     </label>
     <button class="admin-submit" type="submit">{{ t('verify_order') }}</button>
@@ -20,16 +20,16 @@
   {% if order %}
   <section class="admin-section" style="margin-top:22px;">
     <div class="admin-section-head">
-      <div><span class="eyebrow">KÒMANN #{{ order.id }}</span><h2>{{ order.status }}</h2>
+      <div><span class="eyebrow">{{ t('order_prefix') }} #{{ order.id }}</span><h2>{{ display_text(order.status) }}</h2>
         <p>{{ t('thanks') }} {{ order.customer }}. {{ t('latest_order_info') }}</p>
       </div>
-      <span class="status-chip">{{ order.payment_status or 'An atant' }}</span>
+      <span class="status-chip">{{ display_text(order.payment_status or 'An atant') }}</span>
     </div>
     <div class="admin-order-grid">
       <div><small>{{ t('product') }}</small><b>{{ order.items }}</b></div>
       <div><small>{{ t('order_date') }}</small><b>{{ order.created_at }}</b></div>
-      <div><small>{{ t('order_status') }}</small><b>{{ order.status }}</b></div>
-      <div><small>{{ t('payment_status') }}</small><b>{{ order.payment_status or 'An atant' }}</b></div>
+      <div><small>{{ t('order_status') }}</small><b>{{ display_text(order.status) }}</b></div>
+      <div><small>{{ t('payment_status') }}</small><b>{{ display_text(order.payment_status or 'An atant') }}</b></div>
     </div>
     <p style="margin-top:16px;">{{ t('contact_question') }}</p>
   </section>
