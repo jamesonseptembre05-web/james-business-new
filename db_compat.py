@@ -216,9 +216,9 @@ class HybridConnection:
             statement = statement[:-1].rstrip()
         if ";" in statement:
             raise ValueError("Only one INSERT statement is supported")
-        if not re.match(r"^INSERT\\s+INTO\\b", statement, flags=re.IGNORECASE):
+        if not re.match(r"^INSERT\s+INTO\b", statement, flags=re.IGNORECASE):
             raise ValueError("insert_returning_id only accepts INSERT INTO statements")
-        if re.search(r"\\bRETURNING\\b", statement, flags=re.IGNORECASE):
+        if re.search(r"\bRETURNING\b", statement, flags=re.IGNORECASE):
             raise ValueError("Do not pass a statement that already has RETURNING")
         cursor = self.execute(statement + ' RETURNING "' + id_column + '"', params)
         row = cursor.fetchone()
