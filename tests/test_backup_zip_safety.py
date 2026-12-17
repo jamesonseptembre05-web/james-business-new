@@ -42,6 +42,19 @@ class UploadWalkTests(unittest.TestCase):
             self.assertEqual(found[0][0], file_path)
             self.assertEqual(found[0][1], Path("products/photo.webp"))
 
+    def test_rejects_upload_root_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            actual = base / "actual"
+            actual.mkdir()
+            link = base / "uploads-link"
+            try:
+                link.symlink_to(actual, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("Symlinks are unavailable on this platform")
+            with self.assertRaises(ValueError):
+                list(iter_regular_files(link))
+
     def test_rejects_file_symlink(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory) / "uploads"
