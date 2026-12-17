@@ -785,7 +785,7 @@ def order_tracking():
     if request.method == "POST":
         searched = True
         order_id = request.form.get("order_id", "").strip()
-        phone_digits = re.sub(r"\\D", "", request.form.get("phone", ""))
+        phone_digits = re.sub(r"\D", "", request.form.get("phone", ""))
         if not order_id.isdigit() or len(order_id) > 10 or len(phone_digits) < 8:
             flash("Antre nimewo kòmann lan ak telefòn ou kòrèkteman.", "error")
         else:
@@ -795,7 +795,7 @@ def order_tracking():
                     "FROM orders WHERE id=?",
                     (int(order_id),),
                 ).fetchone()
-            if candidate and re.sub(r"\\D", "", candidate["phone"])[-8:] == phone_digits[-8:]:
+            if candidate and re.sub(r"\D", "", candidate["phone"])[-8:] == phone_digits[-8:]:
                 order = candidate
             else:
                 flash("Nou pa jwenn kòmann sa a ak enfòmasyon ou bay yo.", "error")
