@@ -1,5 +1,17 @@
 # PostgreSQL migration plan (staging only)
 
+### Generated IDs during application migration
+
+PostgreSQL callers must use an explicit `INSERT ... RETURNING id` path wherever
+the current SQLite application reads `last_insert_rowid()`. The staging-only
+`HybridConnection.insert_returning_id()` helper now appends a validated
+`RETURNING` clause to one `INSERT INTO` statement and returns the generated
+identifier. It rejects non-INSERT statements, multi-statement SQL, existing
+`RETURNING` clauses, and unsafe identifier names. This helper is not wired
+into `app.py`; the existing order/task routes still use SQLite semantics and
+must remain unchanged until route-level PostgreSQL tests cover their complete
+transactions and side effects.
+
 ## Safety boundary
 
 - This document applies to `staging/postgresql-adapter` only.
