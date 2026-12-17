@@ -10,6 +10,18 @@ TABLES = (
     "team_members", "staff_accounts", "staff_tasks", "staff_notifications",
 )
 
+REQUIRED_COLUMNS = {
+    "products": {"id", "name", "category", "description", "price", "stock", "image", "visible", "price_visible"},
+    "special_gallery": {"id", "category", "title", "description", "event_date", "image", "visible", "is_featured", "sort_order", "created_at"},
+    "product_media": {"id", "product_id", "media_type", "media_url", "sort_order", "created_at"},
+    "orders": {"id", "customer", "phone", "address", "method", "reference", "items", "total", "status", "created_at", "payment_status", "proof_image", "color", "proposed_price", "final_price", "customer_message", "payer_name", "payer_phone", "receipt_token", "whatsapp", "discovery_source", "customer_rating", "testimonial", "testimonial_consent", "would_recommend", "delivered_by", "delivered_at"},
+    "settings": {"key", "value"},
+    "team_members": {"id", "name", "role", "bio", "image", "visible"},
+    "staff_accounts": {"id", "username", "full_name", "role", "department", "password_hash", "active", "created_at", "password_changed_at"},
+    "staff_tasks": {"id", "title", "description", "assigned_to", "status", "due_date", "created_at"},
+    "staff_notifications": {"id", "staff_id", "message", "task_id", "created_at"},
+}
+
 CHECKS = (
     ("product_media.product_id", "SELECT COUNT(*) FROM product_media m LEFT JOIN products p ON p.id=m.product_id WHERE p.id IS NULL"),
     ("staff_tasks.assigned_to", "SELECT COUNT(*) FROM staff_tasks t LEFT JOIN staff_accounts s ON s.id=t.assigned_to WHERE s.id IS NULL"),
@@ -26,10 +38,21 @@ def inspect_database(connection):
         )
     }
     report = {"counts": {}, "problems": []}
+    integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+    if integrity != "ok":
+        report["problems"].append(f"SQLite integrity_check: {integrity}")
     for table in TABLES:
         if table not in existing:
             report["problems"].append(f"Missing required table: {table}")
             continue
+        columns = {
+            row[1] for row in connection.execute(f'PRAGMA table_info("{table}")')
+        }
+        missing_columns = sorted(REQUIRED_COLUMNS[table] - columns)
+        if missing_columns:
+            report["problems"].append(
+                f"Missing required columns in {table}: {', '.join(missing_columns)}"
+            )
         report["counts"][table] = connection.execute(
             f'SELECT COUNT(*) FROM "{table}"'
         ).fetchone()[0]
