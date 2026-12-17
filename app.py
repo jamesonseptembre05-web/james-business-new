@@ -385,9 +385,21 @@ def allowed_file(filename):
 def image_url(value):
     if not value:
         return ""
-    value = str(value)
+    value = str(value).strip()
     if value.startswith(("https://", "http://")):
         return value
+
+    # Sipòte ansyen foto lokal yo san chanje fason yo te konn parèt.
+    # Pou chemen ki soti nan Supabase (egzanp products/foto.jpg),
+    # konstwi URL piblik bucket la olye Flask chèche yo nan static/uploads.
+    supabase_url = os.environ.get(
+        "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
+    ).rstrip("/")
+    bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
+    normalized = value.lstrip("/")
+    if normalized.startswith(("products/", "team/", "payments/", "special-gallery/")):
+        return f"{supabase_url}/storage/v1/object/public/{bucket}/{quote(normalized, safe='/')}"
+
     return url_for("static", filename="uploads/" + value)
 
 
