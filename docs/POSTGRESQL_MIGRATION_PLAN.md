@@ -95,3 +95,11 @@ This inventory is a source review, not a runtime test. It does not modify applic
 - This is a schema-compatibility adjustment only. It does not migrate or normalize records and does not prove runtime PostgreSQL behavior.
 - The regression test fixture for the schema validator was corrected after its first CI run failed because its test replacement string did not match the actual SQL line. The corrected commit's GitHub Actions run completed successfully: [run 50126707598](https://github.com/jamesonseptembre05-web/james-business-new/actions/runs/50126707598).
 - The adjusted DDL is still awaiting a PostgreSQL parser/runtime test against a disposable database. Production remains on SQLite; no Render settings, live data, or Supabase objects were changed.
+
+
+## Nullability regression coverage (2026-12-17)
+
+- Added a regression test for the SQLite columns that are nullable in the current live schema, including optional product descriptions/images, order metadata, timestamps, staff-task descriptions, and notification task IDs.
+- The test checks that the PostgreSQL DDL does not accidentally add `NOT NULL` to those columns, preventing a schema-only migration from rejecting existing NULL values.
+- GitHub Actions completed successfully for commit `1a1ddbd5ed7ecf974de15cb4229a21e7e823b8b6`: [run 50127208748](https://github.com/jamesonseptembre05-web/james-business-new/actions/runs/50127208748).
+- This remains static regression coverage. A live PostgreSQL parser/runtime test and a copy-based data migration test are still required; neither is available in this environment. No production deployment or database changes were made.
