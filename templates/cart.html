@@ -15,7 +15,7 @@
         </a>
         <div class="product-info">
           <h3>{{ p.name }}</h3><p>{{ p.description }}</p>
-          <strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}Pri sou demann{% endif %}</strong>
+          <strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask_price') }}{% endif %}</strong>
           <label style="display:block;margin-top:12px;">{{ t('quantity') }}</label>
           <input type="number" name="qty_{{ p.id }}" value="{{ entry.quantity }}" min="1" max="100" required style="width:100%;padding:10px;">
           <button class="btn" type="submit" formaction="{{ url_for('cart_remove', product_id=p.id) }}" formmethod="POST" style="margin-top:8px;background:#a83232;">{{ t('remove_product') }}</button>
@@ -27,7 +27,7 @@
   </form>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
     <a class="btn" href="{{ url_for('cart_checkout') }}">{{ t('continue_checkout') }}</a>
-    <form method="POST" action="{{ url_for('cart_clear') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit" style="background:#555;">Vide panye a</button></form>
+    <form method="POST" action="{{ url_for('cart_clear') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn" type="submit" style="background:#555;">{{ t('cart_clear') }}</button></form>
   </div>
   <p>{{ t('final_price_note') }}</p>
   {% else %}
