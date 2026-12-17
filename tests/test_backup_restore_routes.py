@@ -148,6 +148,15 @@ class BackupRestoreRouteTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.mimetype, "application/zip")
+        with zipfile.ZipFile(io.BytesIO(response.data)) as archive:
+            self.assertIn("james_business.db", archive.namelist())
+            self.assertIn("BACKUP_README.txt", archive.namelist())
+
+    def test_backup_enforces_total_entry_limit(self):
+        (self.upload_dir / "one.webp").write_bytes(b"one")
+        with patch.object(application, "BACKUP_MAX_ENTRIES", 2):
+            with self.assertRaises(ValueError):
+                self.client.get("/admin/backup")
 
     def test_restore_accepts_valid_isolated_database_and_upload(self):
         replacement_db = self.root / "replacement.db"
