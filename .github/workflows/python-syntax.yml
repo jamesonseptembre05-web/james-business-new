@@ -1,4 +1,4 @@
-name: Python syntax check
+name: Python syntax and smoke tests
 
 on:
   push:
@@ -7,12 +7,24 @@ on:
     branches: [main]
 
 jobs:
-  syntax:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install application dependencies
+        run: pip install -r requirements.txt
       - name: Compile application
         run: python -m py_compile app.py
+      - name: Test application startup and health endpoint
+        run: |
+          python - <<'PY'
+          import app
+          client = app.app.test_client()
+          response = client.get("/health")
+          assert response.status_code == 200, response.status_code
+          assert response.get_json() == {"status": "ok"}
+          print("Application startup and /health check passed.")
+          PY
