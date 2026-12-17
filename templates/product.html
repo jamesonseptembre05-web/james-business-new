@@ -4,11 +4,26 @@
 <div class="inner-page product-page">
   <a class="back-link" href="{{ url_for('shop') }}">← Retounen nan boutik la</a>
   <section class="product-detail-layout">
-    <div class="product-detail-visual">
-      {% if product.image %}
-        <img src="{{ image_url(product.image) }}" alt="{{ product.name }}">
-      {% else %}
-        <div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
+    <div class="product-detail-gallery">
+      <div class="product-detail-visual">
+        {% if product.image %}
+          <img src="{{ image_url(product.image) }}" alt="{{ product.name }}">
+        {% else %}
+          <div class="placeholder"><span>⚙</span><small>JAMES BUSINESS</small></div>
+        {% endif %}
+      </div>
+      {% if media %}
+      <div class="product-media-grid">
+        {% for item in media %}
+          {% if item.media_type == "image" %}
+            <a href="{{ image_url(item.media_url) }}" target="_blank" rel="noopener"><img src="{{ image_url(item.media_url) }}" alt="Foto {{ product.name }}"></a>
+          {% elif item.media_type == "video" %}
+            <video controls preload="metadata" playsinline><source src="{{ image_url(item.media_url) }}"></video>
+          {% else %}
+            <iframe src="{{ video_embed_url(item.media_url) }}" title="Videyo {{ product.name }}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+          {% endif %}
+        {% endfor %}
+      </div>
       {% endif %}
     </div>
     <div class="product-detail-copy">
