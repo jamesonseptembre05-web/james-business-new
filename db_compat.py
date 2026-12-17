@@ -129,3 +129,45 @@ class HybridRow:
 
     def as_dict(self):
         return dict(self.items())
+
+
+class HybridCursor:
+    """Wrap a DB-API cursor and return HybridRow objects from fetch methods.
+
+    This adapter is deliberately independent of Flask/app.py. It preserves the
+    cursor metadata and rowcount used by existing code while making PostgreSQL
+    result rows support both numeric and named indexing.
+    """
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    @property
+    def description(self):
+        return self._cursor.description
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    def _row(self, values):
+        if values is None:
+            return None
+        return HybridRow(self._cursor.description, values)
+
+    def fetchone(self):
+        return self._row(self._cursor.fetchone())
+
+    def fetchmany(self, size=None):
+        rows = self._cursor.fetchmany() if size is None else self._cursor.fetchmany(size)
+        return [self._row(row) for row in rows]
+
+    def fetchall(self):
+        return [self._row(row) for row in self._cursor.fetchall()]
+
+    def __iter__(self):
+        for row in self._cursor:
+            yield self._row(row)
+
+    def close(self):
+        return self._cursor.close()
