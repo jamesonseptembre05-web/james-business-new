@@ -291,7 +291,7 @@ FINAL_TRANSLATIONS = {
   "cart_clear":"Vide panye a","cart_quantity_prefix":"Kantite","order_example":"Egzanp: 25","phone_label":"Nimewo telefòn ou",
   "order_prefix":"KÒMANN","not_specified":"Pa presize","delivery_confirmed_by_team":"Ekip JAMES BUSINESS ap konfime dat livrezon an.",
   "paid_total":"Total peye","whatsapp_label":"WhatsApp","eye_show":"Montre modpas la","eye_hide":"Kache modpas la",
-  "default_business_address":"Delmas 33, toupre Hôpital La Paix","friend_family":"Zanmi oswa fanmi","previous_customer":"Mwen te deja achte",
+  "default_business_address":"Delmas 33, toupre Lopital La Paix","friend_family":"Zanmi oswa fanmi","previous_customer":"Mwen te deja achte",
   "yes":"Wi","no":"Non",
   "receipt_whatsapp_message":"Bonjou {{ customer }}, men resi elektwonik JAMES BUSINESS pou kòmann JB-{{ order_id }}: {{ url }}",
   "photo_label":"Foto","video_label":"Videyo"
@@ -916,7 +916,7 @@ def inject_settings():
             "An atant": "An atant", "Ap prepare": "Ap prepare",
             "La puissance au service de votre récolte": "Pisans lan nan sèvis rekòt ou.",
             "La puissance au service de votre récolte.": "Pisans lan nan sèvis rekòt ou.",
-            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, toupre Hôpital La Paix",
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, toupre Lopital La Paix",
             "An preparasyon": "An preparasyon", "An pwosesis": "An pwosesis",
             "Livre": "Livre", "Anile": "Anile", "Verifye": "Verifye", "Resevwa": "Resevwa",
             "Pa verifye": "Pa verifye", "À payer à la livraison": "Peye lè yo livre",
