@@ -70,45 +70,51 @@ jobs:
 
           print("Automatic backup authorization and ZIP content tests passed.")
 
-          # Exercise owner-only restoration with a valid archive and verify restored files.
+          # Exercise owner-only restoration in a fresh temporary directory.
           import shutil
           import sqlite3
           from datetime import datetime, timezone
 
-          restore_archive = io.BytesIO()
-          with sqlite3.connect(app.DB_PATH) as db:
-              db.execute("CREATE TABLE restore_ci_marker (value TEXT)")
-              db.execute("INSERT INTO restore_ci_marker VALUES ('restored')")
-          with zipfile.ZipFile(restore_archive, "w", zipfile.ZIP_DEFLATED) as backup:
-              backup.write(app.DB_PATH, "james_business.db")
-              backup.writestr("uploads/restored-check.txt", "restore test")
-              backup.writestr("BACKUP_README.txt", "CI restore test")
-          restore_archive.seek(0)
+          with tempfile.TemporaryDirectory() as restore_temp_dir:
+              app.DB_PATH = str(Path(restore_temp_dir) / "restore_business.db")
+              app.UPLOAD_DIR = Path(restore_temp_dir) / "uploads"
+              app.UPLOAD_DIR.mkdir()
+              app.init_db()
 
-          app.app.config["WTF_CSRF_ENABLED"] = False
-          with client.session_transaction() as session:
-              session["admin"] = True
-              session["role"] = "owner"
-              session["authenticated_at"] = datetime.now(timezone.utc).timestamp()
+              restore_archive = io.BytesIO()
+              with sqlite3.connect(app.DB_PATH) as db:
+                  db.execute("CREATE TABLE restore_ci_marker (value TEXT)")
+                  db.execute("INSERT INTO restore_ci_marker VALUES ('restored')")
+              with zipfile.ZipFile(restore_archive, "w", zipfile.ZIP_DEFLATED) as backup:
+                  backup.write(app.DB_PATH, "james_business.db")
+                  backup.writestr("uploads/restored-check.txt", "restore test")
+                  backup.writestr("BACKUP_README.txt", "CI restore test")
+              restore_archive.seek(0)
 
-          restore_response = client.post(
-              "/admin/restore",
-              data={
-                  "confirm_restore": "yes",
-                  "backup_file": (restore_archive, "ci-backup.zip"),
-              },
-              content_type="multipart/form-data",
-              follow_redirects=False,
-          )
-          assert restore_response.status_code == 302, restore_response.status_code
-          with sqlite3.connect(app.DB_PATH) as db:
-              marker = db.execute("SELECT value FROM restore_ci_marker").fetchone()
-              assert marker == ("restored",), marker
-          assert (app.UPLOAD_DIR / "restored-check.txt").read_text(encoding="utf-8") == "restore test"
+              app.app.config["WTF_CSRF_ENABLED"] = False
+              with client.session_transaction() as session:
+                  session["admin"] = True
+                  session["role"] = "owner"
+                  session["authenticated_at"] = datetime.now(timezone.utc).timestamp()
 
-          # Keep the CI runner clean; restoration safety copies are test artifacts.
-          safety_dir = app.ROOT / ".restore_safety"
-          if safety_dir.exists():
-              shutil.rmtree(safety_dir)
+              restore_response = client.post(
+                  "/admin/restore",
+                  data={
+                      "confirm_restore": "yes",
+                      "backup_file": (restore_archive, "ci-backup.zip"),
+                  },
+                  content_type="multipart/form-data",
+                  follow_redirects=False,
+              )
+              assert restore_response.status_code == 302, restore_response.status_code
+              with sqlite3.connect(app.DB_PATH) as db:
+                  marker = db.execute("SELECT value FROM restore_ci_marker").fetchone()
+                  assert marker == ("restored",), marker
+              assert (app.UPLOAD_DIR / "restored-check.txt").read_text(encoding="utf-8") == "restore test"
+
+              # Keep the CI runner clean; restoration safety copies are test artifacts.
+              safety_dir = app.ROOT / ".restore_safety"
+              if safety_dir.exists():
+                  shutil.rmtree(safety_dir)
           print("Owner-authorized backup restoration test passed.")
           PY
