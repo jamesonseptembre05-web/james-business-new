@@ -362,6 +362,12 @@
         <div class="admin-order-grid">
           <div><small>Kliyan</small><b>{{ order.customer }}</b></div>
           <div><small>Telefòn</small><b>{{ order.phone }}</b></div>
+          <div><small>WhatsApp</small><b>{{ order.whatsapp or order.phone }}</b></div>
+          <div><small>Kijan kliyan an jwenn nou</small><b>{{ order.discovery_source or 'Pa presize' }}</b></div>
+          <div><small>Nòt sit la</small><b>{% if order.customer_rating %}{{ '★' * order.customer_rating }} ({{ order.customer_rating }}/5){% else %}Pa bay nòt{% endif %}</b></div>
+          <div><small>Temwayaj kliyan an</small><b>{{ order.testimonial or 'Pa bay temwayaj' }}</b></div>
+          <div><small>Pèmisyon pou pibliye</small><b>{% if order.testimonial and order.testimonial_consent %}Wi{% else %}Non{% endif %}</b></div>
+          <div><small>Ta konseye nou</small><b>{{ order.would_recommend or 'Pa reponn' }}</b></div>
           <div><small>Adrès</small><b>{{ order.address }}</b></div>
           <div><small>Pwodwi</small><b>{{ order.items }}</b></div>
           <div><small>Koulè kliyan an vle</small><b>{{ order.color or 'Pa presize' }}</b></div>
