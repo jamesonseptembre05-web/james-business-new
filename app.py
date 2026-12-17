@@ -296,6 +296,7 @@ def init_db():
             "business_name": "JAMES BUSINESS",
             "slogan": "La puissance au service de votre récolte",
             "address": "Delmas 33, toupre Hôpital La Paix",
+            "whatsapp": "4782 71 34",
             "moncash": "4782 71 34",
             "natcash": "3369 99 16",
             "account_name": "Septembre Jameson",
@@ -1979,7 +1980,7 @@ def order_status(oid):
 @admin_required
 def save_settings():
     allowed = {
-        "business_name", "slogan", "address",
+        "business_name", "slogan", "address", "whatsapp",
         "moncash", "natcash", "account_name",
     }
     with connect() as c:
