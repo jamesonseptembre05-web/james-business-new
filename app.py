@@ -1016,7 +1016,8 @@ def save_image(file, folder="misc"):
     if not allowed_file(file.filename):
         raise ValueError("Fòma foto a pa aksepte. Itilize JPG, PNG oswa WEBP.")
     name = secrets.token_hex(12) + "_" + secure_filename(file.filename)
-    data = file.read()
+    # Read only one byte beyond the limit before rejecting an oversized image.
+    data = file.read(5 * 1024 * 1024 + 1)
     if len(data) > 5 * 1024 * 1024:
         raise ValueError("Foto a twò gwo. Limit la se 5 MB.")
     if not valid_image_content(file.filename, data):
