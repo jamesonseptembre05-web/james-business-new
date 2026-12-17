@@ -1284,7 +1284,7 @@ def inject_settings():
             "Livre": "Livre", "Anile": "Anile", "Verifye": "Verifye", "Resevwa": "Resevwa",
             "Pa verifye": "Pa verifye", "À payer à la livraison": "Peye lè yo livre",
             "Apre validasyon": "Apre validasyon", "Lajan kach (nan men)": "Lajan kach (nan men)",
-            "Espèces (remise en main propre)": "Lajan kach (nan men)"
+            "Espèces (remise en main propre)": "Lajan kach (nan men)",
             "Delmas 33, toupre Lopital La Paix": "Delmas 33, toupre Lopital La Paix",
             "La puissance au service de votre récolte.": "Pisans lan nan sèvis rekòt ou.",
         },
@@ -1299,7 +1299,7 @@ def inject_settings():
             "Espèces (remise en main propre)": "Cash (in person)",
             "Pisans lan nan sèvis rekòt ou.": "Power serving your harvest.",
             "La puissance au service de votre récolte": "Power serving your harvest.",
-            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, near Hôpital La Paix"
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, near Hôpital La Paix",
             "Delmas 33, toupre Lopital La Paix": "Delmas 33, near Hôpital La Paix",
             "La puissance au service de votre récolte.": "Power serving your harvest.",
         },
@@ -1314,7 +1314,7 @@ def inject_settings():
             "Espèces (remise en main propre)": "Efectivo (en persona)",
             "Pisans lan nan sèvis rekòt ou.": "La potencia al servicio de su cosecha.",
             "La puissance au service de votre récolte": "La potencia al servicio de su cosecha.",
-            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, cerca del Hospital La Paix"
+            "Delmas 33, toupre Hôpital La Paix": "Delmas 33, cerca del Hospital La Paix",
             "Delmas 33, toupre Lopital La Paix": "Delmas 33, cerca del Hospital La Paix",
             "La puissance au service de votre récolte.": "La potencia al servicio de su cosecha.",
         },
