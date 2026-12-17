@@ -26,7 +26,20 @@ jobs:
           response = client.get("/health")
           assert response.status_code == 200, response.status_code
           assert response.get_json() == {"status": "ok"}
-          print("Application startup and /health check passed.")
+
+          # A database without the required application tables must not report healthy.
+          import tempfile
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as health_temp_dir:
+              original_db_path = app.DB_PATH
+              app.DB_PATH = str(Path(health_temp_dir) / "empty.db")
+              try:
+                  unhealthy = client.get("/health")
+                  assert unhealthy.status_code == 503, unhealthy.status_code
+                  assert unhealthy.get_json() == {"status": "error", "database": "not_ready"}
+              finally:
+                  app.DB_PATH = original_db_path
+          print("Application startup and healthy/unhealthy database health checks passed.")
 
           # Verify automatic backups are private and contain the SQLite database and local uploads.
           import io
