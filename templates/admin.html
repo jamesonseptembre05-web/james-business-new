@@ -24,6 +24,7 @@
     <a class="admin-submit" style="display:inline-block;text-decoration:none" href="{{ url_for('download_backup') }}">Telechaje sovgad la ↓</a>
     <div class="admin-form" style="margin-top:18px;">
       <h3>Retabli yon sovgad</h3>
+      <p class="muted">Atansyon: restorasyon sa a ranplase bazdone ak fichye lokal yo. Li pa modifye foto/videyo ki nan Supabase; fichye Supabase ki deja la yo rete san chanjman.</p>
       <p><strong>Atansyon:</strong> operasyon sa a ap ranplase bazdone ak foto ki sou sit la ak sa ki nan ZIP ou chwazi a. Fè yon backup resan anvan ou kontinye.</p>
       <form method="POST" action="{{ url_for('restore_backup') }}" enctype="multipart/form-data" onsubmit="return confirm('Ou sèten ou vle ranplase done aktyèl sit la ak backup sa a?');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
