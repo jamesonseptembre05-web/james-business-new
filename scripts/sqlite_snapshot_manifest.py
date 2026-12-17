@@ -96,7 +96,7 @@ def main():
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 
-    rendered = json.dumps(manifest, indent=2, ensure_ascii=False) + "\\n"
+    rendered = json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.write_text(rendered, encoding="utf-8")
         print(f"Manifest written: {args.output}")
