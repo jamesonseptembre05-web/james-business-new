@@ -65,3 +65,8 @@ The existing Supabase Storage bucket remains the photo/media store; moving relat
 - This SQL has **not** been executed against PostgreSQL yet. No PostgreSQL server credentials are available in this workflow, so syntax/runtime, constraint behavior, and idempotent second-run checks remain pending.
 - The application still uses SQLite; this migration file is not wired into startup and does not change the live site.
 - No SQLite data has been copied. No database credentials, Render environment settings, Supabase objects, or production data were changed.
+
+## Latest static verification
+- The schema definition was checked against all nine expected tables and their required columns; the identity-primary-key and SQLite-syntax checks reported no issues in the reviewed schema text.
+- A GitHub Actions workflow was added to repeat the validator checks on pushes and pull requests to this staging branch.
+- This is static verification only. It does not prove that PostgreSQL accepts the SQL, that the application works with PostgreSQL, or that existing data can be migrated safely.
