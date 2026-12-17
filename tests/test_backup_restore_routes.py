@@ -91,6 +91,28 @@ class BackupRestoreRouteTests(unittest.TestCase):
             self.assertEqual(archive.read("uploads/nested/photo.webp"), b"photo-data")
 
 
+
+    def test_image_upload_size_limit_reads_only_limit_plus_one(self):
+        upload = type("Upload", (), {})()
+        upload.filename = "large.jpg"
+        upload.mimetype = "image/jpeg"
+        upload.stream = io.BytesIO(b"x" * 100)
+        with patch.object(application, "MAX_IMAGE_UPLOAD_BYTES", 8):
+            with self.assertRaisesRegex(ValueError, "5 MB"):
+                application.save_image(upload)
+        self.assertEqual(upload.stream.tell(), 9)
+
+    def test_video_upload_size_limit_reads_only_limit_plus_one(self):
+        upload = type("Upload", (), {})()
+        upload.filename = "large.mp4"
+        upload.mimetype = "video/mp4"
+        upload.stream = io.BytesIO(b"x" * 100)
+        with patch.object(application, "MAX_VIDEO_UPLOAD_BYTES", 8):
+            with self.assertRaisesRegex(ValueError, "45 MB"):
+                application.save_video(upload)
+        self.assertEqual(upload.stream.tell(), 9)
+
+
     def test_backup_fails_closed_when_local_upload_cannot_be_read(self):
         photo = self.upload_dir / "unreadable.webp"
         photo.write_bytes(b"photo-data")
