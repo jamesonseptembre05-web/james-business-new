@@ -13,11 +13,8 @@ TABLES = (
 )
 
 
-def _table_columns(sql, table, dialect):
-    if dialect == "sqlite":
-        pattern = rf"CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+{re.escape(table)}\\s*\\((.*?)\\n\\s*\\);"
-    else:
-        pattern = rf"CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+{re.escape(table)}\\s*\\((.*?)\\n\\);"
+def _table_columns(sql, table):
+    pattern = rf"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+{re.escape(table)}\s*\((.*?)\n\s*\);"
     match = re.search(pattern, sql, re.I | re.S)
     if not match:
         return None
@@ -26,7 +23,7 @@ def _table_columns(sql, table, dialect):
         line = line.strip().rstrip(",")
         if not line:
             continue
-        first = re.match(r"([a-z_][a-z0-9_]*)\\s+", line, re.I)
+        first = re.match(r"([a-z_][a-z0-9_]*)\s+", line, re.I)
         if first and first.group(1).lower() not in {
             "constraint", "foreign", "primary", "unique", "check", "exclude"
         }:
@@ -37,14 +34,14 @@ def _table_columns(sql, table, dialect):
 def extract_sqlite_schema(app_source):
     result = {}
     for table in TABLES:
-        columns = _table_columns(app_source, table, "sqlite")
+        columns = _table_columns(app_source, table)
         if columns is None:
             raise ValueError(f"SQLite CREATE TABLE missing for {table}")
         result[table] = columns
 
-    # app.py evolves older SQLite databases through explicit add_column calls.
+    # Include incremental columns added to existing SQLite installations.
     for table, column in re.findall(
-        r'add_column\\(c,\\s*["\\']([a-z_]+)["\\'],\\s*["\\']([a-z_]+)["\\']',
+        r"""add_column\(c,\s*["']([a-z_]+)["'],\s*["']([a-z_]+)["']""",
         app_source,
         re.I,
     ):
@@ -56,7 +53,7 @@ def extract_sqlite_schema(app_source):
 def extract_postgresql_schema(sql):
     result = {}
     for table in TABLES:
-        columns = _table_columns(sql, table, "postgresql")
+        columns = _table_columns(sql, table)
         if columns is None:
             raise ValueError(f"PostgreSQL CREATE TABLE missing for {table}")
         result[table] = columns
@@ -92,6 +89,6 @@ if __name__ == "__main__":
         POSTGRES_SCHEMA.read_text(encoding="utf-8"),
     )
     if problems:
-        print("\\n".join(f"ERROR: {problem}" for problem in problems))
+        print("\n".join(f"ERROR: {problem}" for problem in problems))
         sys.exit(1)
     print(f"SQLite/PostgreSQL column parity passed ({len(TABLES)} tables).")
