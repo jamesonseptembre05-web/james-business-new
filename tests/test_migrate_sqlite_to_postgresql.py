@@ -49,13 +49,13 @@ class MigrationRunnerSafetyTests(unittest.TestCase):
 
     def test_empty_target_is_accepted(self):
         columns = {table: ["id", "name"] for table in COPY_ORDER}
-        cursor = FakeCursor({table: [(name, "NO") for name in names] for table, names in columns.items()})
+        cursor = FakeCursor({table: [(name, "YES" if name == "id" else "NO") for name in names] for table, names in columns.items()})
         verify_empty_target(cursor, columns)
 
     def test_nonempty_target_is_rejected(self):
         columns = {table: ["id", "name"] for table in COPY_ORDER}
         cursor = FakeCursor(
-            {table: [(name, "NO") for name in names] for table, names in columns.items()},
+            {table: [(name, "YES" if name == "id" else "NO") for name in names] for table, names in columns.items()},
             {"orders": 1},
         )
         with self.assertRaisesRegex(ValueError, "not empty"):
