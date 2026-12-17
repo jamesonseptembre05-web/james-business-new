@@ -18,6 +18,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install Flask route-test dependencies
+        run: pip install Flask==3.1.1 Flask-WTF==1.2.2 Flask-Limiter==3.12
       - name: Compile validator
         run: python -m py_compile scripts/validate_postgresql_schema.py scripts/preflight_sqlite_migration.py scripts/sqlite_snapshot_manifest.py scripts/compare_sqlite_manifests.py scripts/validate_schema_parity.py scripts/migrate_sqlite_to_postgresql.py scripts/audit_postgresql_runtime_readiness.py db_factory.py
       - name: Run SQL compatibility unit tests
