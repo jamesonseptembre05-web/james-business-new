@@ -15,7 +15,7 @@ No application route, upload, database, Supabase object, or production setting w
 
 - Using only the basename prevents a stored value such as `../../outside.txt` from directly selecting a parent-directory path; deletion is resolved under `UPLOAD_DIR`.
 - HTTP(S) URLs are intentionally retained, so Supabase Storage objects are not removed by this helper.
-- The helper does not verify that the target is a regular file, nor does it explicitly defend against a symlink already present inside `UPLOAD_DIR`. The current random upload names reduce guessability but do not replace filesystem-level symlink protection.
+- The helper does not check that the target is a regular file. On POSIX filesystems, `Path.unlink()` removes the directory entry itself rather than following a final-component symlink to delete its target; a symlink entry with the selected basename could therefore itself be removed. This is different from following the symlink and deleting its target. The behavior should still be covered by a platform-specific test, and the configured `UPLOAD_DIR` must remain trusted.
 - URL detection is prefix-based and case-sensitive. Non-HTTP values are treated as local filenames; callers should not pass arbitrary untrusted strings.
 - Cleanup errors are silently ignored, so database deletion/replacement can succeed while a local file remains.
 
@@ -46,7 +46,7 @@ Before changing cleanup behavior, add isolated tests for:
 1. Empty values and ordinary generated local filenames.
 2. HTTP and HTTPS URLs, confirming no local deletion and no remote request.
 3. Traversal-like values, confirming only a basename under the upload directory can be targeted.
-4. Symlink entries inside the upload directory, establishing the intended safe behavior.
+4. Symlink entries inside the upload directory, confirming that cleanup removes only the selected directory entry and never the symlink target on supported POSIX deployments.
 5. Missing files and permission errors, confirming cleanup remains non-fatal where required.
 6. Special-gallery edit with unchanged image, replacement local image, replacement Supabase URL, and database failure.
 7. Special-gallery delete with local and Supabase-backed images.
