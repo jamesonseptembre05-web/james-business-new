@@ -1,3 +1,4 @@
+import re
 import unittest
 from pathlib import Path
 
@@ -41,6 +42,37 @@ class PostgreSQLSchemaValidationTests(unittest.TestCase):
         broken = self.schema.replace("BEGIN;", "-- transaction removed")
         errors = validate(broken)
         self.assertTrue(any("explicit transaction" in e for e in errors))
+
+    def test_preserves_nullable_columns_from_sqlite_schema(self):
+        nullable_columns = {
+            "products": {"category", "description", "image", "visible"},
+            "special_gallery": {"description", "event_date", "created_at"},
+            "orders": {"status", "created_at", "proof_image", "color", "customer_message",
+                       "payer_name", "payer_phone", "receipt_token", "whatsapp",
+                       "discovery_source", "testimonial", "would_recommend",
+                       "delivered_by", "delivered_at"},
+            "team_members": {"bio", "image"},
+            "staff_accounts": {"created_at", "password_changed_at"},
+            "staff_tasks": {"description", "due_date", "created_at"},
+            "staff_notifications": {"task_id", "created_at"},
+        }
+        for table, columns in nullable_columns.items():
+            with self.subTest(table=table):
+                match = re.search(
+                    rf"CREATE TABLE IF NOT EXISTS {table} \((.*?)\n\);",
+                    self.schema,
+                    re.S | re.I,
+                )
+                self.assertIsNotNone(match)
+                declarations = {
+                    line.strip().split()[0].lower(): line.strip().upper()
+                    for line in match.group(1).splitlines()
+                    if line.strip() and not line.strip().startswith(("FOREIGN KEY", "CHECK"))
+                }
+                for column in columns:
+                    with self.subTest(column=column):
+                        self.assertIn(column, declarations)
+                        self.assertNotIn("NOT NULL", declarations[column])
 
 
 if __name__ == "__main__":
