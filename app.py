@@ -1319,6 +1319,8 @@ def inject_settings():
             "La puissance au service de votre récolte.": "La potencia al servicio de su cosecha.",
         },
         "fr": {
+            "Delmas 33, toupre Lopital La Paix": "Delmas 33, près de l’Hôpital La Paix",
+            "La puissance au service de votre récolte.": "La puissance au service de votre récolte.",
             "An atant": "En attente", "Ap prepare": "En préparation",
             "Pisans lan nan sèvis rekòt ou.": "La puissance au service de votre récolte.",
             "La puissance au service de votre récolte": "La puissance au service de votre récolte.",
@@ -3077,5 +3079,3 @@ def manifest():
 
 if __name__ == "__main__":
     app.run(debug=False)
-            "Delmas 33, toupre Lopital La Paix": "Delmas 33, près de l’Hôpital La Paix",
-            "La puissance au service de votre récolte.": "La puissance au service de votre récolte.",
