@@ -916,7 +916,7 @@ def inject_settings():
             "La puissance au service de votre récolte.": "Pisans lan nan sèvis rekòt ou.",
             "Delmas 33, toupre Hôpital La Paix": "Delmas 33, toupre Hôpital La Paix",
             "An preparasyon": "An preparasyon", "An pwosesis": "An pwosesis",
-            "Livre": "Livre", "Anile": "Anile", "Verifye": "Verifye",
+            "Livre": "Livre", "Anile": "Anile", "Verifye": "Verifye", "Resevwa": "Resevwa",
             "Pa verifye": "Pa verifye", "À payer à la livraison": "Peye lè yo livre",
             "Apre validasyon": "Apre validasyon", "Lajan kach (nan men)": "Lajan kach (nan men)",
             "Espèces (remise en main propre)": "Lajan kach (nan men)"
@@ -927,7 +927,7 @@ def inject_settings():
             "La puissance au service de votre récolte": "La puissance au service de votre récolte.",
             "Delmas 33, toupre Hôpital La Paix": "Delmas 33, près de l’Hôpital La Paix",
             "An preparasyon": "En préparation", "An pwosesis": "En cours de traitement",
-            "Livre": "Livré", "Anile": "Annulée", "Verifye": "Vérifié",
+            "Livre": "Livré", "Anile": "Annulée", "Verifye": "Vérifié", "Resevwa": "Reçue",
             "Pa verifye": "Non vérifié", "À payer à la livraison": "À payer à la livraison",
             "Apre validasyon": "Après validation", "Lajan kach (nan men)": "Espèces (remise en main propre)",
             "Espèces (remise en main propre)": "Espèces (remise en main propre)"
@@ -1029,11 +1029,18 @@ def gallery():
 
 @app.get("/galri-espesyal")
 def special_gallery():
-    labels = {
-        "admin": "Administratè", "wife": "Madanm mwen", "tribute": "Omaj espesyal",
-        "birthday": "Anivèsè", "memories": "Souvenir ak moman espesyal",
-        "team": "Ekip JAMES BUSINESS", "achievements": "Reyalizasyon ak siksè",
-    }
+    if session.get("language", "ht") == "fr":
+        labels = {
+            "admin": "Administrateur", "wife": "Mon épouse", "tribute": "Hommage spécial",
+            "birthday": "Anniversaire", "memories": "Souvenirs et moments spéciaux",
+            "team": "Équipe JAMES BUSINESS", "achievements": "Réalisations et réussites",
+        }
+    else:
+        labels = {
+            "admin": "Administratè", "wife": "Madanm mwen", "tribute": "Omaj espesyal",
+            "birthday": "Anivèsè", "memories": "Souvni ak moman espesyal",
+            "team": "Ekip JAMES BUSINESS", "achievements": "Reyalizasyon ak siksè",
+        }
     with connect() as c:
         rows = c.execute("SELECT * FROM special_gallery WHERE visible=1 ORDER BY is_featured DESC, sort_order,id DESC").fetchall()
     sections = []
