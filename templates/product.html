@@ -36,6 +36,11 @@
         <div class="detail-price">Pri sou demann</div>
       {% endif %}
       <a href="{{ url_for('order', product_id=product.id) }}" class="btn detail-order-btn">{{ t('order_now') }} →</a>
+      <form method="POST" action="{{ url_for('cart_add', product_id=product.id) }}" style="margin-top:10px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>Kantite <input type="number" name="quantity" value="1" min="1" max="100" required style="width:75px;padding:8px;"></label>
+        <button class="btn" type="submit" style="background:#123e68;margin-top:8px;">Ajoute nan panye 🛒</button>
+      </form>
       <p class="detail-help">Ou bezwen plis enfòmasyon? Kontakte ekip nou an anvan ou pase kòmann.</p>
       <a class="detail-contact-link" href="{{ url_for('contact') }}">Kontakte nou</a>
     </div>
