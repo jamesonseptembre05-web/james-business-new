@@ -30,6 +30,18 @@ raise sqlite3.IntegrityError()
         self.assertIn("SQLite strftime SQL function", labels)
         self.assertIn("SQLite exception type", labels)
 
+    def test_does_not_misclassify_python_datetime_strftime(self):
+        source = """
+stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+delivered_at = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
+cursor.execute("UPDATE staff_accounts SET changed_at=strftime('%Y-%m-%d','now')")
+"""
+        findings = audit_source(source)
+        self.assertEqual(
+            findings,
+            [(4, "SQLite strftime SQL function")],
+        )
+
     def test_returns_line_numbers(self):
         findings = audit_source("first = 1\nsqlite3.connect(path)")
         self.assertEqual(findings, [(2, "sqlite3 connection")])
@@ -39,7 +51,7 @@ raise sqlite3.IntegrityError()
 
     def test_staging_does_not_activate_postgresql_factory_in_app(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
-        self.assertNotRegex(app_source, r"(?m)^\s*(?:from\s+db_factory\s+import|import\s+db_factory)")
+        self.assertNotRegex(app_source, r"(?m)^\\s*(?:from\\s+db_factory\\s+import|import\\s+db_factory)")
         self.assertNotIn("create_connection(", app_source)
         self.assertIn("sqlite3.connect(DB_PATH)", app_source)
 
