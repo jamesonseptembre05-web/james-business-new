@@ -538,7 +538,7 @@
             <span>Gade foto prèv peman ↗</span>
           </a>
         {% else %}
-          {% if order.method == 'Lajan kach (nan men)' %}
+          {% if order.method == 'Lajan kach (nan men)' or order.payment_status == 'À payer à la livraison' %}
             <p class="status-chip">Peman kach: kliyan an ap peye lè livrezon. Pa bezwen prèv peman.</p>
           {% elif order.method == 'Apre validasyon' %}
             <p class="status-chip">Pa bezwen prèv peman kounye a; tann konfimasyon pri a.</p>
