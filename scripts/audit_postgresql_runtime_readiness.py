@@ -22,7 +22,9 @@ PATTERNS = (
     ("SQLite INSERT OR IGNORE", re.compile(r"\bINSERT\s+OR\s+IGNORE\b", re.I)),
     ("SQLite INSERT OR REPLACE", re.compile(r"\bINSERT\s+OR\s+REPLACE\b", re.I)),
     ("SQLite NOCASE collation", re.compile(r"\bCOLLATE\s+NOCASE\b", re.I)),
-    ("SQLite strftime SQL function", re.compile(r"\bstrftime\s*\(", re.I)),
+    # Exclude Python's object.method call (datetime.strftime); match SQL's
+    # bare strftime(...) function only.
+    ("SQLite strftime SQL function", re.compile(r"(?<!\.)\bstrftime\s*\(", re.I)),
     ("SQLite exception type", re.compile(r"\bsqlite3\.IntegrityError\b")),
 )
 
