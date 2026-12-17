@@ -1850,6 +1850,7 @@ def cart_checkout():
                 f'{entry["product"]["name"]} x {entry["quantity"]}'
                 for entry in items
             )[:2000]
+            receipt_token = secrets.token_urlsafe(32)
             with connect() as c:
                 c.execute("""
                     INSERT INTO orders
@@ -1860,14 +1861,14 @@ def cart_checkout():
                     VALUES (?, ?, ?, ?, ?, ?, 0, '', 0, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, '', 0, '', 0, '')
                 """, (
                     customer, phone, address, method, reference, item_text, message,
-                    proof_image, payer_name, payer_phone, secrets.token_urlsafe(32),
+                    proof_image, payer_name, payer_phone, receipt_token,
                     "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp,
                 ))
                 order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
             session["cart"] = {}
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes."), "success")
-            return redirect(url_for("home"))
+            return redirect(url_for("customer_receipt", token=receipt_token))
     return render_template("cart_order.html", items=items)
 
 
