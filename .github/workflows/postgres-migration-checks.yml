@@ -12,6 +12,20 @@ on:
 jobs:
   static-checks:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: james_business_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d james_business_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -25,5 +39,7 @@ jobs:
         run: python -c "import psycopg; print('psycopg', psycopg.__version__)"
       - name: Compile migration utilities
         run: python -m py_compile app.py migrations/copy_sqlite_to_postgres.py migrations/validate_sqlite_backup.py migrations/postgres_compat.py migrations/postgres_backup.py
-      - name: Run schema safety tests
+      - name: Run schema safety and disposable PostgreSQL integration tests
+        env:
+          TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/james_business_test
         run: python -m unittest discover -s tests -v
