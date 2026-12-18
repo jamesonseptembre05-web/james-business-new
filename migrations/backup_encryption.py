@@ -10,7 +10,7 @@ import os
 
 from cryptography.fernet import Fernet, InvalidToken
 
-MAGIC = b"JAMES-BUSINESS-ENCRYPTED-BACKUP-V1\\n"
+MAGIC = b"JAMES-BUSINESS-ENCRYPTED-BACKUP-V1\n"
 
 
 class BackupEncryptionError(ValueError):
@@ -33,7 +33,7 @@ def _fernet(key: str | bytes | None = None) -> Fernet:
 
 def encrypt_backup_payload(archive_bytes: bytes, *, key: str | bytes | None = None) -> bytes:
     """Return a versioned, authenticated encrypted backup container."""
-    if not isinstance(archive_bytes, bytes) or not archive_bytes.startswith(b"PK\\x03\\x04"):
+    if not isinstance(archive_bytes, bytes) or not archive_bytes.startswith(b"PK\x03\x04"):
         raise BackupEncryptionError("Done backup la pa yon achiv ZIP ki valab.")
     return MAGIC + _fernet(key).encrypt(archive_bytes)
 
@@ -49,6 +49,6 @@ def decrypt_backup_payload(payload: bytes, *, key: str | bytes | None = None) ->
         raise BackupEncryptionError(
             "Kle a pa koresponn oswa backup la modifye/domaje."
         ) from error
-    if not archive_bytes.startswith(b"PK\\x03\\x04"):
+    if not archive_bytes.startswith(b"PK\x03\x04"):
         raise BackupEncryptionError("Kontni backup dechifre a pa yon ZIP valab.")
     return archive_bytes
