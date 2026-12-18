@@ -2393,6 +2393,21 @@ def admin_payment_proof(oid):
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
+def _encrypted_backup_response(archive_buffer, stamp):
+    """Return an authenticated encrypted archive or fail closed with HTTP 503."""
+    try:
+        encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
+    except BackupEncryptionError:
+        abort(503, description="Sovgad chifre a pa disponib; kle sekirite a pa konfigire kòrèkteman.")
+    return send_file(
+        io.BytesIO(encrypted_payload),
+        mimetype="application/octet-stream",
+        as_attachment=True,
+        download_name=f"james_business_backup_{stamp}.zip",
+        max_age=0,
+    )
+
+
 def _prepare_uploaded_backup(path):
     """Decrypt a current backup in place; retain explicit legacy ZIP restore support."""
     payload = Path(path).read_bytes()
@@ -2598,14 +2613,7 @@ def download_backup():
                 "Keep this ZIP private because it contains customer and business data.\n"
             )
 
-    encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
-    return send_file(
-        io.BytesIO(encrypted_payload),
-        mimetype="application/octet-stream",
-        as_attachment=True,
-        download_name=f"james_business_backup_{stamp}.zip",
-        max_age=0,
-    )
+    return _encrypted_backup_response(archive_buffer, stamp)
 
 
 @app.get("/api/automatic-backup")
@@ -2650,14 +2658,7 @@ def automatic_backup():
                 f"Private payment-proof files included: {private_supabase_count}\n"
                 "Keep this ZIP private because it contains customer and business data.\n"
             )
-    encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
-    return send_file(
-        io.BytesIO(encrypted_payload),
-        mimetype="application/octet-stream",
-        as_attachment=True,
-        download_name=f"james_business_backup_{stamp}.zip",
-        max_age=0,
-    )
+    return _encrypted_backup_response(archive_buffer, stamp)
 
 
 @app.get("/admin")
