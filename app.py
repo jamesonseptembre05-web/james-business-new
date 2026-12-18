@@ -26,6 +26,7 @@ from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from migrations.postgres_compat import integrity_error_types, validate_database_backend
+from migrations.supabase_storage_restore import restore_supabase_storage_from_zip
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
@@ -2445,6 +2446,43 @@ def restore_backup():
     finally:
         shutil.rmtree(temp_dir, ignore_errors=True)
 
+    return redirect(url_for("admin") + "#sovgad")
+
+
+@app.post("/admin/restore-supabase-storage")
+@owner_required
+def restore_supabase_storage():
+    """Restore only Supabase Storage objects from a private backup ZIP."""
+    backup_file = request.files.get("storage_backup_file")
+    if not backup_file or not backup_file.filename:
+        flash("Chwazi fichye ZIP sovgad la anvan.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if not backup_file.filename.lower().endswith(".zip"):
+        flash("Fichye a dwe yon ZIP backup JAMES BUSINESS.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if request.form.get("confirm_storage_restore") != "yes":
+        flash("Konfime restorasyon foto ak videyo Supabase yo anvan.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+
+    temp_dir = Path(tempfile.mkdtemp(prefix="storage_restore_", dir=str(ROOT)))
+    try:
+        zip_path = temp_dir / "storage_backup.zip"
+        backup_file.save(zip_path)
+        with zipfile.ZipFile(zip_path, "r") as archive:
+            infos = archive.infolist()
+            if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
+                raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
+            if archive.testzip() is not None:
+                raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
+            count = restore_supabase_storage_from_zip(archive)
+        flash(
+            f"{count} fichye Supabase retabli. Foto ki te deja egziste yo pa t ranplase.",
+            "success",
+        )
+    except (zipfile.BadZipFile, OSError, ValueError, RuntimeError) as error:
+        flash(f"Restorasyon Supabase la pa fèt: {error}", "error")
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
     return redirect(url_for("admin") + "#sovgad")
 
 
