@@ -61,7 +61,7 @@ class CustomerDataPrivacyTests(unittest.TestCase):
 
     def test_non_owner_cannot_open_payment_proof_endpoint(self):
         client = application.app.test_client()
-        with client.session_transaction() as session:
+        with client.session_transaction(base_url="https://localhost") as session:
             session["admin"] = True
             session["role"] = "codirector"
         with patch.object(application, "account_is_active", return_value=True):
