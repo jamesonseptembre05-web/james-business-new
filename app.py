@@ -684,6 +684,11 @@ def connect():
     return c
 
 
+def utc_timestamp_text():
+    """Return a millisecond UTC timestamp using the format stored by SQLite."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+
 def add_column(c, table, name, definition):
     columns = [r["name"] for r in c.execute(f"PRAGMA table_info({table})")]
     if name not in columns:
@@ -1714,7 +1719,7 @@ def shop():
             tuple(params),
         ).fetchall()
         categories = c.execute(
-            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY category COLLATE NOCASE"
+            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY LOWER(category)"
         ).fetchall()
     return render_template("shop.html", products=products, search=search,
                            selected_category=category,
@@ -2194,9 +2199,9 @@ def manager_reset_staff_password(staff_id):
     with connect() as c:
         result = c.execute("""
             UPDATE staff_accounts
-            SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now')
+            SET password_hash=?, password_changed_at=?
             WHERE id=? AND role='employee' AND department=?
-        """, (generate_password_hash(password), staff_id, session.get("department", "")))
+        """, (generate_password_hash(password), utc_timestamp_text(), staff_id, session.get("department", "")))
         if result.rowcount == 0:
             abort(404)
     flash("Modpas la reset; ansyen sesyon an sispann mache.", "success")
@@ -2294,7 +2299,7 @@ def employee_change_password():
             return redirect(url_for("employee_dashboard"))
         c.execute(
             "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
-            (generate_password_hash(new_password), session["user_id"]),
+            (generate_password_hash(new_password), utc_timestamp_text(), session["user_id"]),
         )
         changed = c.execute(
             "SELECT password_changed_at FROM staff_accounts WHERE id=?",
@@ -2709,7 +2714,7 @@ def reset_staff_password(staff_id):
         person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
         result = c.execute(
             "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
-            (generate_password_hash(password), staff_id),
+            (generate_password_hash(password), utc_timestamp_text(), staff_id),
         )
         if result.rowcount == 0:
             abort(404)
