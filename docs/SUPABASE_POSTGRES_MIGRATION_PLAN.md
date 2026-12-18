@@ -83,7 +83,7 @@ This audit is based on source inspection only. No PostgreSQL connection, Supabas
 - It reports only row counts; it does not print customer/staff records, change the source file, or connect to Supabase.
 - It must be run against a fresh verified backup before the data-copy utility is considered.
 - A GitHub Actions workflow is active at `.github/workflows/postgres-migration-checks.yml`; it compiles the application and migration utilities and runs the unit tests on pushes to this branch and pull requests.
-- Earlier workflow runs passed the initial schema and utility checks. The latest SQL-adapter tests are being verified separately. Neither the backup validator nor the data-copy script has been run against the user's real database.
+- The latest GitHub Actions runs for the SQL-adapter and startup-guard commits completed successfully. These CI runs execute compilation and unit tests only. Neither the backup validator nor the data-copy script has been run against the user's real database.
 
 ## Exact source-schema comparison
 
