@@ -4,7 +4,7 @@ Official JAMES BUSINESS website built with Flask.
 
 ## Application checks
 
-The GitHub Actions workflow runs Python compilation and application smoke tests on pushes and pull requests to `main`. It checks startup, database health, upload validation and size limits, and automatic-backup/restore protections.
+The GitHub Actions workflow runs Python compilation and application smoke tests on pushes to `main` and `prepare/supabase-postgres-migration`, and on pull requests to `main`. On the migration branch it also tests that repeated database initialization preserves existing product prices, custom products, business settings, and seeded product media. The workflow checks startup, database health, upload validation and size limits, and automatic-backup/restore protections.
 
 ## Runtime configuration
 
