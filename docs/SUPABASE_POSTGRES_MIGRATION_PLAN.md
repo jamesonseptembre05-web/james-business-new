@@ -109,3 +109,14 @@ The current SQLite `init_db()` definitions and its later `add_column()` migratio
 - GitHub Actions run for commit `43865339e69e403db17db0b5754a665770804625` completed successfully. The workflow compiles `app.py` and migration utilities and runs the unit-test suite.
 - The compatibility helper is not yet used by the running Flask app. SQLite remains the active backend in production and on the migration branch.
 - Remaining high-risk work: PostgreSQL startup/schema validation; PostgreSQL exception mapping; health checks; redesign and tests for owner backup/restore and scheduled backup; then full route/workflow tests before any Render configuration change.
+
+
+## PostgreSQL backup groundwork (isolated; not wired to routes)
+
+- Added `migrations/postgres_backup.py` with a versioned JSON backup envelope for all nine application tables.
+- Each table section records the exact expected columns, row count, and SHA-256 checksum. Validation rejects missing/extra tables, schema mismatch, row-shape mismatch, unsupported format versions, and checksum changes.
+- The restore helper is deliberately restricted to an entirely empty PostgreSQL schema. It checks all target tables before inserting anything, inserts in foreign-key-safe order, and resets identity sequences after importing IDs.
+- Restore must run inside one database transaction; any insert or sequence error must roll the whole operation back.
+- Unit tests cover empty backups, a representative product row, missing tables, wrong columns, tampering, and unsupported versions.
+- This helper does not yet create ZIP files, include uploads/Supabase Storage objects, or replace the existing SQLite-only owner backup/restore endpoints. It has not been run against a real PostgreSQL database.
+- Before route integration, still required: test export/restore against a disposable PostgreSQL database, implement a separate explicit replacement restore with a verified pre-restore snapshot (not silent overwrite), add archive-size/path protections for media, and confirm private off-site retention. No scheduled backup is active until the owner installs and authorizes the Google Apps Script and configures its token.
