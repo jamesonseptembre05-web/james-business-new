@@ -7,6 +7,7 @@ from migrations.postgres_compat import (
     PostgresConnection,
     hybrid_row_factory,
     qmark_to_format,
+    connect_postgres,
 )
 
 
@@ -168,6 +169,20 @@ class ConnectionAdapterTests(unittest.TestCase):
         db = PostgresConnection(FakeConnection())
         db.__enter__()
         self.assertEqual(db.__exit__(None, None, None), "closed")
+
+
+
+    def test_connect_postgres_disables_prepared_statements_for_supabase_poolers(self):
+        import psycopg
+        fake_connection = object()
+        with patch("psycopg.connect", return_value=fake_connection) as connect:
+            wrapped = connect_postgres("postgresql://example.invalid/db")
+        connect.assert_called_once_with(
+            "postgresql://example.invalid/db",
+            row_factory=hybrid_row_factory,
+            prepare_threshold=None,
+        )
+        self.assertIs(wrapped._connection, fake_connection)
 
 
 class DatabaseErrorCompatibilityTests(unittest.TestCase):
