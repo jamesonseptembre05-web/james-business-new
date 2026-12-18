@@ -3197,9 +3197,13 @@ def health():
         with connect() as c:
             for table in required_tables:
                 # Table names are fixed above; SELECT 1 works on SQLite and PostgreSQL.
-                c.execute(f"SELECT 1 FROM {table} LIMIT 0")
+                try:
+                    c.execute(f"SELECT 1 FROM {table} LIMIT 0")
+                except Exception:
+                    app.logger.exception("Health check found a missing or unreadable table: %s", table)
+                    return {"status": "error", "database": "not_ready"}, 503
     except Exception:
-        app.logger.exception("Health check could not verify the application database")
+        app.logger.exception("Health check could not connect to the application database")
         return {"status": "error", "database": "unavailable"}, 503
     return {"status": "ok"}
 
