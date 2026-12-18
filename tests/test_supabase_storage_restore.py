@@ -24,6 +24,7 @@ class SupabaseStorageRestoreTests(unittest.TestCase):
             "SUPABASE_URL": "https://example.supabase.co",
             "SUPABASE_SERVICE_ROLE_KEY": "test-only-secret",
             "SUPABASE_BUCKET": "james-business-photos",
+            "SUPABASE_PRIVATE_BUCKET": "james-business-private",
         })
         self.env.start()
 
@@ -115,6 +116,21 @@ class SupabaseStorageRestoreTests(unittest.TestCase):
             )
             self.assertEqual(response.status_code, 302)
             restore.assert_not_called()
+
+
+    def test_restores_private_payment_proofs_to_separate_bucket(self):
+        requests = []
+        def fake(request, timeout=60):
+            requests.append(request)
+            return io.BytesIO(b"ok")
+        with make_archive([("supabase-private/payments/proof.jpg", b"image")]) as archive:
+            self.assertEqual(
+                restore_supabase_storage_from_zip(
+                    archive, archive_prefix="supabase-private",
+                    bucket_env="SUPABASE_PRIVATE_BUCKET", urlopen_fn=fake,
+                ), 1
+            )
+        self.assertIn("/james-business-private/payments/proof.jpg", requests[0].full_url)
 
 
 if __name__ == "__main__":
