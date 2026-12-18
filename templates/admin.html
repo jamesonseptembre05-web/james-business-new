@@ -609,7 +609,7 @@
   <section class="admin-section" id="biznis">
     <div class="admin-section-head"><div><span class="eyebrow">KONFIGIRASYON</span><h2>Enfòmasyon biznis la</h2>
       <p>Modifye enfòmasyon ki parèt nan pye paj sit la.</p></div></div>
-    <form class="admin-form" method="POST" action="{{ url_for('save_settings') }}">
+    <form class="admin-form" method="POST" enctype="multipart/form-data" action="{{ url_for('save_settings') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="admin-fields">
         <label>Non biznis <input name="business_name" value="{{ biz.get('business_name','JAMES BUSINESS') }}" maxlength="250"></label>
@@ -622,6 +622,14 @@
         <label class="wide">Espesyal / Pwomosyon (sa kliyan yo ap wè)
           <textarea name="special_offer" maxlength="1000" rows="3" placeholder="Egzanp: Rabè espesyal sou Moulin Modèl 180 jiska vandredi...">{{ biz.get('special_offer','') }}</textarea>
           <small>Ekri òf espesyal la la. Kite chan an vid lè pa gen pwomosyon.</small>
+        </label>
+        <label class="wide">Foto pwomosyon (JPG, PNG oswa WEBP; 5 MB maksimòm)
+          <input type="file" name="special_offer_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+          {% if biz.get('special_offer_image') %}<small>Foto aktyèl la:</small><img class="special-admin-preview" src="{{ image_url(biz.get('special_offer_image')) }}" alt="Foto pwomosyon aktyèl la">{% endif %}
+        </label>
+        <label class="wide">Videyo pwomosyon (MP4, WEBM oswa MOV; 45 MB maksimòm)
+          <input type="file" name="special_offer_video" accept=".mp4,.webm,.mov,.m4v,video/mp4,video/webm,video/quicktime">
+          {% if biz.get('special_offer_video') %}<small>Videyo aktyèl la:</small><video class="special-admin-preview" controls preload="metadata"><source src="{{ media_asset_url(biz.get('special_offer_video')) }}"></video>{% endif %}
         </label>
       </div>
       <button class="admin-submit" type="submit">Anrejistre enfòmasyon yo</button>
