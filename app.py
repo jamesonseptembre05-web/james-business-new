@@ -3187,22 +3187,19 @@ def save_settings():
 
 @app.get("/health")
 def health():
-    """Report healthy only when the application's SQLite database is readable."""
+    """Report healthy only when every required application table is queryable."""
+    required_tables = (
+        "products", "special_gallery", "product_media", "orders",
+        "settings", "team_members", "staff_accounts", "staff_tasks",
+        "staff_notifications",
+    )
     try:
-        required_tables = {
-            "products", "special_gallery", "product_media", "orders",
-            "settings", "team_members", "staff_accounts", "staff_tasks",
-            "staff_notifications",
-        }
         with connect() as c:
-            rows = c.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            ).fetchall()
-        available_tables = {row["name"] for row in rows}
-        if not required_tables.issubset(available_tables):
-            return {"status": "error", "database": "not_ready"}, 503
-    except (sqlite3.Error, OSError):
-        app.logger.exception("Health check could not access the application database")
+            for table in required_tables:
+                # Table names are fixed above; SELECT 1 works on SQLite and PostgreSQL.
+                c.execute(f"SELECT 1 FROM {table} LIMIT 0")
+    except Exception:
+        app.logger.exception("Health check could not verify the application database")
         return {"status": "error", "database": "unavailable"}, 503
     return {"status": "ok"}
 
