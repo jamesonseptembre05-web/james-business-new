@@ -11,20 +11,16 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 
 
-def restore_supabase_storage_from_zip(archive, *, urlopen_fn=None):
-    """Restore supabase/<object-key> entries; refuse overwrites and roll back on error."""
-    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = os.environ.get("SUPABASE_BUCKET", "")
-    if not (supabase_url and supabase_key and bucket):
-        raise ValueError("Supabase Storage pa konfigire; restorasyon foto yo kanpe.")
-
+def restore_supabase_storage_from_zip(
+    archive, *, urlopen_fn=None, archive_prefix="supabase", bucket_env="SUPABASE_BUCKET"
+):
+    """Restore a selected ZIP prefix into its configured bucket; refuse overwrites."""
     opener = urlopen_fn or urlopen
     entries = []
     seen = set()
     for info in archive.infolist():
         name = info.filename.replace("\\", "/")
-        if not name.startswith("supabase/") or info.is_dir():
+        if not name.startswith(archive_prefix + "/") or info.is_dir():
             continue
         key = name[len("supabase/"):]
         parts = key.split("/")
@@ -40,6 +36,12 @@ def restore_supabase_storage_from_zip(archive, *, urlopen_fn=None):
 
     if not entries:
         return 0
+
+    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+    bucket = os.environ.get(bucket_env, "").strip()
+    if not (supabase_url and supabase_key and bucket):
+        raise ValueError("Supabase Storage prive/piblik pa konfigire; restorasyon an kanpe.")
 
     created = []
     headers = {
