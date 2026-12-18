@@ -38,7 +38,7 @@ jobs:
       - name: Verify PostgreSQL driver import
         run: python -c "import psycopg; print('psycopg', psycopg.__version__)"
       - name: Compile migration utilities
-        run: python -m py_compile app.py migrations/copy_sqlite_to_postgres.py migrations/validate_sqlite_backup.py migrations/postgres_compat.py migrations/postgres_backup.py
+        run: python -m py_compile app.py migrations/copy_sqlite_to_postgres.py migrations/validate_sqlite_backup.py migrations/validate_postgres_schema.py migrations/postgres_compat.py migrations/postgres_backup.py
       - name: Run schema safety and disposable PostgreSQL integration tests
         env:
           TEST_POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/james_business_test
