@@ -97,7 +97,8 @@ class SupabaseStorageRestoreTests(unittest.TestCase):
                 content_type="multipart/form-data",
             )
             self.assertEqual(response.status_code, 302)
-            restore.assert_called_once()
+            self.assertEqual(restore.call_count, 2)
+            self.assertEqual(restore.call_args_list[1].kwargs["bucket_env"], "SUPABASE_PRIVATE_BUCKET")
 
     def test_storage_restore_admin_route_rejects_missing_confirmation(self):
         import app as application
