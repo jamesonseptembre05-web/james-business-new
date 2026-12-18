@@ -46,8 +46,25 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 counts = validate_postgres_schema(source)
                 self.assertEqual(len(counts), 9)
 
-                # Exercise the real Flask database adapter against this isolated
-                # schema: startup preflight, qmark translation, and named rows.
+                source.execute(
+                    "INSERT INTO products (name, price, stock) VALUES (%s, %s, %s)",
+                    ("Integration Mill", 65000, 3),
+                )
+                source.execute(
+                    """INSERT INTO staff_accounts
+                       (username, full_name, role, password_hash)
+                       VALUES (%s, %s, %s, %s)""",
+                    ("integration-user", "Integration User", "manager", "test-hash"),
+                )
+                source.execute(
+                    """INSERT INTO staff_tasks (title, assigned_to)
+                       VALUES (%s, %s)""",
+                    ("Integration task", 1),
+                )
+                source.commit()
+
+                # Exercise the real Flask database adapter after the schema and
+                # sample rows are committed and visible to a separate connection.
                 import app as application
                 from migrations.postgres_compat import PostgresConnection, hybrid_row_factory
                 with patch.object(application, "DB_BACKEND", "postgres"), patch.dict(
@@ -68,23 +85,6 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                             "SELECT name FROM products WHERE id=?", (1,)
                         ).fetchone()
                         self.assertEqual(app_row["name"], "Integration Mill")
-
-                source.execute(
-                    "INSERT INTO products (name, price, stock) VALUES (%s, %s, %s)",
-                    ("Integration Mill", 65000, 3),
-                )
-                source.execute(
-                    """INSERT INTO staff_accounts
-                       (username, full_name, role, password_hash)
-                       VALUES (%s, %s, %s, %s)""",
-                    ("integration-user", "Integration User", "manager", "test-hash"),
-                )
-                source.execute(
-                    """INSERT INTO staff_tasks (title, assigned_to)
-                       VALUES (%s, %s)""",
-                    ("Integration task", 1),
-                )
-                source.commit()
 
             # Export begins on a fresh connection so REPEATABLE READ can be
             # selected before any other statement in its transaction.
