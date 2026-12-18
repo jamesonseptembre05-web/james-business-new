@@ -27,6 +27,9 @@ from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from migrations.postgres_compat import integrity_error_types, validate_database_backend
 from migrations.supabase_storage_restore import restore_supabase_storage_from_zip
+from migrations.private_payment_storage import (
+    PRIVATE_MARKER, download_private_payment_proof, upload_private_payment_proof,
+)
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
@@ -41,7 +44,7 @@ app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") == "1",
     MAX_CONTENT_LENGTH=150 * 1024 * 1024,
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
@@ -1007,7 +1010,10 @@ def image_url(value):
     ).rstrip("/")
     bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
     normalized = value.lstrip("/")
-    if normalized.startswith(("products/", "team/", "payments/", "special-gallery/")):
+    # Prèv peman yo pa janm dwe gen yon URL piblik.
+    if normalized.startswith("payments/") or value.startswith(PRIVATE_MARKER):
+        return ""
+    if normalized.startswith(("products/", "team/", "special-gallery/")):
         return f"{supabase_url}/storage/v1/object/public/{bucket}/{quote(normalized, safe='/')}"
 
     return url_for("static", filename="uploads/" + value)
@@ -1028,6 +1034,12 @@ def save_image(file, folder="misc"):
         raise ValueError("Foto a twò gwo. Limit la se 5 MB.")
     if not valid_image_content(file.filename, data):
         raise ValueError("Kontni fichye a pa koresponn ak fòma foto li deklare a.")
+    if folder == "payments":
+        # Fail closed: never place customer payment evidence in the public media bucket.
+        return upload_private_payment_proof(
+            data, name, file.mimetype or "application/octet-stream"
+        )
+
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     bucket = os.environ.get("SUPABASE_BUCKET", "")
@@ -1064,11 +1076,11 @@ def save_image(file, folder="misc"):
     return name
 
 
-def add_supabase_storage_to_zip(archive):
-    """Add every object in the configured Supabase bucket to a private backup ZIP."""
+def add_supabase_storage_to_zip(archive, *, bucket_name=None, archive_prefix="supabase"):
+    """Add every object in a configured Supabase bucket to a private backup ZIP."""
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = os.environ.get("SUPABASE_BUCKET", "")
+    bucket = bucket_name if bucket_name is not None else os.environ.get("SUPABASE_BUCKET", "")
     if not (supabase_url and supabase_key and bucket):
         return 0
 
@@ -1138,7 +1150,7 @@ def add_supabase_storage_to_zip(archive):
                 total_bytes += len(data)
                 if total_bytes > max_total_bytes:
                     raise ValueError("Foto ak videyo Supabase yo depase limit backup 500 MB.")
-                archive.writestr(str(Path("supabase") / object_path), data)
+                archive.writestr(str(Path(archive_prefix) / object_path), data)
 
             if len(entries) < 100:
                 break
@@ -1146,6 +1158,15 @@ def add_supabase_storage_to_zip(archive):
 
     return file_count
 
+    
+def add_supabase_private_storage_to_zip(archive):
+    """Back up payment evidence from the separate private bucket."""
+    private_bucket = os.environ.get("SUPABASE_PRIVATE_BUCKET", "").strip()
+    if not private_bucket:
+        return 0
+    return add_supabase_storage_to_zip(
+        archive, bucket_name=private_bucket, archive_prefix="supabase-private"
+    )
 
 def allowed_video_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_VIDEO
@@ -2336,6 +2357,35 @@ def logout():
     flash("Ou dekonekte.", "success")
     return redirect(url_for("home"))
 
+
+@app.get("/admin/order/<int:oid>/payment-proof")
+@owner_required
+def admin_payment_proof(oid):
+    """Serve payment evidence only to the authenticated owner; never expose a public URL."""
+    with connect() as c:
+        order_row = c.execute(
+            "SELECT proof_image FROM orders WHERE id=?", (oid,)
+        ).fetchone()
+    if not order_row or not order_row["proof_image"]:
+        abort(404)
+    reference = order_row["proof_image"]
+    if not reference.startswith(PRIVATE_MARKER):
+        # Legacy public/local references must be migrated before they can be served here.
+        abort(404)
+    try:
+        data, content_type = download_private_payment_proof(reference)
+    except ValueError:
+        abort(404)
+    response = send_file(
+        io.BytesIO(data), mimetype=content_type, as_attachment=False,
+        download_name=f"payment-proof-{oid}", max_age=0,
+    )
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
 @app.post("/admin/restore")
 @owner_required
 def restore_backup():
@@ -2475,8 +2525,11 @@ def restore_supabase_storage():
             if archive.testzip() is not None:
                 raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
             count = restore_supabase_storage_from_zip(archive)
+            private_count = restore_supabase_storage_from_zip(
+                archive, archive_prefix="supabase-private", bucket_env="SUPABASE_PRIVATE_BUCKET"
+            )
         flash(
-            f"{count} fichye Supabase retabli. Foto ki te deja egziste yo pa t ranplase.",
+            f"{count} fichye piblik ak {private_count} fichye prive retabli. Fichye ki te deja egziste yo pa t ranplase.",
             "success",
         )
     except (zipfile.BadZipFile, OSError, ValueError, RuntimeError) as error:
@@ -2513,13 +2566,15 @@ def download_backup():
                             str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
                         )
             supabase_count = add_supabase_storage_to_zip(archive)
+            private_supabase_count = add_supabase_private_storage_to_zip(archive)
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS backup\n"
                 f"Created: {stamp}\n"
                 "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
-                f"Supabase files included: {supabase_count}\n"
-                "Keep this ZIP private because it may contain customer and business data.\n"
+                f"Public product-media files included: {supabase_count}\n"
+                f"Private payment-proof files included: {private_supabase_count}\n"
+                "Keep this ZIP private because it contains customer and business data.\n"
             )
 
     archive_buffer.seek(0)
@@ -3141,8 +3196,13 @@ def customer_receipt(token):
     if not order:
         abort(404)
     if order["status"] != "Livre" or order["payment_status"] != "Verifye" or not order["final_price"]:
-        return render_template("receipt_pending.html", order=order)
-    return render_template("receipt.html", order=order, biz=settings())
+        response = app.make_response(render_template("receipt_pending.html", order=order))
+    else:
+        response = app.make_response(render_template("receipt.html", order=order, biz=settings()))
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 @app.post("/admin/order/<int:oid>/payment")
