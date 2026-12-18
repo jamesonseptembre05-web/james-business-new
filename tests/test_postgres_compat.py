@@ -80,6 +80,15 @@ class HybridRowTests(unittest.TestCase):
         self.assertEqual(row.keys(), ["id", "id"])
         self.assertEqual(row["id"], 3)
 
+    def test_psycopg_factory_handles_commands_without_result_columns(self):
+        class Cursor:
+            description = None
+
+        factory = hybrid_row_factory(Cursor())
+        row = factory((1, "updated"))
+        self.assertEqual(tuple(row), (1, "updated"))
+        self.assertEqual(row.keys(), [])
+
     def test_psycopg_factory_uses_cursor_column_names(self):
         class Column:
             def __init__(self, name):
