@@ -8,6 +8,7 @@ from migrations.postgres_compat import (
     hybrid_row_factory,
     qmark_to_format,
     connect_postgres,
+    normalize_database_url,
 )
 
 
@@ -183,6 +184,28 @@ class ConnectionAdapterTests(unittest.TestCase):
             prepare_threshold=None,
         )
         self.assertIs(wrapped._connection, fake_connection)
+
+
+class DatabaseUrlNormalizationTests(unittest.TestCase):
+    def test_encodes_raw_at_sign_in_password(self):
+        source = "postgresql://postgres:pa@ssword@db.example.com:5432/postgres?sslmode=require"
+        normalized = normalize_database_url(source)
+        self.assertEqual(
+            normalized,
+            "postgresql://postgres:pa%40ssword@db.example.com:5432/postgres?sslmode=require",
+        )
+
+    def test_preserves_already_encoded_credentials(self):
+        source = "postgresql://postgres:pa%40ssword@db.example.com/postgres"
+        self.assertEqual(normalize_database_url(source), source)
+
+    def test_preserves_ipv6_database_host(self):
+        source = "postgresql://postgres:secret@[2001:db8::1]:5432/postgres"
+        self.assertEqual(normalize_database_url(source), source)
+
+    def test_leaves_libpq_keyword_conninfo_unchanged(self):
+        source = "host=db.example.com dbname=postgres user=postgres"
+        self.assertEqual(normalize_database_url(source), source)
 
 
 class DatabaseErrorCompatibilityTests(unittest.TestCase):
