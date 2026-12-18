@@ -47,6 +47,37 @@ class AdministratorNavigationTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             self.assertTrue(session["admin"])
             self.assertEqual(session["role"], "owner")
+            self.assertTrue(session["admin_entry_ticket"])
+
+    def test_opening_admin_requires_a_fresh_login_each_time(self):
+        with patch.object(application, "ADMIN_PASSWORD", "test-only-secret"):
+            login_response = self.client.post(
+                "/login",
+                data={"username": "directeur", "password": "test-only-secret"},
+            )
+        self.assertEqual(login_response.status_code, 302)
+
+        # The successful login grants one dashboard entry.
+        first_dashboard = self.client.get("/admin")
+        self.assertEqual(first_dashboard.status_code, 200)
+
+        # A remembered session cannot reopen the admin dashboard.
+        second_dashboard = self.client.get("/admin")
+        self.assertEqual(second_dashboard.status_code, 302)
+        self.assertIn("/login", second_dashboard.headers["Location"])
+
+    def test_existing_session_without_fresh_login_ticket_is_rejected(self):
+        with self.client.session_transaction() as session:
+            session.update({
+                "admin": True,
+                "role": "owner",
+                "authenticated_at": application.datetime.now(
+                    application.timezone.utc
+                ).timestamp(),
+            })
+        response = self.client.get("/admin")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
 
 
 if __name__ == "__main__":
