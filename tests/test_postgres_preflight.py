@@ -75,6 +75,14 @@ class PostgresSchemaPreflightTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "products.*unexpected: unexpected_column"):
             validate_postgres_schema(FakeConnection(rows))
 
+    def test_rejects_column_order_mismatch(self):
+        rows = valid_catalog_rows()
+        product_columns = [row for row in rows if row[0] == "products"]
+        rows = [row for row in rows if row[0] != "products"]
+        rows.extend([product_columns[1], product_columns[0], *product_columns[2:]])
+        with self.assertRaisesRegex(ValueError, "products.*column order differs"):
+            validate_postgres_schema(FakeConnection(rows))
+
     def test_preflight_query_is_read_only_catalog_inspection(self):
         connection = FakeConnection(valid_catalog_rows())
         validate_postgres_schema(connection)
