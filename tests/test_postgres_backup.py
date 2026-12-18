@@ -51,6 +51,16 @@ class PostgresBackupDocumentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exactly the nine"):
             build_backup_document(rows)
 
+    def test_builder_rejects_creation_timestamp_without_timezone(self):
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            build_backup_document(
+                empty_rows(), created_at="2026-12-17T12:00:00"
+            )
+
+    def test_builder_rejects_invalid_creation_timestamp(self):
+        with self.assertRaisesRegex(ValueError, "timestamp"):
+            build_backup_document(empty_rows(), created_at="not-a-date")
+
     def test_rejects_wrong_row_columns(self):
         rows = empty_rows()
         rows["settings"] = [{"key": "business_name", "wrong": "JAMES BUSINESS"}]
