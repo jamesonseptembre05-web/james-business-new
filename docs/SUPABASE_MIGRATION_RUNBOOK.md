@@ -90,3 +90,16 @@ Only after all checks pass should a separately approved change update Render env
 ## Completion criteria
 
 Migration is not complete until the PostgreSQL-backed application is deployed, database backup and restore have been tested, core customer and admin workflows pass, and rollback readiness is verified. A passing CI workflow or successful data-copy script alone does not meet this standard.
+
+## Latest read-only verification — 2026-12-18
+
+The following checks were performed against the connected services while keeping the live application and database unchanged:
+
+- GitHub Actions on the current preparation branch head passed both **Python syntax and smoke tests** and **Supabase migration safety checks**.
+- Supabase project status is healthy. The `public` schema currently has no application tables and the migration history is empty; no application schema or business data has been applied.
+- Supabase security advisor returned no current security findings. A direct privilege query confirmed that `anon`, `authenticated`, and `PUBLIC` cannot execute `public.rls_auto_enable()`. The function remains `SECURITY DEFINER`; keep it inaccessible to untrusted roles and review whether it is still needed before adding any grants.
+- Render logs show successful HTTP 200 responses for the home page and the automatic-backup endpoint. This does not yet prove that the backup can be decrypted/restored or that all customer/admin workflows work.
+- Render startup still emits Flask-Limiter's warning that it is using in-memory rate-limit storage. Configure a shared persistent limiter backend before treating rate limiting as production-ready.
+- The live `/health` endpoint has not yet been independently verified.
+
+These checks do not change the cutover decision: the current `app.py` still opens SQLite directly, and its initialization and backup/restore paths remain SQLite-specific. Keep PostgreSQL cutover, schema application, PR merge, and production deploy blocked until the required application work and isolated restore rehearsal are complete.
