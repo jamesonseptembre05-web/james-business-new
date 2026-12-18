@@ -93,3 +93,35 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_postgres_schema_columns_match_read_only_backup_preflight(self):
+        from migrations.validate_sqlite_backup import EXPECTED_COLUMNS
+
+        blocks = re.findall(
+            r"CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+([a-z_][a-z0-9_]*)\\s*\\((.*?)\\n\\);",
+            self.sql,
+            re.I | re.S,
+        )
+        actual = {}
+        for table, body in blocks:
+            columns = re.findall(
+                r"^\\s*([a-z_][a-z0-9_]*)\\s+(?:BIGINT|TEXT|INTEGER)\\b",
+                body,
+                re.I | re.M,
+            )
+            actual[table.lower()] = tuple(column.lower() for column in columns)
+
+        self.assertEqual(set(actual), set(EXPECTED_COLUMNS))
+        for table, expected_columns in EXPECTED_COLUMNS.items():
+            with self.subTest(table=table):
+                self.assertEqual(set(actual[table]), set(expected_columns))
+                self.assertEqual(len(actual[table]), len(expected_columns))
+
+    def test_copy_utility_table_order_matches_schema_and_preflight(self):
+        from migrations.copy_sqlite_to_postgres import IDENTITY_TABLES, TABLES
+        from migrations.validate_sqlite_backup import EXPECTED_COLUMNS
+
+        self.assertEqual(set(TABLES), set(EXPECTED_COLUMNS))
+        self.assertEqual(len(TABLES), len(set(TABLES)))
+        self.assertEqual(set(IDENTITY_TABLES), set(TABLES) - {"settings"})
