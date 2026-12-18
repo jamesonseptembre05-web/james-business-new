@@ -2557,7 +2557,7 @@ def restore_backup():
             f"Restorasyon bazdone ak fichye lokal yo fini. {supabase_count} fichye Supabase nan ZIP la pa t modifye; fichye Supabase ki deja sou kont ou rete jan yo te ye.",
             "success",
         )
-    except (zipfile.BadZipFile, OSError, sqlite3.Error, ValueError) as error:
+    except (zipfile.BadZipFile, OSError, sqlite3.Error, ValueError, RuntimeError) as error:
         if old_uploads.exists() and not UPLOAD_DIR.exists():
             shutil.move(str(old_uploads), str(UPLOAD_DIR))
         if old_db.exists() and not Path(DB_PATH).exists():
