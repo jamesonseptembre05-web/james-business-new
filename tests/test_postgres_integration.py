@@ -133,5 +133,101 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                     )
 
 
+    def test_flask_admin_product_and_order_payment_workflows_on_postgres(self):
+        schema = "jb_routes_" + uuid4().hex[:12]
+        with psycopg.connect(TEST_URL) as admin:
+            admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            with psycopg.connect(TEST_URL, options=f"-c search_path={schema}") as setup:
+                setup.execute(SCHEMA_SQL, prepare=False)
+                setup.execute(
+                    """INSERT INTO products (name, category, price, stock)
+                       VALUES (%s, %s, %s, %s)""",
+                    ("Test Mill", "Moulin", 65000, 4),
+                )
+                setup.execute(
+                    """INSERT INTO orders
+                       (customer, phone, address, method, reference, items, total,
+                        status, payment_status, final_price, receipt_token)
+                       VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    ("Customer Test", "50900000000", "Delmas", "Lajan kach (nan men)",
+                     "", "Test Mill x 1", 65000, "Resevwa", "À payer à la livraison",
+                     65000, "integration-receipt-token"),
+                )
+                setup.commit()
+
+            import app as application
+            from migrations.postgres_compat import PostgresConnection, hybrid_row_factory
+
+            def app_connection(_url):
+                return PostgresConnection(
+                    psycopg.connect(
+                        TEST_URL,
+                        options=f"-c search_path={schema}",
+                        row_factory=hybrid_row_factory,
+                    )
+                )
+
+            with patch.object(application, "DB_BACKEND", "postgres"), \\
+                 patch.dict(os.environ, {"DATABASE_URL": TEST_URL}), \\
+                 patch("migrations.postgres_compat.connect_postgres", side_effect=app_connection), \\
+                 patch.dict(application.app.config, {"WTF_CSRF_ENABLED": False, "TESTING": True}):
+                client = application.app.test_client()
+                with client.session_transaction(base_url="https://localhost") as session:
+                    session["admin"] = True
+                    session["role"] = "owner"
+                    session["authenticated_at"] = __import__("datetime").datetime.now(
+                        __import__("datetime").timezone.utc
+                    ).timestamp()
+
+                # Exercise the actual Flask product-create route, not just raw SQL.
+                product_response = client.post(
+                    "/admin/product",
+                    data={"name": "Postgres Route Mill", "category": "Moulin",
+                          "description": "Route integration test", "price": "72000",
+                          "stock": "2", "price_visible": "on"},
+                    base_url="https://localhost",
+                )
+                self.assertEqual(product_response.status_code, 302)
+
+                # Exercise the real owner payment and delivery status routes.
+                payment_response = client.post(
+                    "/admin/order/1/payment",
+                    data={"payment_status": "Verifye"},
+                    base_url="https://localhost",
+                )
+                self.assertEqual(payment_response.status_code, 302)
+                status_response = client.post(
+                    "/admin/order/1/status",
+                    data={"status": "Livre"},
+                    base_url="https://localhost",
+                )
+                self.assertEqual(status_response.status_code, 302)
+
+                # Confirm the admin dashboard can read the joined operational data.
+                dashboard = client.get("/admin", base_url="https://localhost")
+                self.assertEqual(dashboard.status_code, 200)
+
+            with psycopg.connect(TEST_URL, options=f"-c search_path={schema}") as verify:
+                product = verify.execute(
+                    "SELECT name, price, stock FROM products WHERE name=%s",
+                    ("Postgres Route Mill",),
+                ).fetchone()
+                self.assertEqual(product, ("Postgres Route Mill", 72000, 2))
+                order = verify.execute(
+                    "SELECT payment_status, status, delivered_by, delivered_at "
+                    "FROM orders WHERE id=1"
+                ).fetchone()
+                self.assertEqual(order[0], "Verifye")
+                self.assertEqual(order[1], "Livre")
+                self.assertTrue(order[2])
+                self.assertTrue(order[3])
+        finally:
+            with psycopg.connect(TEST_URL) as admin:
+                admin.execute(
+                    sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema))
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
