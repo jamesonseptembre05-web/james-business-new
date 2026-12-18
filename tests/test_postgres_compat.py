@@ -160,5 +160,36 @@ class ConnectionAdapterTests(unittest.TestCase):
         self.assertEqual(db.__exit__(None, None, None), "closed")
 
 
+class DatabaseErrorCompatibilityTests(unittest.TestCase):
+    def test_integrity_errors_include_both_database_drivers(self):
+        class SQLiteIntegrityError(Exception):
+            pass
+
+        class PostgresIntegrityError(Exception):
+            pass
+
+        from migrations.postgres_compat import integrity_error_types
+
+        supported = integrity_error_types(
+            SQLiteIntegrityError, PostgresIntegrityError
+        )
+        self.assertEqual(
+            supported, (SQLiteIntegrityError, PostgresIntegrityError)
+        )
+        self.assertTrue(issubclass(SQLiteIntegrityError, supported))
+        self.assertTrue(issubclass(PostgresIntegrityError, supported))
+
+    def test_integrity_errors_keep_sqlite_when_postgres_driver_is_absent(self):
+        class SQLiteIntegrityError(Exception):
+            pass
+
+        from migrations.postgres_compat import integrity_error_types
+
+        self.assertEqual(
+            integrity_error_types(SQLiteIntegrityError),
+            (SQLiteIntegrityError,),
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
