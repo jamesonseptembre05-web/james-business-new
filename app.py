@@ -1789,7 +1789,10 @@ def home():
         members = c.execute(
             "SELECT * FROM team_members WHERE visible=1 ORDER BY id DESC LIMIT 4"
         ).fetchall()
-    return render_template("home.html", products=featured, members=members)
+        admin_photos = c.execute(
+            "SELECT * FROM special_gallery WHERE visible=1 AND category='admin' ORDER BY is_featured DESC, sort_order, id DESC LIMIT 6"
+        ).fetchall()
+    return render_template("home.html", products=featured, members=members, admin_photos=admin_photos)
 
 
 @app.get("/boutik")
