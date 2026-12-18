@@ -115,6 +115,9 @@ def export_postgres_backup(connection, created_at=None) -> bytes:
 
     rows_by_table = {}
     with connection.cursor() as cursor:
+        # One repeatable-read snapshot prevents cross-table inconsistencies if
+        # orders/products/staff rows change while the backup is being exported.
+        cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         for table in TABLE_ORDER:
             cursor.execute(sql.SQL("SELECT * FROM {} ORDER BY 1").format(sql.Identifier(table)))
             columns = [item.name for item in cursor.description]
@@ -130,6 +133,13 @@ def restore_postgres_backup(connection, data: bytes) -> dict[str, int]:
 
     document = validate_backup_document(data)
     with connection.cursor() as cursor:
+        # Lock every application table before checking emptiness. This closes
+        # the race where a live request inserts data after the empty check.
+        cursor.execute(
+            sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE").format(
+                sql.SQL(", ").join(sql.Identifier(table) for table in TABLE_ORDER)
+            )
+        )
         for table in TABLE_ORDER:
             cursor.execute(
                 sql.SQL("SELECT EXISTS (SELECT 1 FROM {} LIMIT 1)").format(
