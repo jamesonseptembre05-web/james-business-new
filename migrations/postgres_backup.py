@@ -60,10 +60,20 @@ def build_backup_document(rows_by_table, created_at=None) -> bytes:
             "rows": normalized,
         }
 
+    timestamp = created_at or datetime.now(timezone.utc).isoformat()
+    if not isinstance(timestamp, str) or not timestamp.strip():
+        raise ValueError("Backup creation timestamp is missing or invalid.")
+    try:
+        parsed_timestamp = datetime.fromisoformat(timestamp.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Backup creation timestamp is missing or invalid.") from exc
+    if parsed_timestamp.tzinfo is None or parsed_timestamp.utcoffset() is None:
+        raise ValueError("Backup creation timestamp must include a timezone.")
+
     document = {
         "format": "james-business-postgres-backup",
         "format_version": FORMAT_VERSION,
-        "created_at": created_at or datetime.now(timezone.utc).isoformat(),
+        "created_at": timestamp,
         "tables": tables,
     }
     return _canonical_json(document)
