@@ -168,9 +168,9 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                     )
                 )
 
-            with patch.object(application, "DB_BACKEND", "postgres"), \\
-                 patch.dict(os.environ, {"DATABASE_URL": TEST_URL}), \\
-                 patch("migrations.postgres_compat.connect_postgres", side_effect=app_connection), \\
+            with patch.object(application, "DB_BACKEND", "postgres"), \
+                 patch.dict(os.environ, {"DATABASE_URL": TEST_URL}), \
+                 patch("migrations.postgres_compat.connect_postgres", side_effect=app_connection), \
                  patch.dict(application.app.config, {"WTF_CSRF_ENABLED": False, "TESTING": True}):
                 client = application.app.test_client()
                 with client.session_transaction(base_url="https://localhost") as session:
@@ -244,7 +244,7 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
 
             with tempfile.TemporaryDirectory() as directory:
                 sqlite_path = Path(directory) / "source.db"
-                with patch.object(application, "DB_BACKEND", "sqlite"), \\
+                with patch.object(application, "DB_BACKEND", "sqlite"), \
                      patch.object(application, "DB_PATH", str(sqlite_path)):
                     application.init_db()
 
