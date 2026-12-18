@@ -100,3 +100,36 @@ def hybrid_row_factory(cursor):
     """Return a psycopg row factory compatible with sqlite3.Row access patterns."""
     names = [column.name for column in cursor.description]
     return lambda values: HybridRow(names, values)
+
+
+class PostgresConnection:
+    """Expose the small sqlite3 connection surface currently used by app.py."""
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, statement, parameters=()):
+        return self._connection.execute(qmark_to_format(statement), parameters)
+
+    def executemany(self, statement, parameter_rows):
+        cursor = self._connection.cursor()
+        cursor.executemany(qmark_to_format(statement), parameter_rows)
+        return cursor
+
+    def __enter__(self):
+        self._connection.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback):
+        return self._connection.__exit__(exc_type, exc_value, traceback)
+
+    def __getattr__(self, name):
+        return getattr(self._connection, name)
+
+
+def connect_postgres(database_url: str):
+    """Open a psycopg 3 connection with sqlite3.Row-compatible row access."""
+    import psycopg
+
+    connection = psycopg.connect(database_url, row_factory=hybrid_row_factory)
+    return PostgresConnection(connection)
