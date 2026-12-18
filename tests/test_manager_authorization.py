@@ -28,7 +28,7 @@ class ManagerAuthorizationTests(unittest.TestCase):
     def test_guest_cannot_access_manager_dashboard(self):
         response = self.client.get("/responsab")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/login", response.headers["Location"])
+        self.assertIn("/anplwaye/login", response.headers["Location"])
 
     def test_employee_cannot_access_manager_dashboard_or_actions(self):
         self.set_session(admin=True, role="employee", user_id=41,
