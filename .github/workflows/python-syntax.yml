@@ -30,6 +30,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_order_validation.py' -v
       - name: Test Supabase Storage backup archive
         run: python -m unittest discover -s tests -p 'test_supabase_storage_backup.py' -v
+      - name: Test safe Supabase Storage restore
+        run: python -m unittest discover -s tests -p 'test_supabase_storage_restore.py' -v
       - name: Test application startup and health endpoint
         run: |
           python - <<'PY'
