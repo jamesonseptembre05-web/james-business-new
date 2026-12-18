@@ -124,5 +124,41 @@ class ConnectionAdapterTests(unittest.TestCase):
         self.assertEqual(cursor.rows, [("A",), ("B",)])
 
 
+    def test_context_manager_delegates_commit_and_close_behavior(self):
+        class FakeConnection:
+            def __init__(self):
+                self.entered = False
+                self.exit_args = None
+
+            def __enter__(self):
+                self.entered = True
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                self.exit_args = (exc_type, exc_value, traceback)
+                return False
+
+        raw = FakeConnection()
+        db = PostgresConnection(raw)
+        self.assertIs(db.__enter__(), db)
+        self.assertTrue(raw.entered)
+
+        marker = RuntimeError("rollback")
+        self.assertFalse(db.__exit__(RuntimeError, marker, None))
+        self.assertEqual(raw.exit_args, (RuntimeError, marker, None))
+
+    def test_context_manager_propagates_successful_exit(self):
+        class FakeConnection:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc_value, traceback):
+                return "closed"
+
+        db = PostgresConnection(FakeConnection())
+        db.__enter__()
+        self.assertEqual(db.__exit__(None, None, None), "closed")
+
+
 if __name__ == "__main__":
     unittest.main()
