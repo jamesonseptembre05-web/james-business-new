@@ -8,11 +8,16 @@ import app as application
 class AdministratorNavigationTests(unittest.TestCase):
     def setUp(self):
         self.previous_testing = application.app.config.get("TESTING", False)
+        self.previous_csrf = application.app.config.get("WTF_CSRF_ENABLED", True)
         application.app.config["TESTING"] = True
+        # These route tests focus on authentication behavior; CSRF is covered
+        # by Flask-WTF and must not block the test POST before the route runs.
+        application.app.config["WTF_CSRF_ENABLED"] = False
         self.client = application.app.test_client()
 
     def tearDown(self):
         application.app.config["TESTING"] = self.previous_testing
+        application.app.config["WTF_CSRF_ENABLED"] = self.previous_csrf
 
     def test_guest_menu_contains_administrator_login_link(self):
         response = self.client.get("/login")
