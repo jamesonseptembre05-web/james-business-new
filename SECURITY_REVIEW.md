@@ -63,3 +63,20 @@
 - Added route-level tests for manual and automatic encrypted downloads, missing-key fail-closed behavior, encrypted restore preparation, and legacy ZIP compatibility. CI must pass on the current branch before treating this implementation as verified.
 - The production environment has not been changed and does not yet have BACKUP_ENCRYPTION_KEY; do not deploy this branch until a key is generated, securely stored, and a recovery copy is held separately from the backup destination.
 - Key-generation runbook (execute once in a trusted offline/admin environment): `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`. Store the result as the Render secret BACKUP_ENCRYPTION_KEY only during an approved release, and keep a separate encrypted/offline recovery copy with restricted access. Never commit the key or send it in chat.
+
+
+## PostgreSQL application adapter update (preparation branch)
+
+- The Flask connection factory now selects the configured SQLite or PostgreSQL backend. PostgreSQL uses psycopg 3 with SQLite-compatible named/index row access and qmark parameter translation.
+- PostgreSQL startup performs a read-only exact nine-table schema preflight and does not run SQLite DDL or insert default/demo rows. The schema must be applied explicitly before the app can start in PostgreSQL mode.
+- Ordinary Flask SQL calls use the shared connection adapter; PostgreSQL backup exports a repeatable-read snapshot into the versioned, checksummed JSON backup format, wrapped in the same authenticated encrypted ZIP envelope.
+- The owner restore route recognizes PostgreSQL backup archives and delegates to a restore routine that locks all nine tables, refuses any non-empty target, verifies checksums/schema, and restores identity sequences. Storage object restore remains a separate explicit action.
+- Added route-level tests for PostgreSQL archive/restore dispatch and a disposable-PostgreSQL test that exercises the actual Flask adapter, startup schema check, qmark translation, and named row access. These checks must pass on the latest branch commit before treating the adapter as validated.
+- Production still has no application tables in Supabase and has not been switched to PostgreSQL. No customer data has been copied. The real SQLite backup must be acquired, preflighted, and rehearsed before any production cutover.
+
+## Render durability and rate-limit configuration
+
+- The current Render Free service has no persistent disk. Its Blueprint requests a disk while declaring the Free plan; this cannot be treated as a valid persistent-storage configuration. Changing to a disk-capable paid plan may incur charges and requires explicit owner approval.
+- Product and payment uploads are intended to use Supabase Storage when configured; local filesystem fallback remains in code for compatibility. A production PostgreSQL cutover still requires confirming all upload paths use durable remote storage and that no required file remains only on the ephemeral Render filesystem.
+- Flask-Limiter now accepts the RATELIMIT_STORAGE_URI environment variable. The default remains memory:// for local/test compatibility. Before commercial production, configure a shared durable backend (for example, an approved Redis/Valkey service) and verify it. The current Render logs showed in-memory rate-limit storage; this remains a release blocker until resolved.
+- No Render plan, disk, environment variable, Supabase bucket, schema, or production data was changed by this work.
