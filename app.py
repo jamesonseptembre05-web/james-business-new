@@ -25,10 +25,11 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
-from migrations.postgres_compat import integrity_error_types
+from migrations.postgres_compat import integrity_error_types, validate_database_backend
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
+DB_BACKEND = validate_database_backend(os.environ.get("DB_BACKEND", "sqlite"))
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_FOLDER", str(ROOT / "static" / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
