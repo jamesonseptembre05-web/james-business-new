@@ -689,6 +689,14 @@ FINAL_TRANSLATIONS = {
 
 
 def connect():
+    """Open the configured application database with consistent row semantics."""
+    if DB_BACKEND == "postgres":
+        database_url = os.environ.get("DATABASE_URL", "").strip()
+        if not database_url:
+            raise RuntimeError("DATABASE_URL is required when DB_BACKEND=postgres.")
+        from migrations.postgres_compat import connect_postgres
+        return connect_postgres(database_url)
+
     c = sqlite3.connect(DB_PATH)
     c.row_factory = sqlite3.Row
     return c
@@ -707,136 +715,141 @@ def add_column(c, table, name, definition):
 
 def init_db():
     with connect() as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS products(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            category TEXT DEFAULT '',
-            description TEXT DEFAULT '',
-            price INTEGER NOT NULL DEFAULT 0,
-            stock INTEGER NOT NULL DEFAULT 0,
-            image TEXT DEFAULT '',
-            visible INTEGER DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS special_gallery(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            category TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            event_date TEXT DEFAULT '',
-            image TEXT NOT NULL,
-            visible INTEGER NOT NULL DEFAULT 1,
-            is_featured INTEGER NOT NULL DEFAULT 0,
-            sort_order INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS product_media(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            product_id INTEGER NOT NULL,
-            media_type TEXT NOT NULL CHECK(media_type IN ('image','video','video_link')),
-            media_url TEXT NOT NULL,
-            sort_order INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(product_id) REFERENCES products(id)
-        );
-        CREATE TABLE IF NOT EXISTS orders(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            address TEXT NOT NULL,
-            method TEXT NOT NULL,
-            reference TEXT NOT NULL,
-            items TEXT NOT NULL,
-            total INTEGER NOT NULL,
-            status TEXT DEFAULT 'Resevwa',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS settings(
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS team_members(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT '',
-            bio TEXT DEFAULT '',
-            image TEXT DEFAULT '',
-            visible INTEGER NOT NULL DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS staff_accounts(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT NOT NULL UNIQUE,
-            full_name TEXT NOT NULL,
-            role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
-            department TEXT NOT NULL DEFAULT 'Jeneral',
-            password_hash TEXT NOT NULL,
-            active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS staff_tasks(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            assigned_to INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'An atant',
-            due_date TEXT DEFAULT '',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(assigned_to) REFERENCES staff_accounts(id)
-        );
-        CREATE TABLE IF NOT EXISTS staff_notifications(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            staff_id INTEGER NOT NULL,
-            message TEXT NOT NULL,
-            task_id INTEGER DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
-        );
-        """)
-        add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
-        add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
-        add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
-        add_column(c, "orders", "color", "TEXT DEFAULT ''")
-        add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
-        add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
-        add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
-        add_column(c, "orders", "receipt_token", "TEXT DEFAULT ''")
-        add_column(c, "orders", "whatsapp", "TEXT DEFAULT ''")
-        add_column(c, "orders", "discovery_source", "TEXT DEFAULT ''")
-        add_column(c, "orders", "customer_rating", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "testimonial", "TEXT DEFAULT ''")
-        add_column(c, "orders", "testimonial_consent", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "would_recommend", "TEXT DEFAULT ''")
-        add_column(c, "orders", "delivered_by", "TEXT DEFAULT ''")
-        add_column(c, "orders", "delivered_at", "TEXT DEFAULT ''")
-        add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
-        # Migrate older databases whose role constraint did not include managers.
-        table_sql = c.execute(
-            "SELECT sql FROM sqlite_master WHERE type='table' AND name='staff_accounts'"
-        ).fetchone()[0]
-        if "'manager'" not in table_sql:
-            c.execute("""
-                CREATE TABLE staff_accounts_new(
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    username TEXT NOT NULL UNIQUE,
-                    full_name TEXT NOT NULL,
-                    role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
-                    department TEXT NOT NULL DEFAULT 'Jeneral',
-                    password_hash TEXT NOT NULL,
-                    active INTEGER NOT NULL DEFAULT 1,
-                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                    password_changed_at TEXT DEFAULT ''
-                )
+        if DB_BACKEND == "sqlite":
+            c.executescript("""
+            CREATE TABLE IF NOT EXISTS products(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                category TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                price INTEGER NOT NULL DEFAULT 0,
+                stock INTEGER NOT NULL DEFAULT 0,
+                image TEXT DEFAULT '',
+                visible INTEGER DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS special_gallery(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                event_date TEXT DEFAULT '',
+                image TEXT NOT NULL,
+                visible INTEGER NOT NULL DEFAULT 1,
+                is_featured INTEGER NOT NULL DEFAULT 0,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS product_media(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL,
+                media_type TEXT NOT NULL CHECK(media_type IN ('image','video','video_link')),
+                media_url TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(product_id) REFERENCES products(id)
+            );
+            CREATE TABLE IF NOT EXISTS orders(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                address TEXT NOT NULL,
+                method TEXT NOT NULL,
+                reference TEXT NOT NULL,
+                items TEXT NOT NULL,
+                total INTEGER NOT NULL,
+                status TEXT DEFAULT 'Resevwa',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS settings(
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS team_members(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT '',
+                bio TEXT DEFAULT '',
+                image TEXT DEFAULT '',
+                visible INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS staff_accounts(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                full_name TEXT NOT NULL,
+                role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
+                department TEXT NOT NULL DEFAULT 'Jeneral',
+                password_hash TEXT NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS staff_tasks(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                assigned_to INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'An atant',
+                due_date TEXT DEFAULT '',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(assigned_to) REFERENCES staff_accounts(id)
+            );
+            CREATE TABLE IF NOT EXISTS staff_notifications(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                staff_id INTEGER NOT NULL,
+                message TEXT NOT NULL,
+                task_id INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
+            );
             """)
-            c.execute("""
-                INSERT INTO staff_accounts_new
-                (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at)
-                SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at
-                FROM staff_accounts
-            """)
-            c.execute("DROP TABLE staff_accounts")
-            c.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
+            add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
+            add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
+            add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
+            add_column(c, "orders", "color", "TEXT DEFAULT ''")
+            add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
+            add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
+            add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
+            add_column(c, "orders", "receipt_token", "TEXT DEFAULT ''")
+            add_column(c, "orders", "whatsapp", "TEXT DEFAULT ''")
+            add_column(c, "orders", "discovery_source", "TEXT DEFAULT ''")
+            add_column(c, "orders", "customer_rating", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "testimonial", "TEXT DEFAULT ''")
+            add_column(c, "orders", "testimonial_consent", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "would_recommend", "TEXT DEFAULT ''")
+            add_column(c, "orders", "delivered_by", "TEXT DEFAULT ''")
+            add_column(c, "orders", "delivered_at", "TEXT DEFAULT ''")
+            add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
+            # Migrate older databases whose role constraint did not include managers.
+            table_sql = c.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='staff_accounts'"
+            ).fetchone()[0]
+            if "'manager'" not in table_sql:
+                c.execute("""
+                    CREATE TABLE staff_accounts_new(
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        username TEXT NOT NULL UNIQUE,
+                        full_name TEXT NOT NULL,
+                        role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
+                        department TEXT NOT NULL DEFAULT 'Jeneral',
+                        password_hash TEXT NOT NULL,
+                        active INTEGER NOT NULL DEFAULT 1,
+                        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        password_changed_at TEXT DEFAULT ''
+                    )
+                """)
+                c.execute("""
+                    INSERT INTO staff_accounts_new
+                    (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at)
+                    SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at
+                    FROM staff_accounts
+                """)
+                c.execute("DROP TABLE staff_accounts")
+                c.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
+
+        else:
+            from migrations.validate_postgres_schema import validate_postgres_schema
+            validate_postgres_schema(c)
 
         count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
         if count == 0:
