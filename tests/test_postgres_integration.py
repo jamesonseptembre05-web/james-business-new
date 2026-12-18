@@ -89,9 +89,12 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "not empty"):
                     restore_postgres_backup(target, backup)
                 preserved = target.execute(
-                    "SELECT name, price, stock FROM products"
+                    "SELECT name, price, stock FROM products ORDER BY id"
                 ).fetchall()
-                self.assertEqual(preserved, [("Integration Mill", 65000, 3)])
+                self.assertEqual(preserved, [
+                    ("Integration Mill", 65000, 3),
+                    ("Sequence check", 0, 0),
+                ])
                 self.assertEqual(
                     target.execute("SELECT COUNT(*) FROM staff_tasks").fetchone()[0],
                     1,
