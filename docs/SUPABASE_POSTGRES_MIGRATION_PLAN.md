@@ -122,3 +122,13 @@ The current SQLite `init_db()` definitions and its later `add_column()` migratio
 - Before route integration, still required: test export/restore against a disposable PostgreSQL database, implement a separate explicit replacement restore with a verified pre-restore snapshot (not silent overwrite), add archive-size/path protections for media, and confirm private off-site retention. No scheduled backup is active until the owner installs and authorizes the Google Apps Script and configures its token.
 
 - Follow-up hardening: export now requests one repeatable-read, read-only PostgreSQL snapshot so related tables cannot be captured at different transaction snapshots. Restore takes exclusive locks on all nine target tables before checking that they are empty, preventing concurrent requests from inserting data between the check and import.
+
+
+## Latest backup hardening verification (2026-12-17)
+
+- PostgreSQL backup export uses one repeatable-read, read-only transaction snapshot across all nine tables. The caller must provide a fresh connection/transaction and invoke export before issuing any other SQL in that transaction; this preserves PostgreSQL's requirement that transaction isolation be set before the first data statement.
+- The export currently serializes the schema's TEXT and integer columns to JSON. If future schema changes introduce non-JSON-native PostgreSQL types (for example NUMERIC/Decimal, bytea, dates, or timestamps), an explicit stable JSON conversion must be added with tests before those columns are included.
+- Empty-schema restore acquires ACCESS EXCLUSIVE locks on all nine application tables before checking emptiness, then inserts in foreign-key order and resets identity sequences. The caller must execute it inside a single transaction and roll back on any exception.
+- GitHub Actions run 50193052662 for commit 876007005cb7e1eb921d834a0bd9bb4c2db576a9 completed successfully. Both the migration utility compilation and schema/backup unit-test suite passed.
+- This remains unit-tested groundwork only. There is no disposable PostgreSQL integration test, no real Supabase export/restore, no ZIP/media export, and no admin route integration. The current Google Apps Script still targets the existing SQLite-oriented automatic-backup endpoint and must not be considered a PostgreSQL backup solution.
+- Production `main`, Render configuration, the active SQLite database, and Supabase database remain unchanged.
