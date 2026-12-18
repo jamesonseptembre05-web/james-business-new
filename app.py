@@ -2078,7 +2078,7 @@ def order(product_id):
                 flash(str(error), "error")
                 return render_template("order.html", p=product)
             with connect() as c:
-                c.execute("""
+                order_result = c.execute("""
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
