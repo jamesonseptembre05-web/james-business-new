@@ -103,3 +103,9 @@ The following checks were performed against the connected services while keeping
 - The live `/health` endpoint has not yet been independently verified.
 
 These checks do not change the cutover decision: the current `app.py` still opens SQLite directly, and its initialization and backup/restore paths remain SQLite-specific. Keep PostgreSQL cutover, schema application, PR merge, and production deploy blocked until the required application work and isolated restore rehearsal are complete.
+
+## Render live-service configuration check — 2026-12-18
+
+The connected Render service `james-business-new` is currently live on the `main` branch, but its dashboard configuration reports an empty `healthCheckPath`. The repository's `render.yaml` declares `/health`, so the live service and repository configuration are not yet aligned. The service's current live deploy is still commit `5360f821f7aa9588eccea9b4cd6759296e353e64`.
+
+Do not change the live service configuration as part of this migration-preparation step. Before a later approved deploy, verify that the health endpoint is safe for Render's health-check use, set the service health-check path to `/health`, deploy in a controlled window, and confirm the service becomes healthy. A deploy marked `live` alone does not prove the health route has been checked.
