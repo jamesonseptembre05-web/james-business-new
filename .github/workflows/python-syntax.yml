@@ -22,6 +22,10 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_init_db_safety.py' -v
       - name: Test database health endpoint portability
         run: python -m unittest discover -s tests -p 'test_health_database_portability.py' -v
+      - name: Test image upload validation
+        run: python -m unittest discover -s tests -p 'test_image_upload_validation.py' -v
+      - name: Test manager authorization
+        run: python -m unittest discover -s tests -p 'test_manager_authorization.py' -v
       - name: Test application startup and health endpoint
         run: |
           python - <<'PY'
