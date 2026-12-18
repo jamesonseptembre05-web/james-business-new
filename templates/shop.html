@@ -3,6 +3,12 @@
 {% block content %}
 <div class="inner-page">
   <header class="page-heading"><span class="eyebrow">JAMES BUSINESS STORE</span><h1>{{ t('shop_title') }}</h1><p>{{ t('shop_intro') }}</p></header>
+  {% if biz.get('special_offer','').strip() %}
+  <aside class="special-offer-banner" role="status" aria-label="Òf espesyal">
+    <span class="special-offer-label">★ ESPESYAL / PWOMOSYON</span>
+    <p>{{ biz.get('special_offer','') }}</p>
+  </aside>
+  {% endif %}
   <form method="GET" action="{{ url_for('shop') }}" class="admin-form" style="margin-bottom:22px;">
     <div class="admin-fields">
       <label>{{ t('search_product') }} <input type="search" name="q" value="{{ search or '' }}" placeholder="{{ t('search_placeholder') }}"></label>
