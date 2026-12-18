@@ -166,6 +166,21 @@ class PostgresConnection:
         return getattr(self._connection, name)
 
 
+def integrity_error_types(sqlite_error_type, postgres_error_type=None):
+    """Return integrity-error classes supported by the active DB drivers.
+
+    The optional argument keeps this helper testable without installing psycopg.
+    SQLite remains usable when the PostgreSQL driver is not installed.
+    """
+    if postgres_error_type is None:
+        try:
+            import psycopg
+        except ImportError:
+            return (sqlite_error_type,)
+        postgres_error_type = psycopg.IntegrityError
+    return (sqlite_error_type, postgres_error_type)
+
+
 def connect_postgres(database_url: str):
     """Open a psycopg 3 connection with sqlite3.Row-compatible row access."""
     import psycopg
