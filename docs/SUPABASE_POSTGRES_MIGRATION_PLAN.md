@@ -53,8 +53,8 @@ Do not change Render's database configuration or deploy a PostgreSQL build until
 The application still requires a complete PostgreSQL adaptation. In particular, review and port:
 - connection creation, row mapping, transaction behavior, and exception handling;
 - SQLite schema introspection and startup migrations;
-- generated-ID retrieval (currently some code relies on SQLite cursor `lastrowid`);
-- SQLite-specific upsert/replace syntax and conditional insert statements;
+- PostgreSQL generated-ID retrieval has been converted to `INSERT ... RETURNING id` for the five current insert sites; this remains isolated on the migration branch until the PostgreSQL backend is wired and workflow-tested.
+- settings upserts have been converted to portable `ON CONFLICT` syntax; other conditional inserts use SQL supported by both engines.
 - SQLite-only backup, restore, and health-check logic.
 
 No application runtime code or Render configuration has been changed by this schema draft.
@@ -64,9 +64,9 @@ No application runtime code or Render configuration has been changed by this sch
 
 A second pass over the current `app.py` (199 KB) found the following concrete porting points:
 - 265 question-mark parameter placeholders in SQL statements. Psycopg uses `%s` placeholders; conversion must be performed safely at the DB adapter boundary or statement-by-statement, not by blindly replacing question marks in arbitrary SQL/text.
-- Four calls to SQLite `last_insert_rowid()` and one use of cursor `lastrowid`. These must become PostgreSQL `INSERT ... RETURNING id` and callers must consume the returned row.
+- The initial audit found four calls to SQLite `last_insert_rowid()` and one use of cursor `lastrowid`. All five current sites have since been changed to `INSERT ... RETURNING id` and consume the returned row.
 - Startup uses `executescript`, `PRAGMA table_info`, and `sqlite_master` for schema management. These must be replaced by explicit versioned PostgreSQL migrations and PostgreSQL catalog checks.
-- Settings use `INSERT OR IGNORE` and `INSERT OR REPLACE`; use PostgreSQL `ON CONFLICT ... DO NOTHING/DO UPDATE` with matching semantics.
+- The initial audit found settings `INSERT OR IGNORE` and `INSERT OR REPLACE`; both have since been changed to portable `ON CONFLICT ... DO NOTHING/DO UPDATE` statements.
 - Three handlers catch `sqlite3.IntegrityError`; translate to the corresponding psycopg integrity exception while keeping user-facing error behavior.
 - Backup/restore validation uses SQLite `PRAGMA integrity_check` and `sqlite_master`; the entire backup/restore workflow must be redesigned for PostgreSQL rather than preserving the SQLite file workflow.
 - Health check currently enumerates SQLite tables and catches SQLite exceptions; it needs a PostgreSQL connectivity and required-table check.
@@ -101,3 +101,11 @@ The current SQLite `init_db()` definitions and its later `add_column()` migratio
 - Added unit tests for placeholder translation, quoted/commented question marks, hybrid row access, adapter execution, generated IDs, and portable SQL.
 - Remaining blockers before app wiring: PostgreSQL-aware startup/schema validation, integrity exception handling, health checks, and redesign of the owner ZIP backup/restore plus automatic backup endpoint. The SQLite backup routes must not be left active after a PostgreSQL cutover.
 - The live Render app, production `main` branch, Supabase database, and Render environment variables remain unchanged. No database migration has been executed.
+
+
+## Current verified branch status
+
+- The latest compatibility groundwork is committed on `prepare/supabase-postgres-migration`; it is not merged to `main`.
+- GitHub Actions run for commit `43865339e69e403db17db0b5754a665770804625` completed successfully. The workflow compiles `app.py` and migration utilities and runs the unit-test suite.
+- The compatibility helper is not yet used by the running Flask app. SQLite remains the active backend in production and on the migration branch.
+- Remaining high-risk work: PostgreSQL startup/schema validation; PostgreSQL exception mapping; health checks; redesign and tests for owner backup/restore and scheduled backup; then full route/workflow tests before any Render configuration change.
