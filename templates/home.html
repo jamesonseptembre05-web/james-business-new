@@ -39,6 +39,19 @@
   <span><i>✓</i> {{ t('customer_support') }}</span>
 </div>
 
+{% if biz.get('special_offer','').strip() or biz.get('special_offer_image') or biz.get('special_offer_video') %}
+<section class="special-offer-banner home-special-offer" role="status" aria-label="Òf espesyal">
+  <span class="special-offer-label">★ ESPESYAL / PWOMOSYON</span>
+  {% if biz.get('special_offer','').strip() %}<p>{{ biz.get('special_offer','') }}</p>{% endif %}
+  {% if biz.get('special_offer_image') %}
+    <img class="special-offer-photo" src="{{ image_url(biz.get('special_offer_image')) }}" alt="Foto òf espesyal JAMES BUSINESS" loading="lazy">
+  {% endif %}
+  {% if biz.get('special_offer_video') %}
+    <video class="special-offer-video" controls playsinline preload="metadata"><source src="{{ media_asset_url(biz.get('special_offer_video')) }}">Navigatè ou pa sipòte videyo sa a.</video>
+  {% endif %}
+</section>
+{% endif %}
+
 <section class="section home-products-section" id="boutik">
   <div class="section-head">
     <div>
