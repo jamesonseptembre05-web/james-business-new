@@ -85,7 +85,7 @@ def qmark_to_format(statement: str) -> str:
                 output.append(char)
         elif state == "line_comment":
             output.append(char)
-            if char == "\\n":
+            if char == "\n":
                 state = "normal"
         elif state == "block_comment":
             if char == "/" and nxt == "*":
