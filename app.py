@@ -3161,8 +3161,8 @@ def save_product():
         except ValueError as error:
             flash(str(error), "error")
             return redirect(url_for("admin") + "#ajoute")
-    flash("Pwodwi ajoute.", "success")
-    return redirect(url_for("admin"))
+    flash("Pwodwi ajoute. Ou ka verifye li nan lis pwodwi yo.", "success")
+    return redirect(url_for("admin") + "#pwodwi")
 
 
 @app.post("/admin/product/<int:pid>/edit")
