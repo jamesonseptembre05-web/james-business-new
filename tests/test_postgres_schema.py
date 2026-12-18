@@ -66,6 +66,13 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"order_id\s*=\s*order_result\.fetchone\(\)\[0\]", app_source)), 2)
         self.assertEqual(len(re.findall(r"task_id\s*=\s*task_result\.fetchone\(\)\[0\]", app_source)), 2)
 
+
+    def test_shared_app_queries_avoid_sqlite_only_timestamp_and_collation(self):
+        app_source = (ROOT / "app.py").read_text(encoding="utf-8")
+        self.assertNotIn("strftime(", app_source.lower())
+        self.assertNotIn("collate nocase", app_source.lower())
+        self.assertIn("ORDER BY LOWER(category)", app_source)
+
     def test_expected_lookup_indexes_exist(self):
         for index_name in (
             "idx_product_media_product_sort",
