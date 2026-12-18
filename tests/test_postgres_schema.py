@@ -57,7 +57,6 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertNotRegex(self.normalized, r"\btruncate\b")
         self.assertNotRegex(self.normalized, r"\bdrop\s+table\b")
 
-
     def test_app_uses_returning_for_all_generated_ids(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("last_insert_rowid()", app_source)
@@ -66,13 +65,11 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertEqual(len(re.findall(r"order_id\s*=\s*order_result\.fetchone\(\)\[0\]", app_source)), 2)
         self.assertEqual(len(re.findall(r"task_id\s*=\s*task_result\.fetchone\(\)\[0\]", app_source)), 2)
 
-
     def test_shared_app_queries_avoid_sqlite_only_timestamp_and_collation(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("password_changed_at=strftime(", app_source.lower())
         self.assertNotIn("collate nocase", app_source.lower())
         self.assertIn("ORDER BY LOWER(category)", app_source)
-
 
     def test_settings_upserts_use_portable_conflict_syntax(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8").lower()
@@ -90,23 +87,18 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         ):
             self.assertIn("create index if not exists " + index_name, self.normalized)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_postgres_schema_columns_match_read_only_backup_preflight(self):
         from migrations.validate_sqlite_backup import EXPECTED_COLUMNS
 
         blocks = re.findall(
-            r"CREATE\\s+TABLE\\s+IF\\s+NOT\\s+EXISTS\\s+([a-z_][a-z0-9_]*)\\s*\\((.*?)\\n\\);",
+            r"CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+([a-z_][a-z0-9_]*)\s*\((.*?)\n\);",
             self.sql,
             re.I | re.S,
         )
         actual = {}
         for table, body in blocks:
             columns = re.findall(
-                r"^\\s*([a-z_][a-z0-9_]*)\\s+(?:BIGINT|TEXT|INTEGER)\\b",
+                r"^\s*([a-z_][a-z0-9_]*)\s+(?:BIGINT|TEXT|INTEGER)\b",
                 body,
                 re.I | re.M,
             )
@@ -125,3 +117,7 @@ if __name__ == "__main__":
         self.assertEqual(set(TABLES), set(EXPECTED_COLUMNS))
         self.assertEqual(len(TABLES), len(set(TABLES)))
         self.assertEqual(set(IDENTITY_TABLES), set(TABLES) - {"settings"})
+
+
+if __name__ == "__main__":
+    unittest.main()
