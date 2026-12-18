@@ -83,6 +83,19 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 ).fetchone()[0]
                 self.assertGreater(next_product, 1)
                 target.commit()
+
+            # A second restore must refuse the populated target and preserve it.
+            with connect_schema(target_schema) as target:
+                with self.assertRaisesRegex(RuntimeError, "not empty"):
+                    restore_postgres_backup(target, backup)
+                preserved = target.execute(
+                    "SELECT name, price, stock FROM products"
+                ).fetchall()
+                self.assertEqual(preserved, [("Integration Mill", 65000, 3)])
+                self.assertEqual(
+                    target.execute("SELECT COUNT(*) FROM staff_tasks").fetchone()[0],
+                    1,
+                )
         finally:
             for name in reversed(created):
                 with psycopg.connect(TEST_URL) as admin:
