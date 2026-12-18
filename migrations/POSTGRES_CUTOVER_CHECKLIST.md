@@ -24,6 +24,7 @@ Status: preparation only. This checklist does not mean PostgreSQL has been provi
 - [ ] Verify all nine tables, exact columns, constraints, indexes, and identity sequences.
 - [ ] Install the pinned PostgreSQL driver in the application build dependencies.
 - [ ] Run `migrations/validate_sqlite_backup.py` against the actual SQLite backup.
+- [ ] Run `migrations/validate_postgres_schema.py` with `SUPABASE_DB_URL` set privately in the environment. This is read-only: it inspects PostgreSQL catalog metadata and prints column counts only.
 - [ ] Run `migrations/copy_sqlite_to_postgres.py` only after the target is confirmed empty and the backup is verified.
 - [ ] Compare source and destination row counts for every table; check foreign keys and representative records without exposing customer data.
 
