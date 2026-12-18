@@ -31,10 +31,10 @@ class PlaceholderTranslationTests(unittest.TestCase):
         )
 
     def test_preserves_question_marks_in_line_and_block_comments(self):
-        sql = "SELECT ? -- keep ? here\\nFROM products /* and ? here */ WHERE id=?"
+        sql = "SELECT ? -- keep ? here\nFROM products /* and ? here */ WHERE id=?"
         self.assertEqual(
             qmark_to_format(sql),
-            "SELECT %s -- keep ? here\\nFROM products /* and ? here */ WHERE id=%s",
+            "SELECT %s -- keep ? here\nFROM products /* and ? here */ WHERE id=%s",
         )
 
     def test_handles_doubled_quote_escapes(self):
