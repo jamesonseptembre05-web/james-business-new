@@ -18,6 +18,8 @@ jobs:
         run: pip install -r requirements.txt
       - name: Compile application
         run: python -m py_compile app.py
+      - name: Test administrator login navigation
+        run: python -m unittest discover -s tests -p 'test_admin_login_navigation.py' -v
       - name: Test application startup and health endpoint
         run: |
           python - <<'PY'
