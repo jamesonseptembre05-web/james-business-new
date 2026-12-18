@@ -1052,6 +1052,19 @@ def image_url(value):
 app.jinja_env.globals["image_url"] = image_url
 
 
+def media_asset_url(value):
+    """Resolve a public video URL or a legacy local upload filename."""
+    if not value:
+        return ""
+    value = str(value).strip()
+    if value.startswith(("https://", "http://")):
+        return value
+    return url_for("static", filename="uploads/" + Path(value).name)
+
+
+app.jinja_env.globals["media_asset_url"] = media_asset_url
+
+
 def save_image(file, folder="misc"):
     if not file or not file.filename:
         return ""
@@ -3333,23 +3346,26 @@ def save_settings():
         "moncash", "natcash", "account_name", "special_offer",
     }
     image_file = request.files.get("special_offer_image")
+    video_file = request.files.get("special_offer_video")
     upload_error = check_image_upload(image_file)
     if upload_error:
         flash(upload_error, "error")
-        return redirect(url_for("admin"))
-    with connect() as c:
-        current_image = c.execute(
-            "SELECT value FROM settings WHERE key='special_offer_image'"
-        ).fetchone()
-        image_value = current_image["value"] if current_image else ""
+        return redirect(url_for("admin") + "#biznis")
+    try:
+        image_value = None
+        video_value = None
         if image_file and image_file.filename:
-            try:
-                image_value = save_image(image_file, "special-offers")
-            except ValueError as error:
-                flash(str(error), "error")
-                return redirect(url_for("admin"))
+            image_value = save_image(image_file, "special-offers")
         elif request.form.get("remove_special_offer_image") == "on":
             image_value = ""
+        if video_file and video_file.filename:
+            video_value = save_video(video_file, "special-offers")
+        elif request.form.get("remove_special_offer_video") == "on":
+            video_value = ""
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("admin") + "#biznis")
+    with connect() as c:
         for key in allowed:
             value = request.form.get(key)
             if value is not None:
@@ -3358,10 +3374,16 @@ def save_settings():
                     "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                     (key, value.strip()[:max_length]),
                 )
-        c.execute(
-            "INSERT INTO settings(key,value) VALUES('special_offer_image',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-            (image_value,),
-        )
+        if image_value is not None:
+            c.execute(
+                "INSERT INTO settings(key,value) VALUES('special_offer_image',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (image_value,),
+            )
+        if video_value is not None:
+            c.execute(
+                "INSERT INTO settings(key,value) VALUES('special_offer_video',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                (video_value,),
+            )
     flash("Enfòmasyon biznis la mete ajou.", "success")
     return redirect(url_for("admin"))
 
