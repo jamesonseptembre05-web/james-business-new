@@ -1960,7 +1960,7 @@ def cart_checkout():
             )[:2000]
             receipt_token = secrets.token_urlsafe(32)
             with connect() as c:
-                c.execute("""
+                order_result = c.execute("""
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
@@ -1974,7 +1974,7 @@ def cart_checkout():
                     "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp,
                 ))
-                order_id = c.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()[0]
+                order_id = order_result.fetchone()[0]
             session["cart"] = {}
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes.", f"ORDER #{order_id} RECEIVED! All products in your cart have been recorded. Please wait for the JAMES BUSINESS team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Hemos registrado todos los productos de su carrito. Espere a que el equipo de JAMES BUSINESS confirme el precio final y los siguientes pasos."), "success")
             return redirect(url_for("customer_receipt", token=receipt_token))
@@ -2094,7 +2094,7 @@ def order(product_id):
                     "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
-                order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                order_id = order_result.fetchone()[0]
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes.", f"ORDER #{order_id} RECEIVED! Thank you for choosing JAMES BUSINESS. Your request has been recorded. Please wait for our team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Gracias por elegir JAMES BUSINESS. Hemos registrado su solicitud. Espere la respuesta de nuestro equipo para confirmar el precio final y los siguientes pasos."), "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
@@ -2240,11 +2240,11 @@ def manager_create_task():
         if not person:
             flash("Chwazi yon anplwaye aktif nan depatman ou.", "error")
             return redirect(url_for("manager_dashboard"))
-        c.execute("""
+        task_result = c.execute("""
             INSERT INTO staff_tasks(title, description, assigned_to, due_date)
             VALUES(?,?,?,?) RETURNING id
         """, (title, description, assigned_to, due_date))
-        task_id = c.execute("SELECT id FROM staff_tasks ORDER BY id DESC LIMIT 1").fetchone()[0]
+        task_id = task_result.fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
             (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
@@ -2595,11 +2595,11 @@ def create_staff_task():
         if not person:
             flash("Chwazi yon anplwaye ki gen kont aktif.", "error")
             return redirect(url_for("admin") + "#travay-ekip")
-        c.execute(
+        task_result = c.execute(
             "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?) RETURNING id",
             (title, description, assigned_to, due_date),
         )
-        task_id = c.execute("SELECT id FROM staff_tasks ORDER BY id DESC LIMIT 1").fetchone()[0]
+        task_id = task_result.fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
             (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
@@ -2969,6 +2969,7 @@ def save_product():
             INSERT INTO products
             (name, category, description, price, stock, image, visible, price_visible)
             VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+            RETURNING id
         """, (
             name, request.form.get("category", "")[:80],
             request.form.get("description", "")[:1000],
