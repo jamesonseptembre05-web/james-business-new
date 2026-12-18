@@ -22,7 +22,7 @@ def restore_supabase_storage_from_zip(
         name = info.filename.replace("\\", "/")
         if not name.startswith(archive_prefix + "/") or info.is_dir():
             continue
-        key = name[len("supabase/"):]
+        key = name[len(archive_prefix) + 1:]
         parts = key.split("/")
         if (not key or any(p in ("", ".", "..") for p in parts)
                 or ":" in parts[0] or "\\x00" in key):
