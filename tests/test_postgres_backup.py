@@ -92,6 +92,18 @@ class PostgresBackupDocumentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "timestamp"):
             validate_backup_document(json.dumps(document).encode("utf-8"))
 
+    def test_rejects_invalid_creation_timestamp(self):
+        document = json.loads(build_backup_document(empty_rows()))
+        document["created_at"] = "not-a-date"
+        with self.assertRaisesRegex(ValueError, "timestamp"):
+            validate_backup_document(json.dumps(document).encode("utf-8"))
+
+    def test_rejects_creation_timestamp_without_timezone(self):
+        document = json.loads(build_backup_document(empty_rows()))
+        document["created_at"] = "2026-12-17T12:00:00"
+        with self.assertRaisesRegex(ValueError, "timezone"):
+            validate_backup_document(json.dumps(document).encode("utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
