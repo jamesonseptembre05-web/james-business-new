@@ -66,6 +66,13 @@ This gate requires the owner's explicit approval. Do not perform it automaticall
 
 Rollback if the new service cannot read required data, create or update orders reliably, authenticate administrators, serve media, or pass health checks. Revert the application configuration/deployment to the prior known-good SQLite version and restore only from a verified backup if necessary. Do not delete or overwrite either database during investigation.
 
+## Backup and restore compatibility warning
+
+- The current `/admin/backup` and `/api/automatic-backup` endpoints create ZIP archives around a SQLite database snapshot. They are not PostgreSQL backups and must not be treated as one after a database cutover.
+- The current admin restore path validates and replaces a local SQLite file and local upload directory. It cannot restore a PostgreSQL database.
+- The current ZIP may include Supabase Storage objects, but the separate PostgreSQL JSON backup utility contains database rows only. A future production backup design must coordinate both database and media backups and document how each is restored.
+- Do not change only `DATABASE_PATH` or set a PostgreSQL URL and assume the app has migrated. The startup, connection, health-check, backup, restore, and error-handling paths must all be converted and tested together.
+
 ## Known blockers at the time this checklist was written
 
 - The Flask application still uses SQLite in its connection, startup, backup/restore, and health-check paths.
