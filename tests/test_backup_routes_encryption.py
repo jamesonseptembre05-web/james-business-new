@@ -21,7 +21,7 @@ class BackupRouteEncryptionTests(unittest.TestCase):
                 __import__("datetime").timezone.utc
             ).timestamp()
 
-    def _run_backup(self, endpoint, *, token=None):
+    def _run_backup(self, endpoint, *, token=None, encryption_key=True, expected_status=200):
         with tempfile.TemporaryDirectory() as directory:
             db_path = Path(directory) / "business.db"
             uploads = Path(directory) / "uploads"
@@ -33,7 +33,7 @@ class BackupRouteEncryptionTests(unittest.TestCase):
             connection.close()
 
             key = Fernet.generate_key().decode("ascii")
-            env = {"BACKUP_ENCRYPTION_KEY": key}
+            env = {"BACKUP_ENCRYPTION_KEY": key} if encryption_key else {}
             if token:
                 env["BACKUP_API_TOKEN"] = token
             client = application.app.test_client()
@@ -51,7 +51,9 @@ class BackupRouteEncryptionTests(unittest.TestCase):
                  patch.dict(os.environ, env, clear=False):
                 response = client.get(endpoint, headers=request_headers, base_url="https://localhost")
 
-            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.status_code, expected_status)
+            if expected_status != 200:
+                return
             self.assertTrue(response.data.startswith(MAGIC))
             plaintext = decrypt_backup_payload(response.data, key=key)
             self.assertTrue(plaintext.startswith(b"PK\\x03\\x04"))
@@ -63,6 +65,9 @@ class BackupRouteEncryptionTests(unittest.TestCase):
 
     def test_automatic_backup_route_returns_encrypted_payload(self):
         self._run_backup("/api/automatic-backup", token="test-backup-token-with-enough-length")
+
+    def test_backup_route_fails_closed_when_encryption_key_is_missing(self):
+        self._run_backup("/admin/backup", encryption_key=False, expected_status=503)
 
     def test_uploaded_encrypted_backup_is_decrypted_before_zip_restore(self):
         key = Fernet.generate_key()
