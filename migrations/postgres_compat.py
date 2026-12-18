@@ -137,7 +137,9 @@ class HybridRow:
 
 def hybrid_row_factory(cursor):
     """Return a psycopg row factory compatible with sqlite3.Row access patterns."""
-    names = [column.name for column in cursor.description]
+    # psycopg also asks for a row factory for commands such as UPDATE that
+    # return no result set; in that case cursor.description is None.
+    names = [column.name for column in (cursor.description or ())]
     return lambda values: HybridRow(names, values)
 
 
