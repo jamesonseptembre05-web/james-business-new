@@ -52,6 +52,21 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertIn("check (role in ('codirector', 'manager', 'employee'))", self.normalized)
         self.assertIn("check (media_type in ('image', 'video', 'video_link'))", self.normalized)
 
+    def test_all_application_tables_enable_rls_and_revoke_public_data_api_access(self):
+        for table in EXPECTED_TABLES:
+            with self.subTest(table=table):
+                self.assertRegex(
+                    self.normalized,
+                    rf"alter\\s+table\\s+%i\\s+enable\\s+row\\s+level\\s+security",
+                )
+        self.assertIn("revoke all privileges on table %i from public", self.normalized)
+        self.assertIn("revoke all privileges on table %i from anon", self.normalized)
+        self.assertIn("revoke all privileges on table %i from authenticated", self.normalized)
+        self.assertIn("revoke all privileges on all sequences in schema %i from public", self.normalized)
+        self.assertIn("grant all privileges on all tables in schema %i to service_role", self.normalized)
+        self.assertNotRegex(self.normalized, r"create\\s+policy")
+        self.assertNotRegex(self.normalized, r"grant\\s+.*\\s+to\\s+(anon|authenticated)")
+
     def test_schema_does_not_seed_or_overwrite_business_data(self):
         self.assertNotRegex(self.normalized, r"\binsert\s+into\b")
         self.assertNotRegex(self.normalized, r"\btruncate\b")
