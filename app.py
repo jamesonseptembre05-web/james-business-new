@@ -26,6 +26,7 @@ from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
 from migrations.postgres_compat import integrity_error_types, validate_database_backend
+from migrations.postgres_backup import export_postgres_backup, restore_postgres_backup
 from migrations.supabase_storage_restore import restore_supabase_storage_from_zip
 from migrations.private_payment_storage import (
     PRIVATE_MARKER, download_private_payment_proof, upload_private_payment_proof,
@@ -851,74 +852,75 @@ def init_db():
             from migrations.validate_postgres_schema import validate_postgres_schema
             validate_postgres_schema(c)
 
-        count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
-        if count == 0:
-            c.executemany("""
-                INSERT INTO products(name, category, description, price, stock)
-                VALUES (?, ?, ?, ?, ?)
-            """, [
-                ("Moulin Modèl 180", "Moulin",
-                 "Moulin konplè pou travay agrikòl.", 65000, 5),
-                ("Moulin Modèl 150", "Moulin",
-                 "Moulin konplè. Kontakte nou pou pri ak detay.", 0, 0),
-            ])
+        if DB_BACKEND == "sqlite":
+            count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+            if count == 0:
+                c.executemany("""
+                    INSERT INTO products(name, category, description, price, stock)
+                    VALUES (?, ?, ?, ?, ?)
+                """, [
+                    ("Moulin Modèl 180", "Moulin",
+                     "Moulin konplè pou travay agrikòl.", 65000, 5),
+                    ("Moulin Modèl 150", "Moulin",
+                     "Moulin konplè. Kontakte nou pou pri ak detay.", 0, 0),
+                ])
 
-        defaults = {
-            "business_name": "JAMES BUSINESS",
-            "slogan": "La puissance au service de votre récolte",
-            "address": "Delmas 33, toupre Hôpital La Paix",
-            "whatsapp": "4782 71 34",
-            "moncash": "4782 71 34",
-            "natcash": "3369 99 16",
-            "account_name": "Septembre Jameson",
-        }
-        for key, value in defaults.items():
-            c.execute(
-                "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
-                (key, value),
-            )
-        # Never rewrite an existing product price during startup.
-        # Defaults are applied only when the products table is empty.
+            defaults = {
+                "business_name": "JAMES BUSINESS",
+                "slogan": "La puissance au service de votre récolte",
+                "address": "Delmas 33, toupre Hôpital La Paix",
+                "whatsapp": "4782 71 34",
+                "moncash": "4782 71 34",
+                "natcash": "3369 99 16",
+                "account_name": "Septembre Jameson",
+            }
+            for key, value in defaults.items():
+                c.execute(
+                    "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
+                    (key, value),
+                )
+            # Never rewrite an existing product price during startup.
+            # Defaults are applied only when the products table is empty.
 
-        # Add the three existing Supabase product photos to Model 180 once.
-        supabase_url = os.environ.get(
-            "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
-        ).rstrip("/")
-        bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
-        model_180 = c.execute(
-            "SELECT id, image FROM products WHERE name='Moulin Modèl 180' ORDER BY id LIMIT 1"
-        ).fetchone()
-        if model_180:
-            photo_names = [
-                "1913bf98ad3f66a49eff7b06_20260718_125814.jpg",
-                "8a62dc2058bdc6c43be5e375_20260727_073426.jpg",
-                "d88427e8f1752df38b04c516_9bdfcd9f145248b49aab22c8784860b3.jpg",
-            ]
-            photo_urls = [
-                f"{supabase_url}/storage/v1/object/public/{bucket}/products/{name}"
-                for name in photo_names
-            ]
-            if not model_180["image"]:
+            # Add the three existing Supabase product photos to Model 180 once.
+            supabase_url = os.environ.get(
+                "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
+            ).rstrip("/")
+            bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
+            model_180 = c.execute(
+                "SELECT id, image FROM products WHERE name='Moulin Modèl 180' ORDER BY id LIMIT 1"
+            ).fetchone()
+            if model_180:
+                photo_names = [
+                    "1913bf98ad3f66a49eff7b06_20260718_125814.jpg",
+                    "8a62dc2058bdc6c43be5e375_20260727_073426.jpg",
+                    "d88427e8f1752df38b04c516_9bdfcd9f145248b49aab22c8784860b3.jpg",
+                ]
+                photo_urls = [
+                    f"{supabase_url}/storage/v1/object/public/{bucket}/products/{name}"
+                    for name in photo_names
+                ]
+                if not model_180["image"]:
+                    c.execute(
+                        "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
+                        (photo_urls[0], model_180["id"]),
+                    )
+                # The first photo is the product's main image; keep only the other
+                # two in the detail-page gallery to avoid showing the same photo twice.
                 c.execute(
-                    "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
-                    (photo_urls[0], model_180["id"]),
+                    "DELETE FROM product_media WHERE product_id=? AND media_url=?",
+                    (model_180["id"], photo_urls[0]),
                 )
-            # The first photo is the product's main image; keep only the other
-            # two in the detail-page gallery to avoid showing the same photo twice.
-            c.execute(
-                "DELETE FROM product_media WHERE product_id=? AND media_url=?",
-                (model_180["id"], photo_urls[0]),
-            )
-            for position, photo_url in enumerate(photo_urls[1:], start=2):
-                c.execute(
-                    """INSERT INTO product_media(product_id, media_type, media_url, sort_order)
-                       SELECT ?, 'image', ?, ?
-                       WHERE NOT EXISTS (
-                           SELECT 1 FROM product_media
-                           WHERE product_id=? AND media_url=?
-                       )""",
-                    (model_180["id"], photo_url, position, model_180["id"], photo_url),
-                )
+                for position, photo_url in enumerate(photo_urls[1:], start=2):
+                    c.execute(
+                        """INSERT INTO product_media(product_id, media_type, media_url, sort_order)
+                           SELECT ?, 'image', ?, ?
+                           WHERE NOT EXISTS (
+                               SELECT 1 FROM product_media
+                               WHERE product_id=? AND media_url=?
+                           )""",
+                        (model_180["id"], photo_url, position, model_180["id"], photo_url),
+                    )
 
 
 init_db()
@@ -2460,6 +2462,26 @@ def restore_backup():
         zip_path = temp_dir / "uploaded_backup.zip"
         backup_file.save(zip_path)
         _prepare_uploaded_backup(zip_path)
+        if DB_BACKEND == "postgres":
+            with zipfile.ZipFile(zip_path, "r") as archive:
+                infos = archive.infolist()
+                if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
+                    raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
+                if archive.testzip() is not None:
+                    raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
+                names = [item.filename for item in infos]
+                if names.count("james_business_postgres.json") != 1 or "james_business.db" in names:
+                    raise ValueError("Backup la pa koresponn ak bazdone PostgreSQL aplikasyon an.")
+                payload = archive.read("james_business_postgres.json")
+            with connect() as database:
+                restored_counts = restore_postgres_backup(database, payload)
+            restored_total = sum(restored_counts.values())
+            flash(
+                f"Restorasyon PostgreSQL fini: {restored_total} liy nan 9 tab yo. "
+                "Restorasyon fichye Supabase yo fèt apa nan seksyon depo a.",
+                "success",
+            )
+            return redirect(url_for("admin") + "#sovgad")
         staged_db = temp_dir / "james_business.db"
         staged_uploads = temp_dir / "uploads"
         staged_uploads.mkdir()
@@ -2588,25 +2610,31 @@ def restore_supabase_storage():
     return redirect(url_for("admin") + "#sovgad")
 
 
-@app.get("/admin/backup")
-@owner_required
-def download_backup():
-    """Create a private ZIP backup of the SQLite database and uploaded files."""
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+def _build_backup_archive(stamp):
+    """Build a database-consistent archive for the active backend."""
     archive_buffer = io.BytesIO()
-
     with tempfile.TemporaryDirectory() as temp_dir:
-        snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
-        source = sqlite3.connect(DB_PATH)
-        snapshot = sqlite3.connect(str(snapshot_path))
-        try:
-            source.backup(snapshot)
-        finally:
-            snapshot.close()
-            source.close()
+        if DB_BACKEND == "postgres":
+            with connect() as source:
+                database_payload = export_postgres_backup(source)
+            database_name = "james_business_postgres.json"
+        else:
+            snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
+            source = sqlite3.connect(DB_PATH)
+            snapshot = sqlite3.connect(str(snapshot_path))
+            try:
+                source.backup(snapshot)
+            finally:
+                snapshot.close()
+                source.close()
+            database_payload = None
+            database_name = "james_business.db"
 
         with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot_path, "james_business.db")
+            if DB_BACKEND == "postgres":
+                archive.writestr(database_name, database_payload)
+            else:
+                archive.write(snapshot_path, database_name)
             if UPLOAD_DIR.exists():
                 for file_path in UPLOAD_DIR.rglob("*"):
                     if file_path.is_file():
@@ -2616,17 +2644,25 @@ def download_backup():
                         )
             supabase_count = add_supabase_storage_to_zip(archive)
             private_supabase_count = add_supabase_private_storage_to_zip(archive)
+            backend_label = "PostgreSQL" if DB_BACKEND == "postgres" else "SQLite"
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS backup\n"
                 f"Created: {stamp}\n"
-                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
+                f"Contains the {backend_label} database, local uploads, and Supabase Storage files.\n"
                 f"Public product-media files included: {supabase_count}\n"
                 f"Private payment-proof files included: {private_supabase_count}\n"
                 "Keep this ZIP private because it contains customer and business data.\n"
             )
+    return archive_buffer
 
-    return _encrypted_backup_response(archive_buffer, stamp)
+
+@app.get("/admin/backup")
+@owner_required
+def download_backup():
+    """Create an encrypted backup for the configured database backend."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    return _encrypted_backup_response(_build_backup_archive(stamp), stamp)
 
 
 @app.get("/api/automatic-backup")
@@ -2640,38 +2676,7 @@ def automatic_backup():
         abort(401)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
-    archive_buffer = io.BytesIO()
-    with tempfile.TemporaryDirectory() as temp_dir:
-        snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
-        source = sqlite3.connect(DB_PATH)
-        snapshot = sqlite3.connect(str(snapshot_path))
-        try:
-            source.backup(snapshot)
-        finally:
-            snapshot.close()
-            source.close()
-
-        with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot_path, "james_business.db")
-            if UPLOAD_DIR.exists():
-                for file_path in UPLOAD_DIR.rglob("*"):
-                    if file_path.is_file():
-                        archive.write(
-                            file_path,
-                            str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
-                        )
-            supabase_count = add_supabase_storage_to_zip(archive)
-            private_supabase_count = add_supabase_private_storage_to_zip(archive)
-            archive.writestr(
-                "BACKUP_README.txt",
-                "JAMES BUSINESS automatic backup\n"
-                f"Created: {stamp}\n"
-                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
-                f"Public product-media files included: {supabase_count}\n"
-                f"Private payment-proof files included: {private_supabase_count}\n"
-                "Keep this ZIP private because it contains customer and business data.\n"
-            )
-    return _encrypted_backup_response(archive_buffer, stamp)
+    return _encrypted_backup_response(_build_backup_archive(stamp), stamp)
 
 
 @app.get("/admin")
