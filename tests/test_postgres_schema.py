@@ -27,18 +27,18 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.sql = SCHEMA_PATH.read_text(encoding="utf-8")
-        cls.normalized = re.sub(r"--[^\\n]*", "", cls.sql).lower()
+        cls.normalized = re.sub(r"--[^\n]*", "", cls.sql).lower()
 
     def test_all_current_application_tables_are_declared(self):
         declared = set(re.findall(
-            r"create\\s+table\\s+if\\s+not\\s+exists\\s+([a-z_][a-z0-9_]*)",
+            r"create\s+table\s+if\s+not\s+exists\s+([a-z_][a-z0-9_]*)",
             self.normalized,
         ))
         self.assertEqual(declared, EXPECTED_TABLES)
 
     def test_generated_ids_use_postgres_identity_columns(self):
         declarations = re.findall(
-            r"id\\s+bigint\\s+generated\\s+by\\s+default\\s+as\\s+identity\\s+primary\\s+key",
+            r"id\s+bigint\s+generated\s+by\s+default\s+as\s+identity\s+primary\s+key",
             self.normalized,
         )
         self.assertEqual(len(declarations), 8)
@@ -53,9 +53,9 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertIn("check (media_type in ('image', 'video', 'video_link'))", self.normalized)
 
     def test_schema_does_not_seed_or_overwrite_business_data(self):
-        self.assertNotRegex(self.normalized, r"\\binsert\\s+into\\b")
-        self.assertNotRegex(self.normalized, r"\\btruncate\\b")
-        self.assertNotRegex(self.normalized, r"\\bdrop\\s+table\\b")
+        self.assertNotRegex(self.normalized, r"\binsert\s+into\b")
+        self.assertNotRegex(self.normalized, r"\btruncate\b")
+        self.assertNotRegex(self.normalized, r"\bdrop\s+table\b")
 
     def test_expected_lookup_indexes_exist(self):
         for index_name in (
