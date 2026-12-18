@@ -19,6 +19,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install application and database-driver dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Verify PostgreSQL driver import
+        run: python -c "import psycopg; print('psycopg', psycopg.__version__)"
       - name: Compile migration utilities
         run: python -m py_compile app.py migrations/copy_sqlite_to_postgres.py migrations/validate_sqlite_backup.py migrations/postgres_compat.py migrations/postgres_backup.py
       - name: Run schema safety tests
