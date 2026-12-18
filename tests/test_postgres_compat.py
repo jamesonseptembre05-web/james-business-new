@@ -1,5 +1,6 @@
 """Unit tests for narrow PostgreSQL compatibility helpers."""
 import unittest
+from unittest.mock import patch
 
 from migrations.postgres_compat import (
     HybridRow,
@@ -185,10 +186,12 @@ class DatabaseErrorCompatibilityTests(unittest.TestCase):
 
         from migrations.postgres_compat import integrity_error_types
 
-        self.assertEqual(
-            integrity_error_types(SQLiteIntegrityError),
-            (SQLiteIntegrityError,),
-        )
+        # Simulate an environment without psycopg even when CI installs it.
+        with patch.dict("sys.modules", {"psycopg": None}):
+            self.assertEqual(
+                integrity_error_types(SQLiteIntegrityError),
+                (SQLiteIntegrityError,),
+            )
 
 
 
