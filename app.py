@@ -1780,7 +1780,7 @@ def shop():
             tuple(params),
         ).fetchall()
         categories = c.execute(
-            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY LOWER(category)"
+            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY category"
         ).fetchall()
     return render_template("shop.html", products=products, search=search,
                            selected_category=category,
