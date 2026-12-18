@@ -73,6 +73,14 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertNotIn("collate nocase", app_source.lower())
         self.assertIn("ORDER BY LOWER(category)", app_source)
 
+
+    def test_settings_upserts_use_portable_conflict_syntax(self):
+        app_source = (ROOT / "app.py").read_text(encoding="utf-8").lower()
+        self.assertNotIn("insert or ignore", app_source)
+        self.assertNotIn("insert or replace", app_source)
+        self.assertIn("on conflict(key) do nothing", app_source)
+        self.assertIn("on conflict(key) do update set value=excluded.value", app_source)
+
     def test_expected_lookup_indexes_exist(self):
         for index_name in (
             "idx_product_media_product_sort",
