@@ -856,10 +856,8 @@ def init_db():
                 "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
                 (key, value),
             )
-        c.execute("""
-            UPDATE products SET price=65000
-            WHERE name='Moulin Modèl 180' AND price=14000
-        """)
+        # Never rewrite an existing product price during startup.
+        # Defaults are applied only when the products table is empty.
 
         # Add the three existing Supabase product photos to Model 180 once.
         supabase_url = os.environ.get(
