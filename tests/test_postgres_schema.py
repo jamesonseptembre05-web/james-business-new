@@ -57,15 +57,15 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
             with self.subTest(table=table):
                 self.assertRegex(
                     self.normalized,
-                    rf"alter\\s+table\\s+%i\\s+enable\\s+row\\s+level\\s+security",
+                    rf"alter\s+table\s+%i\s+enable\s+row\s+level\s+security",
                 )
         self.assertIn("revoke all privileges on table %i from public", self.normalized)
         self.assertIn("revoke all privileges on table %i from anon", self.normalized)
         self.assertIn("revoke all privileges on table %i from authenticated", self.normalized)
         self.assertIn("revoke all privileges on all sequences in schema %i from public", self.normalized)
         self.assertIn("grant all privileges on all tables in schema %i to service_role", self.normalized)
-        self.assertNotRegex(self.normalized, r"create\\s+policy")
-        self.assertNotRegex(self.normalized, r"grant\\s+.*\\s+to\\s+(anon|authenticated)")
+        self.assertNotRegex(self.normalized, r"create\s+policy")
+        self.assertNotRegex(self.normalized, r"grant\s+.*\s+to\s+(anon|authenticated)")
 
     def test_schema_does_not_seed_or_overwrite_business_data(self):
         self.assertNotRegex(self.normalized, r"\binsert\s+into\b")
