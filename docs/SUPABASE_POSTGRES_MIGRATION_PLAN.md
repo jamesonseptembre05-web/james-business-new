@@ -74,3 +74,17 @@ A second pass over the current `app.py` (199 KB) found the following concrete po
 The order checkout, single-product checkout, staff task creation, product media creation, and staff account uniqueness paths are particularly sensitive because they depend on generated IDs or integrity exceptions.
 
 This audit is based on source inspection only. No PostgreSQL connection, Supabase SQL execution, live data read, or production test was performed.
+
+
+## Read-only SQLite backup preflight added
+
+- Utility: `migrations/validate_sqlite_backup.py`.
+- It opens the supplied SQLite backup in read-only mode and checks integrity, the nine expected application tables, exact column sets, and foreign-key consistency.
+- It reports only row counts; it does not print customer/staff records, change the source file, or connect to Supabase.
+- It must be run against a fresh verified backup before the data-copy utility is considered.
+- A GitHub Actions workflow was added at `.github/workflows/postgres-migration-checks.yml` to compile both migration utilities and run the schema safety unit tests on pushes to this branch and pull requests.
+- No workflow run has been observed yet, so automated checks are pending. Neither the backup validator nor the data-copy script has been run against the user's real database.
+
+## Exact source-schema comparison
+
+The current SQLite `init_db()` definitions and its later `add_column()` migrations were compared with the PostgreSQL draft. The PostgreSQL draft includes the current nine tables and all columns defined by those source migrations, including `products.price_visible`, the extended order fields, and `staff_accounts.password_changed_at`. This is a source-code comparison only; it does not prove the user's live SQLite file has no older/custom schema drift. The read-only preflight is intended to detect that before copying.
