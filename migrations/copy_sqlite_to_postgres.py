@@ -19,8 +19,10 @@ from pathlib import Path
 
 try:  # Support both package imports in tests and direct script execution.
     from .validate_sqlite_backup import validate as validate_sqlite_backup
+    from .validate_postgres_schema import validate_postgres_schema
 except ImportError:  # pragma: no cover - exercised by the standalone CLI path.
     from validate_sqlite_backup import validate as validate_sqlite_backup
+    from validate_postgres_schema import validate_postgres_schema
 
 
 TABLES = (
@@ -64,6 +66,17 @@ def main() -> int:
 
         with psycopg.connect(postgres_url) as target:
             with target.cursor() as cur:
+                # Confirm exact target contract before any data operation.
+                validate_postgres_schema(target)
+
+                # Prevent concurrent writes between the empty check and the copy.
+                # All locks are held until the surrounding transaction commits.
+                cur.execute(
+                    sql.SQL("LOCK TABLE {} IN ACCESS EXCLUSIVE MODE").format(
+                        sql.SQL(", ").join(sql.Identifier(table) for table in TABLES)
+                    )
+                )
+
                 # Refuse partial/duplicate imports; all target tables must be empty.
                 for table in TABLES:
                     cur.execute(
