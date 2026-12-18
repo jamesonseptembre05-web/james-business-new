@@ -2298,7 +2298,7 @@ def employee_change_password():
             flash("De nouvo modpas yo pa menm.", "error")
             return redirect(url_for("employee_dashboard"))
         c.execute(
-            "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=? WHERE id=?",
             (generate_password_hash(new_password), utc_timestamp_text(), session["user_id"]),
         )
         changed = c.execute(
@@ -2713,7 +2713,7 @@ def reset_staff_password(staff_id):
     with connect() as c:
         person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
         result = c.execute(
-            "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=? WHERE id=?",
             (generate_password_hash(password), utc_timestamp_text(), staff_id),
         )
         if result.rowcount == 0:
