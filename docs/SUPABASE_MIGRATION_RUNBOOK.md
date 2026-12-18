@@ -1,0 +1,92 @@
+# JAMES BUSINESS — Supabase PostgreSQL migration runbook
+
+## Current status
+
+This repository branch contains migration preparation utilities only. The live Render application remains on SQLite. No production database has been migrated, no schema has been applied to Supabase, and no application cutover is authorized by this document.
+
+## Safety rules
+
+- Work on `prepare/supabase-postgres-migration`; do not merge to `main` or deploy as part of preparation.
+- Never paste database URLs, passwords, service-role keys, backup archives, customer records, or staff records into chat, issues, logs, or commits.
+- Use a private operator environment and environment variables for credentials.
+- Keep an untouched, verified SQLite backup and a separate copy of the original before any migration attempt.
+- Do not run the copy utility against a database containing data. It intentionally refuses non-empty target tables.
+- Do not apply the schema to a project that already contains application tables. Confirm the target is a new/empty database first.
+- Do not switch Render or the application to PostgreSQL until the app adapter, backup/restore, health checks, and full workflows have been implemented and tested.
+
+## Phase A — prepare and validate the SQLite source
+
+1. Schedule a maintenance window and stop order/admin writes while taking the final backup.
+2. Download a fresh private backup using the application's owner-only backup route, or create a SQLite snapshot using the approved backup procedure.
+3. Preserve the original backup unchanged in secure storage. Restrict access because it contains private business/customer data.
+4. Set `SQLITE_PATH` to the local path of the verified backup in the operator's private environment.
+5. Run:
+
+   ```sh
+   python migrations/validate_sqlite_backup.py
+   ```
+
+6. Confirm all nine expected tables pass schema, integrity, and foreign-key checks. Record row counts in a restricted migration log; do not publish customer or staff data.
+7. If validation fails, stop. Do not create or modify the PostgreSQL target.
+
+## Phase B — prepare an empty Supabase target
+
+1. Confirm the correct Supabase project and database using the provider dashboard.
+2. Confirm it is a new/empty target with no production application records. Do not truncate or drop existing tables to make it empty.
+3. Back up any existing target data if the project is not genuinely empty, then stop and resolve the target choice before proceeding.
+4. Apply `migrations/001_initial_postgres.sql` only to the confirmed empty target using the Supabase SQL editor or an approved migration runner.
+5. Keep the database connection string private. Set `SUPABASE_DB_URL` only in the private operator environment.
+6. Install the migration driver's pinned version in that environment:
+
+   ```sh
+   pip install "psycopg[binary]==3.2.9"
+   ```
+
+7. Run the read-only target schema check:
+
+   ```sh
+   python migrations/validate_postgres_schema.py
+   ```
+
+8. Stop if any table or column differs from the expected contract.
+
+## Phase C — transactional data copy
+
+1. Keep the application in maintenance/read-only mode so source data cannot change during the final copy.
+2. Set both `SQLITE_PATH` and `SUPABASE_DB_URL` privately in the operator environment.
+3. Run:
+
+   ```sh
+   python migrations/copy_sqlite_to_postgres.py
+   ```
+
+4. The utility revalidates the SQLite source, validates the PostgreSQL schema, locks the nine target tables, refuses non-empty target tables, and copies within one transaction.
+5. If any error occurs, treat the migration as aborted. Investigate before any retry; do not manually clear target tables. For a failed transactional copy, verify target counts and repeat only under an approved recovery plan.
+6. Compare the reported source and target row counts for all nine tables. Perform additional integrity and representative-record checks in a restricted environment.
+7. Preserve the source backup. Do not delete or overwrite it after a successful copy.
+
+## Phase D — application compatibility and cutover (not yet implemented)
+
+Before any cutover, the application must have a tested PostgreSQL connection layer and compatible implementations for initialization/schema migrations, row handling, parameter binding, exception handling, health checks, and every query that currently depends on SQLite. The SQLite ZIP backup/restore routes and automatic backup endpoint must be replaced or explicitly adapted for PostgreSQL backups and restore procedures.
+
+Required validation before cutover:
+
+- Automated unit and integration tests against a disposable PostgreSQL database.
+- Login, admin permissions, product listing/editing, gallery/media, order creation/status/payment updates, staff tasks/notifications, settings, and receipt flows.
+- Upload and Supabase Storage workflows.
+- PostgreSQL backup export and restore into a separate empty test database.
+- Health check confirms the actual configured database is reachable and all required tables exist.
+- A rollback procedure is rehearsed and the original SQLite backup is available.
+
+Only after all checks pass should a separately approved change update Render environment variables and deploy the PostgreSQL-compatible application. Verify the deployment and key customer/admin workflows before ending maintenance mode.
+
+## Rollback principles
+
+- Keep the previous Render deployment and original SQLite backup available.
+- If cutover validation fails, return the application configuration to the prior SQLite deployment only if its database file is known to be persistent and current. Render Free local storage may be ephemeral; do not assume the old live SQLite file still exists after a restart or deploy.
+- If the SQLite source cannot be recovered safely, keep the application in maintenance mode and restore from the verified backup using the approved process.
+- Never attempt a blind reverse copy from PostgreSQL into SQLite.
+
+## Completion criteria
+
+Migration is not complete until the PostgreSQL-backed application is deployed, database backup and restore have been tested, core customer and admin workflows pass, and rollback readiness is verified. A passing CI workflow or successful data-copy script alone does not meet this standard.
