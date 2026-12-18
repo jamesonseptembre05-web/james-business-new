@@ -73,5 +73,49 @@ class SupabaseStorageRestoreTests(unittest.TestCase):
         self.assertEqual(json.loads(requests[-1].data), {"prefixes": ["a.jpg"]})
 
 
+    def test_owner_admin_route_invokes_storage_restore_only_after_confirmation(self):
+        import app as application
+        from unittest.mock import patch
+        archive_bytes = io.BytesIO()
+        with zipfile.ZipFile(archive_bytes, "w") as archive:
+            archive.writestr("supabase/catalog/photo.jpg", b"image")
+        archive_bytes.seek(0)
+        application.app.config["WTF_CSRF_ENABLED"] = False
+        client = application.app.test_client()
+        with patch.object(application, "account_is_active", return_value=True), \
+             patch.object(application, "restore_supabase_storage_from_zip", return_value=1) as restore:
+            with client.session_transaction() as session:
+                session["admin"] = True
+                session["role"] = "owner"
+            response = client.post(
+                "/admin/restore-supabase-storage",
+                data={
+                    "confirm_storage_restore": "yes",
+                    "storage_backup_file": (archive_bytes, "backup.zip"),
+                },
+                content_type="multipart/form-data",
+            )
+            self.assertEqual(response.status_code, 302)
+            restore.assert_called_once()
+
+    def test_storage_restore_admin_route_rejects_missing_confirmation(self):
+        import app as application
+        from unittest.mock import patch
+        application.app.config["WTF_CSRF_ENABLED"] = False
+        client = application.app.test_client()
+        with patch.object(application, "account_is_active", return_value=True), \
+             patch.object(application, "restore_supabase_storage_from_zip") as restore:
+            with client.session_transaction() as session:
+                session["admin"] = True
+                session["role"] = "owner"
+            response = client.post(
+                "/admin/restore-supabase-storage",
+                data={"storage_backup_file": (io.BytesIO(b"not-used"), "backup.zip")},
+                content_type="multipart/form-data",
+            )
+            self.assertEqual(response.status_code, 302)
+            restore.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()
