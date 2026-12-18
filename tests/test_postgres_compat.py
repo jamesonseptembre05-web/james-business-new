@@ -202,11 +202,10 @@ class DatabaseBackendGuardTests(unittest.TestCase):
         self.assertEqual(validate_database_backend("sqlite"), "sqlite")
         self.assertEqual(validate_database_backend(""), "sqlite")
 
-    def test_postgres_backend_fails_closed_until_app_migration_is_ready(self):
+    def test_postgres_backend_is_accepted_after_application_adapter(self):
         from migrations.postgres_compat import validate_database_backend
 
-        with self.assertRaisesRegex(RuntimeError, "PostgreSQL is not enabled yet"):
-            validate_database_backend("postgres")
+        self.assertEqual(validate_database_backend("postgres"), "postgres")
 
     def test_unknown_backend_is_rejected(self):
         from migrations.postgres_compat import validate_database_backend
