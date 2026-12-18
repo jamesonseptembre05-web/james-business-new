@@ -120,3 +120,49 @@ CREATE INDEX IF NOT EXISTS idx_staff_notifications_staff
     ON staff_notifications(staff_id);
 CREATE INDEX IF NOT EXISTS idx_orders_receipt_token
     ON orders(receipt_token);
+
+-- Customer and staff data must not be readable through Supabase's public Data API.
+-- Keep RLS enabled even though the Flask server uses a trusted server-side DB role.
+-- No anon/authenticated policies are created: public clients receive no table access.
+DO $$
+DECLARE
+    app_table RECORD;
+BEGIN
+    FOR app_table IN
+        SELECT tablename
+        FROM pg_tables
+        WHERE schemaname = current_schema()
+          AND tablename IN (
+              'products', 'special_gallery', 'product_media', 'orders',
+              'settings', 'team_members', 'staff_accounts', 'staff_tasks',
+              'staff_notifications'
+          )
+    LOOP
+        EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', app_table.tablename);
+        EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE %I FROM PUBLIC', app_table.tablename);
+
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+            EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE %I FROM anon', app_table.tablename);
+        END IF;
+        IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+            EXECUTE format('REVOKE ALL PRIVILEGES ON TABLE %I FROM authenticated', app_table.tablename);
+        END IF;
+    END LOOP;
+
+    -- Identity sequences must not be exposed to public API roles either.
+    EXECUTE format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA %I FROM PUBLIC', current_schema());
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+        EXECUTE format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA %I FROM anon', current_schema());
+    END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+        EXECUTE format('REVOKE ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA %I FROM authenticated', current_schema());
+    END IF;
+
+    -- Supabase's server-side service_role bypasses RLS by design. Grant it
+    -- server-side table/sequence access only; never use this role in a browser.
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+        EXECUTE format('GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA %I TO service_role', current_schema());
+        EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO service_role', current_schema());
+    END IF;
+END
+$$;
