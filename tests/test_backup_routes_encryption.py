@@ -43,11 +43,11 @@ class BackupRouteEncryptionTests(unittest.TestCase):
             else:
                 request_headers = {"Authorization": f"Bearer {token}"}
 
-            with patch.object(application, "DB_PATH", str(db_path)), \\
-                 patch.object(application, "UPLOAD_DIR", uploads), \\
-                 patch.object(application, "account_is_active", return_value=True), \\
-                 patch.object(application, "add_supabase_storage_to_zip", return_value=0), \\
-                 patch.object(application, "add_supabase_private_storage_to_zip", return_value=0), \\
+            with patch.object(application, "DB_PATH", str(db_path)), \
+                 patch.object(application, "UPLOAD_DIR", uploads), \
+                 patch.object(application, "account_is_active", return_value=True), \
+                 patch.object(application, "add_supabase_storage_to_zip", return_value=0), \
+                 patch.object(application, "add_supabase_private_storage_to_zip", return_value=0), \
                  patch.dict(os.environ, env, clear=False):
                 response = client.get(endpoint, headers=request_headers, base_url="https://localhost")
 
@@ -56,7 +56,7 @@ class BackupRouteEncryptionTests(unittest.TestCase):
                 return
             self.assertTrue(response.data.startswith(MAGIC))
             plaintext = decrypt_backup_payload(response.data, key=key)
-            self.assertTrue(plaintext.startswith(b"PK\\x03\\x04"))
+            self.assertTrue(plaintext.startswith(b"PK\x03\x04"))
             self.assertNotIn(b"private customer record", response.data)
             return plaintext
 
@@ -72,7 +72,7 @@ class BackupRouteEncryptionTests(unittest.TestCase):
     def test_uploaded_encrypted_backup_is_decrypted_before_zip_restore(self):
         key = Fernet.generate_key()
         payload = application.encrypt_backup_payload(
-            b"PK\\x03\\x04test-zip-payload", key=key
+            b"PK\x03\x04test-zip-payload", key=key
         )
         with tempfile.TemporaryDirectory() as directory, patch.dict(
             os.environ, {"BACKUP_ENCRYPTION_KEY": key.decode("ascii")}
@@ -80,14 +80,14 @@ class BackupRouteEncryptionTests(unittest.TestCase):
             path = Path(directory) / "uploaded.zip"
             path.write_bytes(payload)
             self.assertTrue(application._prepare_uploaded_backup(path))
-            self.assertEqual(path.read_bytes(), b"PK\\x03\\x04test-zip-payload")
+            self.assertEqual(path.read_bytes(), b"PK\x03\x04test-zip-payload")
 
     def test_legacy_zip_restore_remains_backward_compatible(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "legacy.zip"
-            path.write_bytes(b"PK\\x03\\x04legacy-zip")
+            path.write_bytes(b"PK\x03\x04legacy-zip")
             self.assertFalse(application._prepare_uploaded_backup(path))
-            self.assertEqual(path.read_bytes(), b"PK\\x03\\x04legacy-zip")
+            self.assertEqual(path.read_bytes(), b"PK\x03\x04legacy-zip")
 
 
 if __name__ == "__main__":
