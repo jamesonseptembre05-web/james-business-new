@@ -1967,13 +1967,14 @@ def cart_checkout():
                      proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
                      whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
                     VALUES (?, ?, ?, ?, ?, ?, 0, '', 0, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, '', 0, '', 0, '')
+                    RETURNING id
                 """, (
                     customer, phone, address, method, reference, item_text, message,
                     proof_image, payer_name, payer_phone, receipt_token,
                     "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp,
                 ))
-                order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                order_id = c.execute("SELECT id FROM orders ORDER BY id DESC LIMIT 1").fetchone()[0]
             session["cart"] = {}
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes.", f"ORDER #{order_id} RECEIVED! All products in your cart have been recorded. Please wait for the JAMES BUSINESS team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Hemos registrado todos los productos de su carrito. Espere a que el equipo de JAMES BUSINESS confirme el precio final y los siguientes pasos."), "success")
             return redirect(url_for("customer_receipt", token=receipt_token))
@@ -2084,6 +2085,7 @@ def order(product_id):
                      proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
                      whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, ?, ?, ?, ?, ?)
+                    RETURNING id
                 """, (
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
@@ -2240,9 +2242,9 @@ def manager_create_task():
             return redirect(url_for("manager_dashboard"))
         c.execute("""
             INSERT INTO staff_tasks(title, description, assigned_to, due_date)
-            VALUES(?,?,?,?)
+            VALUES(?,?,?,?) RETURNING id
         """, (title, description, assigned_to, due_date))
-        task_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        task_id = c.execute("SELECT id FROM staff_tasks ORDER BY id DESC LIMIT 1").fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
             (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
@@ -2594,10 +2596,10 @@ def create_staff_task():
             flash("Chwazi yon anplwaye ki gen kont aktif.", "error")
             return redirect(url_for("admin") + "#travay-ekip")
         c.execute(
-            "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?)",
+            "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?) RETURNING id",
             (title, description, assigned_to, due_date),
         )
-        task_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        task_id = c.execute("SELECT id FROM staff_tasks ORDER BY id DESC LIMIT 1").fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
             (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
@@ -2974,7 +2976,7 @@ def save_product():
             1 if request.form.get("price_visible") == "on" else 0,
         ))
         try:
-            save_product_media(c, result.lastrowid)
+            save_product_media(c, result.fetchone()[0])
         except ValueError as error:
             flash(str(error), "error")
             return redirect(url_for("admin") + "#ajoute")
