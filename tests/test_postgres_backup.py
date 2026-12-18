@@ -57,6 +57,10 @@ class PostgresBackupDocumentTests(unittest.TestCase):
                 empty_rows(), created_at="2026-12-17T12:00:00"
             )
 
+    def test_builder_rejects_empty_creation_timestamp(self):
+        with self.assertRaisesRegex(ValueError, "timestamp"):
+            build_backup_document(empty_rows(), created_at="")
+
     def test_builder_rejects_invalid_creation_timestamp(self):
         with self.assertRaisesRegex(ValueError, "timestamp"):
             build_backup_document(empty_rows(), created_at="not-a-date")
