@@ -60,7 +60,7 @@ def build_backup_document(rows_by_table, created_at=None) -> bytes:
             "rows": normalized,
         }
 
-    timestamp = created_at or datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(timezone.utc).isoformat() if created_at is None else created_at
     if not isinstance(timestamp, str) or not timestamp.strip():
         raise ValueError("Backup creation timestamp is missing or invalid.")
     try:
