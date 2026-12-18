@@ -35,6 +35,16 @@ class PostgresBackupDocumentTests(unittest.TestCase):
         self.assertEqual(product["name"], "Moulin 180")
         self.assertEqual(decoded["tables"]["products"]["columns"], list(EXPECTED_COLUMNS["products"]))
 
+    def test_accepts_json_object_key_order_independent_of_schema_order(self):
+        rows = empty_rows()
+        rows["settings"] = [{"value": "JAMES BUSINESS", "key": "business_name"}]
+        encoded = build_backup_document(rows)
+        decoded = validate_backup_document(encoded)
+        self.assertEqual(
+            decoded["tables"]["settings"]["rows"][0],
+            {"key": "business_name", "value": "JAMES BUSINESS"},
+        )
+
     def test_rejects_missing_table(self):
         rows = empty_rows()
         rows.pop("orders")
