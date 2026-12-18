@@ -20,7 +20,7 @@ from flask import (
     url_for, session, flash, abort, send_file
 )
 from markupsafe import Markup
-from flask_wtf.csrf import CSRFProtect
+from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
@@ -54,6 +54,16 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
 CSRFProtect(app)
+
+
+@app.errorhandler(CSRFError)
+def handle_csrf_error(error):
+    # Admin form tokens can expire while the admin page stays open on a phone.
+    # Give the administrator a clear recovery path instead of a silent HTTP 400.
+    if request.path.startswith("/admin"):
+        flash("Sesyon administrasyon an ekspire oswa fòm nan pa ajou. Rafrechi paj Admin lan, konekte ankò si sa nesesè, epi rekòmanse aksyon an.", "error")
+        return redirect(url_for("admin"))
+    return "Demann lan pa valab. Rafrechi paj la epi eseye ankò.", 400
 limiter = Limiter(
     get_remote_address,
     app=app,
@@ -3159,6 +3169,7 @@ def save_product():
         try:
             save_product_media(c, result.fetchone()[0])
         except ValueError as error:
+            c.rollback()
             flash(str(error), "error")
             return redirect(url_for("admin") + "#ajoute")
     flash("Pwodwi ajoute. Ou ka verifye li nan lis pwodwi yo.", "success")
@@ -3209,6 +3220,7 @@ def edit_product(pid):
         try:
             save_product_media(c, pid)
         except ValueError as error:
+            c.rollback()
             flash(str(error), "error")
             return redirect(url_for("admin") + "#pwodwi")
     flash("Pwodwi a modifye.", "success")
