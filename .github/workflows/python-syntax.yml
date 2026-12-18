@@ -16,6 +16,8 @@ jobs:
           python-version: "3.12"
       - name: Install application dependencies
         run: pip install -r requirements.txt
+      - name: Test authenticated backup encryption
+        run: python -m unittest discover -s tests -p 'test_backup_encryption.py' -v
       - name: Compile application
         run: python -m py_compile app.py
       - name: Test database initialization preserves existing business data
