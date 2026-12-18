@@ -39,6 +39,30 @@
   <span><i>✓</i> {{ t('customer_support') }}</span>
 </div>
 
+{% if admin_photos %}
+<section class="section home-admin-photos" id="foto-administrasyon">
+  <div class="section-head">
+    <div>
+      <span class="eyebrow">JAMES BUSINESS</span>
+      <h2>Foto Administratè</h2>
+      <p>Foto administrasyon JAMES BUSINESS.</p>
+    </div>
+    <a class="btn" href="{{ url_for('special_gallery') }}">Gade tout galri a ↗</a>
+  </div>
+  <div class="home-admin-photo-grid">
+    {% for item in admin_photos %}
+    <article class="home-admin-photo-card">
+      <img src="{{ image_url(item.image) }}" alt="{{ item.title }}" loading="lazy">
+      <div>
+        <h3>{{ item.title }}</h3>
+        {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
 {% if biz.get('special_offer','').strip() or biz.get('special_offer_image') or biz.get('special_offer_video') %}
 <section class="special-offer-banner home-special-offer" role="status" aria-label="Òf espesyal">
   <span class="special-offer-label">★ ESPESYAL / PWOMOSYON</span>
