@@ -57,6 +57,7 @@ CSRFProtect(app)
 limiter = Limiter(
     get_remote_address,
     app=app,
+    storage_uri=os.environ.get("RATELIMIT_STORAGE_URI", "memory://"),
     default_limits=["200 per day", "50 per hour"],
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
