@@ -39,7 +39,7 @@ Do not remove the disk declaration or change hosting plans without first plannin
 
 ## Health endpoint
 
-The `/health` endpoint returns HTTP 200 only when the SQLite database is reachable and all required core tables exist. A 503 response means the application database is not ready; do not treat a successful GitHub Actions run as proof that the live Render service is healthy.
+The `/health` endpoint checks that the database connection is available and all required core tables can be queried using SQL shared by SQLite and PostgreSQL. It returns HTTP 200 only when those checks pass; a 503 response means the database is unavailable or not ready. The application itself remains SQLite-only until the full PostgreSQL adapter, backup/restore path, and migration are completed. Do not treat a successful GitHub Actions run as proof that the live Render service is healthy.
 
 ## Local development
 
