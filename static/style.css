@@ -245,3 +245,16 @@ select:focus-visible{
   .special-offer-banner{padding:15px}
   .special-offer-banner p{font-size:14px}
 }
+
+
+.special-offer-photo{
+  display:block;width:100%;max-height:360px;object-fit:contain;margin-top:14px;
+  border-radius:10px;background:#fff;
+}
+.special-offer-admin-preview{
+  display:block;width:min(100%,320px);max-height:220px;object-fit:contain;
+  margin:10px 0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;
+}
+.special-offer-current-photo{display:block;margin-top:10px;font-weight:700;color:#14243a}
+.inline-check{display:flex;align-items:center;gap:8px;margin-top:8px}
+.inline-check input{width:auto;min-height:0}
