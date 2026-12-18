@@ -17,7 +17,10 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from validate_sqlite_backup import validate as validate_sqlite_backup
+try:  # Support both package imports in tests and direct script execution.
+    from .validate_sqlite_backup import validate as validate_sqlite_backup
+except ImportError:  # pragma: no cover - exercised by the standalone CLI path.
+    from validate_sqlite_backup import validate as validate_sqlite_backup
 
 
 TABLES = (
