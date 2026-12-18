@@ -1,0 +1,71 @@
+"""Static safety checks for the draft Supabase PostgreSQL schema.
+
+Run with: python -m unittest discover -s tests -v
+These checks do not connect to Supabase or apply the migration.
+"""
+from pathlib import Path
+import re
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = ROOT / "migrations" / "001_initial_postgres.sql"
+EXPECTED_TABLES = {
+    "products",
+    "special_gallery",
+    "product_media",
+    "orders",
+    "settings",
+    "team_members",
+    "staff_accounts",
+    "staff_tasks",
+    "staff_notifications",
+}
+
+
+class PostgresSchemaSafetyTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.sql = SCHEMA_PATH.read_text(encoding="utf-8")
+        cls.normalized = re.sub(r"--[^\\n]*", "", cls.sql).lower()
+
+    def test_all_current_application_tables_are_declared(self):
+        declared = set(re.findall(
+            r"create\\s+table\\s+if\\s+not\\s+exists\\s+([a-z_][a-z0-9_]*)",
+            self.normalized,
+        ))
+        self.assertEqual(declared, EXPECTED_TABLES)
+
+    def test_generated_ids_use_postgres_identity_columns(self):
+        declarations = re.findall(
+            r"id\\s+bigint\\s+generated\\s+by\\s+default\\s+as\\s+identity\\s+primary\\s+key",
+            self.normalized,
+        )
+        self.assertEqual(len(declarations), 8)
+
+    def test_relationships_are_enforced_with_foreign_keys(self):
+        self.assertIn("product_id bigint not null references products(id)", self.normalized)
+        self.assertIn("assigned_to bigint not null references staff_accounts(id)", self.normalized)
+        self.assertIn("staff_id bigint not null references staff_accounts(id)", self.normalized)
+
+    def test_staff_roles_and_media_types_are_constrained(self):
+        self.assertIn("check (role in ('codirector', 'manager', 'employee'))", self.normalized)
+        self.assertIn("check (media_type in ('image', 'video', 'video_link'))", self.normalized)
+
+    def test_schema_does_not_seed_or_overwrite_business_data(self):
+        self.assertNotRegex(self.normalized, r"\\binsert\\s+into\\b")
+        self.assertNotRegex(self.normalized, r"\\btruncate\\b")
+        self.assertNotRegex(self.normalized, r"\\bdrop\\s+table\\b")
+
+    def test_expected_lookup_indexes_exist(self):
+        for index_name in (
+            "idx_product_media_product_sort",
+            "idx_staff_tasks_assigned_status",
+            "idx_staff_notifications_staff",
+            "idx_orders_receipt_token",
+        ):
+            self.assertIn("create index if not exists " + index_name, self.normalized)
+
+
+if __name__ == "__main__":
+    unittest.main()
