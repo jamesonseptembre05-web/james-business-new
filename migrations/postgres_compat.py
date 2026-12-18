@@ -4,6 +4,8 @@ This module deliberately does not open connections or change application behavio
 """
 from __future__ import annotations
 
+from urllib.parse import quote, unquote, urlsplit, urlunsplit
+
 
 def qmark_to_format(statement: str) -> str:
     """Translate SQLite-style ? parameters outside SQL literals/comments.
@@ -183,12 +185,47 @@ def integrity_error_types(sqlite_error_type, postgres_error_type=None):
     return (sqlite_error_type, postgres_error_type)
 
 
+def normalize_database_url(database_url: str) -> str:
+    """Percent-encode URI credentials without exposing or logging their values.
+
+    Some dashboard copy/paste flows leave reserved characters (notably @) raw
+    inside the password. libpq requires those characters to be percent-encoded
+    in a PostgreSQL URI. Existing encoded credentials remain equivalent.
+    Non-URI libpq conninfo strings are passed through unchanged.
+    """
+    value = (database_url or "").strip()
+    if "://" not in value:
+        return value
+
+    parsed = urlsplit(value)
+    if not parsed.scheme or not parsed.netloc:
+        raise ValueError("DATABASE_URL must be a valid PostgreSQL URI.")
+
+    username = parsed.username
+    password = parsed.password
+    hostname = parsed.hostname
+    if not hostname:
+        raise ValueError("DATABASE_URL must include a database host.")
+
+    user_info = ""
+    if username is not None:
+        user_info = quote(unquote(username), safe="")
+        if password is not None:
+            user_info += ":" + quote(unquote(password), safe="")
+        user_info += "@"
+
+    host = f"[{hostname}]" if ":" in hostname and not hostname.startswith("[") else hostname
+    port = f":{parsed.port}" if parsed.port is not None else ""
+    netloc = user_info + host + port
+    return urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
+
+
 def connect_postgres(database_url: str):
     """Open a psycopg 3 connection with sqlite3.Row-compatible row access."""
     import psycopg
 
     connection = psycopg.connect(
-        database_url,
+        normalize_database_url(database_url),
         row_factory=hybrid_row_factory,
         prepare_threshold=None,  # Supabase transaction poolers do not support prepared statements.
     )
