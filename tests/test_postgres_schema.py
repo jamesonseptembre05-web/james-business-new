@@ -53,15 +53,27 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         self.assertIn("check (media_type in ('image', 'video', 'video_link'))", self.normalized)
 
     def test_all_application_tables_enable_rls_and_revoke_public_data_api_access(self):
-        for table in EXPECTED_TABLES:
-            with self.subTest(table=table):
-                self.assertRegex(
+        # The migration uses one dynamic SQL loop; verify its exact allowlist so
+        # this proves every expected table is covered.
+        allowlist_match = re.search(
+            r"tablename\s+in\s*\((.*?)\)",
+            self.normalized,
+            re.S,
+        )
+        self.assertIsNotNone(allowlist_match, "RLS table allowlist is missing")
+        rls_tables = set(re.findall(r"'([a-z_][a-z0-9_]*)'", allowlist_match.group(1)))
+        self.assertEqual(rls_tables, EXPECTED_TABLES)
+
+        self.assertRegex(
+            self.normalized,
+            r"execute\s+format\(\s*'alter table %i enable row level security'\s*,\s*app_table\.tablename\s*\)",
+        )
+        for role in ("public", "anon", "authenticated"):
+            with self.subTest(role=role):
+                self.assertIn(
+                    f"revoke all privileges on table %i from {role}",
                     self.normalized,
-                    rf"alter\s+table\s+%i\s+enable\s+row\s+level\s+security",
                 )
-        self.assertIn("revoke all privileges on table %i from public", self.normalized)
-        self.assertIn("revoke all privileges on table %i from anon", self.normalized)
-        self.assertIn("revoke all privileges on table %i from authenticated", self.normalized)
         self.assertIn("revoke all privileges on all sequences in schema %i from public", self.normalized)
         self.assertIn("grant all privileges on all tables in schema %i to service_role", self.normalized)
         self.assertNotRegex(self.normalized, r"create\s+policy")
