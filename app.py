@@ -25,6 +25,7 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
+from migrations.postgres_compat import integrity_error_types
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
@@ -2182,7 +2183,7 @@ def manager_add_staff():
                 (username, full_name, role, department, password_hash, password_changed_at)
                 VALUES (?, ?, 'employee', ?, ?, CURRENT_TIMESTAMP)
             """, (username, full_name, department, generate_password_hash(password)))
-    except sqlite3.IntegrityError:
+    except integrity_error_types(sqlite3.IntegrityError):
         flash("Non itilizatè sa a deja egziste.", "error")
         return redirect(url_for("manager_dashboard"))
     flash("Kont anplwaye a kreye nan depatman ou.", "success")
@@ -2659,7 +2660,7 @@ def add_staff_account():
                 (username, full_name, role, department, password_hash, password_changed_at)
                 VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """, (username, full_name, role, department, generate_password_hash(password)))
-        except sqlite3.IntegrityError:
+        except integrity_error_types(sqlite3.IntegrityError):
             flash("Non itilizatè sa a deja egziste. Chwazi yon lòt.", "error")
             section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
             return redirect(url_for("admin") + section)
@@ -2691,7 +2692,7 @@ def edit_staff_account(staff_id):
                 "UPDATE staff_accounts SET username=?, full_name=?, department=? WHERE id=?",
                 (username, full_name, department, staff_id),
             )
-        except sqlite3.IntegrityError:
+        except integrity_error_types(sqlite3.IntegrityError):
             flash("Non itilizatè/imèl sa a deja itilize. Chwazi yon lòt.", "error")
             section = "#ko-direktris" if person["role"] == "codirector" else "#kont-anplwaye"
             return redirect(url_for("admin") + section)
