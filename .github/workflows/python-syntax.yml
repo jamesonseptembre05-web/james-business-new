@@ -2,7 +2,7 @@ name: Python syntax and smoke tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, prepare/supabase-postgres-migration]
   pull_request:
     branches: [main]
 
@@ -16,10 +16,30 @@ jobs:
           python-version: "3.12"
       - name: Install application dependencies
         run: pip install -r requirements.txt
+      - name: Test authenticated backup encryption
+        run: python -m unittest discover -s tests -p 'test_backup_encryption.py' -v
+      - name: Test encrypted backup routes and restore compatibility
+        run: python -m unittest discover -s tests -p 'test_backup_routes_encryption.py' -v
       - name: Compile application
         run: python -m py_compile app.py
       - name: Test administrator login navigation
         run: python -m unittest discover -s tests -p 'test_admin_login_navigation.py' -v
+      - name: Test database initialization preserves existing business data
+        run: python -m unittest discover -s tests -p 'test_init_db_safety.py' -v
+      - name: Test database health endpoint portability
+        run: python -m unittest discover -s tests -p 'test_health_database_portability.py' -v
+      - name: Test image upload validation
+        run: python -m unittest discover -s tests -p 'test_image_upload_validation.py' -v
+      - name: Test manager authorization
+        run: python -m unittest discover -s tests -p 'test_manager_authorization.py' -v
+      - name: Test customer checkout validation
+        run: python -m unittest discover -s tests -p 'test_order_validation.py' -v
+      - name: Test Supabase Storage backup archive
+        run: python -m unittest discover -s tests -p 'test_supabase_storage_backup.py' -v
+      - name: Test safe Supabase Storage restore
+        run: python -m unittest discover -s tests -p 'test_supabase_storage_restore.py' -v
+      - name: Test private customer payment-proof storage
+        run: python -m unittest discover -s tests -p 'test_private_payment_storage.py' -v
       - name: Test application startup and health endpoint
         run: |
           python - <<'PY'
@@ -137,6 +157,9 @@ jobs:
           import tempfile
           import zipfile
           from pathlib import Path
+          from cryptography.fernet import Fernet
+          from migrations.backup_encryption import MAGIC, decrypt_backup_payload
+          os.environ["BACKUP_ENCRYPTION_KEY"] = Fernet.generate_key().decode("ascii")
 
           with tempfile.TemporaryDirectory() as temp_dir:
               app.DB_PATH = str(Path(temp_dir) / "test_business.db")
@@ -163,7 +186,9 @@ jobs:
                   headers={"Authorization": "Bearer ci-test-token-with-at-least-32-characters"},
               )
               assert backup_response.status_code == 200, backup_response.status_code
-              with zipfile.ZipFile(io.BytesIO(backup_response.data)) as backup:
+              assert backup_response.data.startswith(MAGIC)
+              decrypted_backup = decrypt_backup_payload(backup_response.data)
+              with zipfile.ZipFile(io.BytesIO(decrypted_backup)) as backup:
                   names = set(backup.namelist())
                   assert "james_business.db" in names
                   assert "uploads/ci-check.txt" in names

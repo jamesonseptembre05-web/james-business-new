@@ -25,9 +25,20 @@ from flask_limiter import Limiter
 from flask_limiter.util import get_remote_address
 from werkzeug.utils import secure_filename
 from werkzeug.security import generate_password_hash, check_password_hash
+from migrations.postgres_compat import integrity_error_types, validate_database_backend
+from migrations.postgres_backup import export_postgres_backup, restore_postgres_backup
+from migrations.supabase_storage_restore import restore_supabase_storage_from_zip
+from migrations.private_payment_storage import (
+    PRIVATE_MARKER, download_private_payment_proof, upload_private_payment_proof,
+)
+from migrations.backup_encryption import (
+    MAGIC as ENCRYPTED_BACKUP_MAGIC, BackupEncryptionError,
+    decrypt_backup_payload, encrypt_backup_payload,
+)
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
+DB_BACKEND = validate_database_backend(os.environ.get("DB_BACKEND", "sqlite"))
 UPLOAD_DIR = Path(os.environ.get("UPLOAD_FOLDER", str(ROOT / "static" / "uploads")))
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 ALLOWED = {"jpg", "jpeg", "png", "webp"}
@@ -38,7 +49,7 @@ app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
-    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "0") == "1",
+    SESSION_COOKIE_SECURE=os.environ.get("COOKIE_SECURE", "1") == "1",
     MAX_CONTENT_LENGTH=150 * 1024 * 1024,
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
 )
@@ -46,6 +57,7 @@ CSRFProtect(app)
 limiter = Limiter(
     get_remote_address,
     app=app,
+    storage_uri=os.environ.get("RATELIMIT_STORAGE_URI", "memory://"),
     default_limits=["200 per day", "50 per hour"],
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
@@ -679,9 +691,22 @@ FINAL_TRANSLATIONS = {
 
 
 def connect():
+    """Open the configured application database with consistent row semantics."""
+    if DB_BACKEND == "postgres":
+        database_url = os.environ.get("DATABASE_URL", "").strip()
+        if not database_url:
+            raise RuntimeError("DATABASE_URL is required when DB_BACKEND=postgres.")
+        from migrations.postgres_compat import connect_postgres
+        return connect_postgres(database_url)
+
     c = sqlite3.connect(DB_PATH)
     c.row_factory = sqlite3.Row
     return c
+
+
+def utc_timestamp_text():
+    """Return a millisecond UTC timestamp using the format stored by SQLite."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
 
 
 def add_column(c, table, name, definition):
@@ -692,207 +717,211 @@ def add_column(c, table, name, definition):
 
 def init_db():
     with connect() as c:
-        c.executescript("""
-        CREATE TABLE IF NOT EXISTS products(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            category TEXT DEFAULT '',
-            description TEXT DEFAULT '',
-            price INTEGER NOT NULL DEFAULT 0,
-            stock INTEGER NOT NULL DEFAULT 0,
-            image TEXT DEFAULT '',
-            visible INTEGER DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS special_gallery(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            category TEXT NOT NULL,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            event_date TEXT DEFAULT '',
-            image TEXT NOT NULL,
-            visible INTEGER NOT NULL DEFAULT 1,
-            is_featured INTEGER NOT NULL DEFAULT 0,
-            sort_order INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS product_media(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            product_id INTEGER NOT NULL,
-            media_type TEXT NOT NULL CHECK(media_type IN ('image','video','video_link')),
-            media_url TEXT NOT NULL,
-            sort_order INTEGER NOT NULL DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(product_id) REFERENCES products(id)
-        );
-        CREATE TABLE IF NOT EXISTS orders(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            customer TEXT NOT NULL,
-            phone TEXT NOT NULL,
-            address TEXT NOT NULL,
-            method TEXT NOT NULL,
-            reference TEXT NOT NULL,
-            items TEXT NOT NULL,
-            total INTEGER NOT NULL,
-            status TEXT DEFAULT 'Resevwa',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS settings(
-            key TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS team_members(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            role TEXT NOT NULL DEFAULT '',
-            bio TEXT DEFAULT '',
-            image TEXT DEFAULT '',
-            visible INTEGER NOT NULL DEFAULT 1
-        );
-        CREATE TABLE IF NOT EXISTS staff_accounts(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT NOT NULL UNIQUE,
-            full_name TEXT NOT NULL,
-            role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
-            department TEXT NOT NULL DEFAULT 'Jeneral',
-            password_hash TEXT NOT NULL,
-            active INTEGER NOT NULL DEFAULT 1,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        );
-        CREATE TABLE IF NOT EXISTS staff_tasks(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            title TEXT NOT NULL,
-            description TEXT DEFAULT '',
-            assigned_to INTEGER NOT NULL,
-            status TEXT NOT NULL DEFAULT 'An atant',
-            due_date TEXT DEFAULT '',
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(assigned_to) REFERENCES staff_accounts(id)
-        );
-        CREATE TABLE IF NOT EXISTS staff_notifications(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            staff_id INTEGER NOT NULL,
-            message TEXT NOT NULL,
-            task_id INTEGER DEFAULT 0,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
-        );
-        """)
-        add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
-        add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
-        add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
-        add_column(c, "orders", "color", "TEXT DEFAULT ''")
-        add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
-        add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
-        add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
-        add_column(c, "orders", "receipt_token", "TEXT DEFAULT ''")
-        add_column(c, "orders", "whatsapp", "TEXT DEFAULT ''")
-        add_column(c, "orders", "discovery_source", "TEXT DEFAULT ''")
-        add_column(c, "orders", "customer_rating", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "testimonial", "TEXT DEFAULT ''")
-        add_column(c, "orders", "testimonial_consent", "INTEGER NOT NULL DEFAULT 0")
-        add_column(c, "orders", "would_recommend", "TEXT DEFAULT ''")
-        add_column(c, "orders", "delivered_by", "TEXT DEFAULT ''")
-        add_column(c, "orders", "delivered_at", "TEXT DEFAULT ''")
-        add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
-        # Migrate older databases whose role constraint did not include managers.
-        table_sql = c.execute(
-            "SELECT sql FROM sqlite_master WHERE type='table' AND name='staff_accounts'"
-        ).fetchone()[0]
-        if "'manager'" not in table_sql:
-            c.execute("""
-                CREATE TABLE staff_accounts_new(
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    username TEXT NOT NULL UNIQUE,
-                    full_name TEXT NOT NULL,
-                    role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
-                    department TEXT NOT NULL DEFAULT 'Jeneral',
-                    password_hash TEXT NOT NULL,
-                    active INTEGER NOT NULL DEFAULT 1,
-                    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                    password_changed_at TEXT DEFAULT ''
-                )
+        if DB_BACKEND == "sqlite":
+            c.executescript("""
+            CREATE TABLE IF NOT EXISTS products(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                category TEXT DEFAULT '',
+                description TEXT DEFAULT '',
+                price INTEGER NOT NULL DEFAULT 0,
+                stock INTEGER NOT NULL DEFAULT 0,
+                image TEXT DEFAULT '',
+                visible INTEGER DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS special_gallery(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                category TEXT NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                event_date TEXT DEFAULT '',
+                image TEXT NOT NULL,
+                visible INTEGER NOT NULL DEFAULT 1,
+                is_featured INTEGER NOT NULL DEFAULT 0,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS product_media(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                product_id INTEGER NOT NULL,
+                media_type TEXT NOT NULL CHECK(media_type IN ('image','video','video_link')),
+                media_url TEXT NOT NULL,
+                sort_order INTEGER NOT NULL DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(product_id) REFERENCES products(id)
+            );
+            CREATE TABLE IF NOT EXISTS orders(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                customer TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                address TEXT NOT NULL,
+                method TEXT NOT NULL,
+                reference TEXT NOT NULL,
+                items TEXT NOT NULL,
+                total INTEGER NOT NULL,
+                status TEXT DEFAULT 'Resevwa',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS settings(
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS team_members(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT '',
+                bio TEXT DEFAULT '',
+                image TEXT DEFAULT '',
+                visible INTEGER NOT NULL DEFAULT 1
+            );
+            CREATE TABLE IF NOT EXISTS staff_accounts(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                full_name TEXT NOT NULL,
+                role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
+                department TEXT NOT NULL DEFAULT 'Jeneral',
+                password_hash TEXT NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            );
+            CREATE TABLE IF NOT EXISTS staff_tasks(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                description TEXT DEFAULT '',
+                assigned_to INTEGER NOT NULL,
+                status TEXT NOT NULL DEFAULT 'An atant',
+                due_date TEXT DEFAULT '',
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(assigned_to) REFERENCES staff_accounts(id)
+            );
+            CREATE TABLE IF NOT EXISTS staff_notifications(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                staff_id INTEGER NOT NULL,
+                message TEXT NOT NULL,
+                task_id INTEGER DEFAULT 0,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
+            );
             """)
-            c.execute("""
-                INSERT INTO staff_accounts_new
-                (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at)
-                SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at
-                FROM staff_accounts
-            """)
-            c.execute("DROP TABLE staff_accounts")
-            c.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
+            add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
+            add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
+            add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
+            add_column(c, "orders", "color", "TEXT DEFAULT ''")
+            add_column(c, "orders", "proposed_price", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "final_price", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "customer_message", "TEXT DEFAULT ''")
+            add_column(c, "orders", "payer_name", "TEXT DEFAULT ''")
+            add_column(c, "orders", "payer_phone", "TEXT DEFAULT ''")
+            add_column(c, "orders", "receipt_token", "TEXT DEFAULT ''")
+            add_column(c, "orders", "whatsapp", "TEXT DEFAULT ''")
+            add_column(c, "orders", "discovery_source", "TEXT DEFAULT ''")
+            add_column(c, "orders", "customer_rating", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "testimonial", "TEXT DEFAULT ''")
+            add_column(c, "orders", "testimonial_consent", "INTEGER NOT NULL DEFAULT 0")
+            add_column(c, "orders", "would_recommend", "TEXT DEFAULT ''")
+            add_column(c, "orders", "delivered_by", "TEXT DEFAULT ''")
+            add_column(c, "orders", "delivered_at", "TEXT DEFAULT ''")
+            add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
+            # Migrate older databases whose role constraint did not include managers.
+            table_sql = c.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='staff_accounts'"
+            ).fetchone()[0]
+            if "'manager'" not in table_sql:
+                c.execute("""
+                    CREATE TABLE staff_accounts_new(
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        username TEXT NOT NULL UNIQUE,
+                        full_name TEXT NOT NULL,
+                        role TEXT NOT NULL CHECK(role IN ('codirector','manager','employee')),
+                        department TEXT NOT NULL DEFAULT 'Jeneral',
+                        password_hash TEXT NOT NULL,
+                        active INTEGER NOT NULL DEFAULT 1,
+                        created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                        password_changed_at TEXT DEFAULT ''
+                    )
+                """)
+                c.execute("""
+                    INSERT INTO staff_accounts_new
+                    (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at)
+                    SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at
+                    FROM staff_accounts
+                """)
+                c.execute("DROP TABLE staff_accounts")
+                c.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
 
-        count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
-        if count == 0:
-            c.executemany("""
-                INSERT INTO products(name, category, description, price, stock)
-                VALUES (?, ?, ?, ?, ?)
-            """, [
-                ("Moulin Modèl 180", "Moulin",
-                 "Moulin konplè pou travay agrikòl.", 65000, 5),
-                ("Moulin Modèl 150", "Moulin",
-                 "Moulin konplè. Kontakte nou pou pri ak detay.", 0, 0),
-            ])
+        else:
+            from migrations.validate_postgres_schema import validate_postgres_schema
+            validate_postgres_schema(c)
 
-        defaults = {
-            "business_name": "JAMES BUSINESS",
-            "slogan": "La puissance au service de votre récolte",
-            "address": "Delmas 33, toupre Hôpital La Paix",
-            "whatsapp": "4782 71 34",
-            "moncash": "4782 71 34",
-            "natcash": "3369 99 16",
-            "account_name": "Septembre Jameson",
-        }
-        for key, value in defaults.items():
-            c.execute(
-                "INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)",
-                (key, value),
-            )
-        c.execute("""
-            UPDATE products SET price=65000
-            WHERE name='Moulin Modèl 180' AND price=14000
-        """)
+        if DB_BACKEND == "sqlite":
+            count = c.execute("SELECT COUNT(*) FROM products").fetchone()[0]
+            if count == 0:
+                c.executemany("""
+                    INSERT INTO products(name, category, description, price, stock)
+                    VALUES (?, ?, ?, ?, ?)
+                """, [
+                    ("Moulin Modèl 180", "Moulin",
+                     "Moulen pou mayi, kafe, kakawo, epis, pistach, manyòk ak lòt pwodwi sèk. Motè gazolin 7.5 HP.", 14000, 5),
+                    ("Moulin Modèl 150", "Moulin",
+                     "Moulin konplè. Kontakte nou pou pri ak detay.", 0, 0),
+                ])
 
-        # Add the three existing Supabase product photos to Model 180 once.
-        supabase_url = os.environ.get(
-            "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
-        ).rstrip("/")
-        bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
-        model_180 = c.execute(
-            "SELECT id, image FROM products WHERE name='Moulin Modèl 180' ORDER BY id LIMIT 1"
-        ).fetchone()
-        if model_180:
-            photo_names = [
-                "1913bf98ad3f66a49eff7b06_20260718_125814.jpg",
-                "8a62dc2058bdc6c43be5e375_20260727_073426.jpg",
-                "d88427e8f1752df38b04c516_9bdfcd9f145248b49aab22c8784860b3.jpg",
-            ]
-            photo_urls = [
-                f"{supabase_url}/storage/v1/object/public/{bucket}/products/{name}"
-                for name in photo_names
-            ]
-            if not model_180["image"]:
+            defaults = {
+                "business_name": "JAMES BUSINESS",
+                "slogan": "La puissance au service de votre récolte",
+                "address": "Delmas 33, toupre Hôpital La Paix",
+                "whatsapp": "4782 71 34",
+                "moncash": "4782 71 34",
+                "natcash": "3369 99 16",
+                "account_name": "Septembre Jameson",
+            }
+            for key, value in defaults.items():
                 c.execute(
-                    "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
-                    (photo_urls[0], model_180["id"]),
+                    "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
+                    (key, value),
                 )
-            # The first photo is the product's main image; keep only the other
-            # two in the detail-page gallery to avoid showing the same photo twice.
-            c.execute(
-                "DELETE FROM product_media WHERE product_id=? AND media_url=?",
-                (model_180["id"], photo_urls[0]),
-            )
-            for position, photo_url in enumerate(photo_urls[1:], start=2):
+            # Never rewrite an existing product price during startup.
+            # Defaults are applied only when the products table is empty.
+
+            # Add the three existing Supabase product photos to Model 180 once.
+            supabase_url = os.environ.get(
+                "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
+            ).rstrip("/")
+            bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
+            model_180 = c.execute(
+                "SELECT id, image FROM products WHERE name='Moulin Modèl 180' ORDER BY id LIMIT 1"
+            ).fetchone()
+            if model_180:
+                photo_names = [
+                    "1913bf98ad3f66a49eff7b06_20260718_125814.jpg",
+                    "8a62dc2058bdc6c43be5e375_20260727_073426.jpg",
+                    "d88427e8f1752df38b04c516_9bdfcd9f145248b49aab22c8784860b3.jpg",
+                ]
+                photo_urls = [
+                    f"{supabase_url}/storage/v1/object/public/{bucket}/products/{name}"
+                    for name in photo_names
+                ]
+                if not model_180["image"]:
+                    c.execute(
+                        "UPDATE products SET image=? WHERE id=? AND (image IS NULL OR image='')",
+                        (photo_urls[0], model_180["id"]),
+                    )
+                # The first photo is the product's main image; keep only the other
+                # two in the detail-page gallery to avoid showing the same photo twice.
                 c.execute(
-                    """INSERT INTO product_media(product_id, media_type, media_url, sort_order)
-                       SELECT ?, 'image', ?, ?
-                       WHERE NOT EXISTS (
-                           SELECT 1 FROM product_media
-                           WHERE product_id=? AND media_url=?
-                       )""",
-                    (model_180["id"], photo_url, position, model_180["id"], photo_url),
+                    "DELETE FROM product_media WHERE product_id=? AND media_url=?",
+                    (model_180["id"], photo_urls[0]),
                 )
+                for position, photo_url in enumerate(photo_urls[1:], start=2):
+                    c.execute(
+                        """INSERT INTO product_media(product_id, media_type, media_url, sort_order)
+                           SELECT ?, 'image', ?, ?
+                           WHERE NOT EXISTS (
+                               SELECT 1 FROM product_media
+                               WHERE product_id=? AND media_url=?
+                           )""",
+                        (model_180["id"], photo_url, position, model_180["id"], photo_url),
+                    )
 
 
 init_db()
@@ -922,7 +951,8 @@ def admin_required(fn):
             session.clear()
             return redirect(url_for("login", next=request.path))
         # Require a fresh credential check whenever the owner/codirector opens
-        # the main administration area; a remembered session alone is not enough.
+        # the main administration area; a previously remembered session alone
+        # must not reopen the dashboard.
         if request.endpoint == "admin" and request.method == "GET":
             if not session.pop("admin_entry_ticket", False):
                 session.clear()
@@ -997,6 +1027,9 @@ def image_url(value):
         return ""
     value = str(value).strip()
     if value.startswith(("https://", "http://")):
+        # Refize nenpòt ansyen lyen dirèk ki montre prèv peman.
+        if "/payments/" in urlparse(value).path:
+            return ""
         return value
 
     # Sipòte ansyen foto lokal yo san chanje fason yo te konn parèt.
@@ -1007,7 +1040,10 @@ def image_url(value):
     ).rstrip("/")
     bucket = os.environ.get("SUPABASE_BUCKET", "james-business-photos").strip("/")
     normalized = value.lstrip("/")
-    if normalized.startswith(("products/", "team/", "payments/", "special-gallery/")):
+    # Prèv peman yo pa janm dwe gen yon URL piblik.
+    if normalized.startswith("payments/") or value.startswith(PRIVATE_MARKER):
+        return ""
+    if normalized.startswith(("products/", "team/", "special-gallery/")):
         return f"{supabase_url}/storage/v1/object/public/{bucket}/{quote(normalized, safe='/')}"
 
     return url_for("static", filename="uploads/" + value)
@@ -1028,6 +1064,12 @@ def save_image(file, folder="misc"):
         raise ValueError("Foto a twò gwo. Limit la se 5 MB.")
     if not valid_image_content(file.filename, data):
         raise ValueError("Kontni fichye a pa koresponn ak fòma foto li deklare a.")
+    if folder == "payments":
+        # Fail closed: never place customer payment evidence in the public media bucket.
+        return upload_private_payment_proof(
+            data, name, file.mimetype or "application/octet-stream"
+        )
+
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
     bucket = os.environ.get("SUPABASE_BUCKET", "")
@@ -1064,11 +1106,11 @@ def save_image(file, folder="misc"):
     return name
 
 
-def add_supabase_storage_to_zip(archive):
-    """Add every object in the configured Supabase bucket to a private backup ZIP."""
+def add_supabase_storage_to_zip(archive, *, bucket_name=None, archive_prefix="supabase"):
+    """Add every object in a configured Supabase bucket to a private backup ZIP."""
     supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
     supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = os.environ.get("SUPABASE_BUCKET", "")
+    bucket = bucket_name if bucket_name is not None else os.environ.get("SUPABASE_BUCKET", "")
     if not (supabase_url and supabase_key and bucket):
         return 0
 
@@ -1138,7 +1180,7 @@ def add_supabase_storage_to_zip(archive):
                 total_bytes += len(data)
                 if total_bytes > max_total_bytes:
                     raise ValueError("Foto ak videyo Supabase yo depase limit backup 500 MB.")
-                archive.writestr(str(Path("supabase") / object_path), data)
+                archive.writestr(str(Path(archive_prefix) / object_path), data)
 
             if len(entries) < 100:
                 break
@@ -1146,6 +1188,15 @@ def add_supabase_storage_to_zip(archive):
 
     return file_count
 
+    
+def add_supabase_private_storage_to_zip(archive):
+    """Back up payment evidence from the separate private bucket."""
+    private_bucket = os.environ.get("SUPABASE_PRIVATE_BUCKET", "").strip()
+    if not private_bucket:
+        return 0
+    return add_supabase_storage_to_zip(
+        archive, bucket_name=private_bucket, archive_prefix="supabase-private"
+    )
 
 def allowed_video_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_VIDEO
@@ -1288,6 +1339,7 @@ def check_image_upload(file):
 def headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
@@ -1297,6 +1349,14 @@ def headers(response):
         "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; "
         "font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';"
     )
+    # Prevent browsers and intermediary caches from retaining administrator,
+    # login, staff, or customer receipt pages containing sensitive information.
+    if (
+        request.path.startswith(("/admin", "/anplwaye", "/login"))
+        or request.path.startswith("/resi/")
+    ):
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 
@@ -1720,7 +1780,7 @@ def shop():
             tuple(params),
         ).fetchall()
         categories = c.execute(
-            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY category COLLATE NOCASE"
+            "SELECT DISTINCT category FROM products WHERE visible=1 AND TRIM(COALESCE(category,''))<>'' ORDER BY LOWER(category)"
         ).fetchall()
     return render_template("shop.html", products=products, search=search,
                            selected_category=category,
@@ -1966,20 +2026,21 @@ def cart_checkout():
             )[:2000]
             receipt_token = secrets.token_urlsafe(32)
             with connect() as c:
-                c.execute("""
+                order_result = c.execute("""
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
                      proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
                      whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
                     VALUES (?, ?, ?, ?, ?, ?, 0, '', 0, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, '', 0, '', 0, '')
+                    RETURNING id
                 """, (
                     customer, phone, address, method, reference, item_text, message,
                     proof_image, payer_name, payer_phone, receipt_token,
                     "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp,
                 ))
-                order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                order_id = order_result.fetchone()[0]
             session["cart"] = {}
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes.", f"ORDER #{order_id} RECEIVED! All products in your cart have been recorded. Please wait for the JAMES BUSINESS team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Hemos registrado todos los productos de su carrito. Espere a que el equipo de JAMES BUSINESS confirme el precio final y los siguientes pasos."), "success")
             return redirect(url_for("customer_receipt", token=receipt_token))
@@ -2083,13 +2144,14 @@ def order(product_id):
                 flash(str(error), "error")
                 return render_template("order.html", p=product)
             with connect() as c:
-                c.execute("""
+                order_result = c.execute("""
                     INSERT INTO orders
                     (customer, phone, address, method, reference, items, total,
                      color, proposed_price, final_price, customer_message,
                      proof_image, payer_name, payer_phone, receipt_token, status, payment_status,
                      whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, 'An atant', ?, ?, ?, ?, ?, ?)
+                    RETURNING id
                 """, (
                     customer, phone, address, method, reference,
                     f'{product["name"]} x {quantity}', 0,
@@ -2098,7 +2160,7 @@ def order(product_id):
                     "À payer à la livraison" if method == "Lajan kach (nan men)" else "An atant",
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
-                order_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+                order_id = order_result.fetchone()[0]
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes.", f"ORDER #{order_id} RECEIVED! Thank you for choosing JAMES BUSINESS. Your request has been recorded. Please wait for our team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Gracias por elegir JAMES BUSINESS. Hemos registrado su solicitud. Espere la respuesta de nuestro equipo para confirmar el precio final y los siguientes pasos."), "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
@@ -2183,7 +2245,7 @@ def manager_add_staff():
                 (username, full_name, role, department, password_hash, password_changed_at)
                 VALUES (?, ?, 'employee', ?, ?, CURRENT_TIMESTAMP)
             """, (username, full_name, department, generate_password_hash(password)))
-    except sqlite3.IntegrityError:
+    except integrity_error_types(sqlite3.IntegrityError):
         flash("Non itilizatè sa a deja egziste.", "error")
         return redirect(url_for("manager_dashboard"))
     flash("Kont anplwaye a kreye nan depatman ou.", "success")
@@ -2200,9 +2262,9 @@ def manager_reset_staff_password(staff_id):
     with connect() as c:
         result = c.execute("""
             UPDATE staff_accounts
-            SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now')
+            SET password_hash=?, password_changed_at=?
             WHERE id=? AND role='employee' AND department=?
-        """, (generate_password_hash(password), staff_id, session.get("department", "")))
+        """, (generate_password_hash(password), utc_timestamp_text(), staff_id, session.get("department", "")))
         if result.rowcount == 0:
             abort(404)
     flash("Modpas la reset; ansyen sesyon an sispann mache.", "success")
@@ -2246,11 +2308,11 @@ def manager_create_task():
         if not person:
             flash("Chwazi yon anplwaye aktif nan depatman ou.", "error")
             return redirect(url_for("manager_dashboard"))
-        c.execute("""
+        task_result = c.execute("""
             INSERT INTO staff_tasks(title, description, assigned_to, due_date)
-            VALUES(?,?,?,?)
+            VALUES(?,?,?,?) RETURNING id
         """, (title, description, assigned_to, due_date))
-        task_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        task_id = task_result.fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
             (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
@@ -2299,8 +2361,8 @@ def employee_change_password():
             flash("De nouvo modpas yo pa menm.", "error")
             return redirect(url_for("employee_dashboard"))
         c.execute(
-            "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
-            (generate_password_hash(new_password), session["user_id"]),
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=? WHERE id=?",
+            (generate_password_hash(new_password), utc_timestamp_text(), session["user_id"]),
         )
         changed = c.execute(
             "SELECT password_changed_at FROM staff_accounts WHERE id=?",
@@ -2336,6 +2398,62 @@ def logout():
     flash("Ou dekonekte.", "success")
     return redirect(url_for("home"))
 
+
+@app.get("/admin/order/<int:oid>/payment-proof")
+@owner_required
+def admin_payment_proof(oid):
+    """Serve payment evidence only to the authenticated owner; never expose a public URL."""
+    with connect() as c:
+        order_row = c.execute(
+            "SELECT proof_image FROM orders WHERE id=?", (oid,)
+        ).fetchone()
+    if not order_row or not order_row["proof_image"]:
+        abort(404)
+    reference = order_row["proof_image"]
+    if not reference.startswith(PRIVATE_MARKER):
+        # Legacy public/local references must be migrated before they can be served here.
+        abort(404)
+    try:
+        data, content_type = download_private_payment_proof(reference)
+    except ValueError:
+        abort(404)
+    response = send_file(
+        io.BytesIO(data), mimetype=content_type, as_attachment=False,
+        download_name=f"payment-proof-{oid}", max_age=0,
+    )
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
+
+def _encrypted_backup_response(archive_buffer, stamp):
+    """Return an authenticated encrypted archive or fail closed with HTTP 503."""
+    try:
+        encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
+    except BackupEncryptionError:
+        abort(503, description="Sovgad chifre a pa disponib; kle sekirite a pa konfigire kòrèkteman.")
+    return send_file(
+        io.BytesIO(encrypted_payload),
+        mimetype="application/octet-stream",
+        as_attachment=True,
+        download_name=f"james_business_backup_{stamp}.zip",
+        max_age=0,
+    )
+
+
+def _prepare_uploaded_backup(path):
+    """Decrypt a current backup in place; retain explicit legacy ZIP restore support."""
+    payload = Path(path).read_bytes()
+    if payload.startswith(ENCRYPTED_BACKUP_MAGIC):
+        Path(path).write_bytes(decrypt_backup_payload(payload))
+        return True
+    if payload.startswith(b"PK\x03\x04"):
+        # Backward compatibility for older, unencrypted backups created before encryption.
+        return False
+    raise BackupEncryptionError("Fichye a pa yon backup JAMES BUSINESS rekonèt.")
+
+
 @app.post("/admin/restore")
 @owner_required
 def restore_backup():
@@ -2362,6 +2480,27 @@ def restore_backup():
     try:
         zip_path = temp_dir / "uploaded_backup.zip"
         backup_file.save(zip_path)
+        _prepare_uploaded_backup(zip_path)
+        if DB_BACKEND == "postgres":
+            with zipfile.ZipFile(zip_path, "r") as archive:
+                infos = archive.infolist()
+                if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
+                    raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
+                if archive.testzip() is not None:
+                    raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
+                names = [item.filename for item in infos]
+                if names.count("james_business_postgres.json") != 1 or "james_business.db" in names:
+                    raise ValueError("Backup la pa koresponn ak bazdone PostgreSQL aplikasyon an.")
+                payload = archive.read("james_business_postgres.json")
+            with connect() as database:
+                restored_counts = restore_postgres_backup(database, payload)
+            restored_total = sum(restored_counts.values())
+            flash(
+                f"Restorasyon PostgreSQL fini: {restored_total} liy nan 9 tab yo. "
+                "Restorasyon fichye Supabase yo fèt apa nan seksyon depo a.",
+                "success",
+            )
+            return redirect(url_for("admin") + "#sovgad")
         staged_db = temp_dir / "james_business.db"
         staged_uploads = temp_dir / "uploads"
         staged_uploads.mkdir()
@@ -2437,7 +2576,7 @@ def restore_backup():
             f"Restorasyon bazdone ak fichye lokal yo fini. {supabase_count} fichye Supabase nan ZIP la pa t modifye; fichye Supabase ki deja sou kont ou rete jan yo te ye.",
             "success",
         )
-    except (zipfile.BadZipFile, OSError, sqlite3.Error, ValueError) as error:
+    except (zipfile.BadZipFile, OSError, sqlite3.Error, ValueError, RuntimeError) as error:
         if old_uploads.exists() and not UPLOAD_DIR.exists():
             shutil.move(str(old_uploads), str(UPLOAD_DIR))
         if old_db.exists() and not Path(DB_PATH).exists():
@@ -2449,25 +2588,72 @@ def restore_backup():
     return redirect(url_for("admin") + "#sovgad")
 
 
-@app.get("/admin/backup")
+@app.post("/admin/restore-supabase-storage")
 @owner_required
-def download_backup():
-    """Create a private ZIP backup of the SQLite database and uploaded files."""
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
-    archive_buffer = io.BytesIO()
+def restore_supabase_storage():
+    """Restore only Supabase Storage objects from a private backup ZIP."""
+    backup_file = request.files.get("storage_backup_file")
+    if not backup_file or not backup_file.filename:
+        flash("Chwazi fichye ZIP sovgad la anvan.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if not backup_file.filename.lower().endswith(".zip"):
+        flash("Fichye a dwe yon ZIP backup JAMES BUSINESS.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if request.form.get("confirm_storage_restore") != "yes":
+        flash("Konfime restorasyon foto ak videyo Supabase yo anvan.", "error")
+        return redirect(url_for("admin") + "#sovgad")
 
+    temp_dir = Path(tempfile.mkdtemp(prefix="storage_restore_", dir=str(ROOT)))
+    try:
+        zip_path = temp_dir / "storage_backup.zip"
+        backup_file.save(zip_path)
+        _prepare_uploaded_backup(zip_path)
+        with zipfile.ZipFile(zip_path, "r") as archive:
+            infos = archive.infolist()
+            if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
+                raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
+            if archive.testzip() is not None:
+                raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
+            count = restore_supabase_storage_from_zip(archive)
+            private_count = restore_supabase_storage_from_zip(
+                archive, archive_prefix="supabase-private", bucket_env="SUPABASE_PRIVATE_BUCKET"
+            )
+        flash(
+            f"{count} fichye piblik ak {private_count} fichye prive retabli. Fichye ki te deja egziste yo pa t ranplase.",
+            "success",
+        )
+    except (zipfile.BadZipFile, OSError, ValueError, RuntimeError) as error:
+        flash(f"Restorasyon Supabase la pa fèt: {error}", "error")
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+    return redirect(url_for("admin") + "#sovgad")
+
+
+def _build_backup_archive(stamp):
+    """Build a database-consistent archive for the active backend."""
+    archive_buffer = io.BytesIO()
     with tempfile.TemporaryDirectory() as temp_dir:
-        snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
-        source = sqlite3.connect(DB_PATH)
-        snapshot = sqlite3.connect(str(snapshot_path))
-        try:
-            source.backup(snapshot)
-        finally:
-            snapshot.close()
-            source.close()
+        if DB_BACKEND == "postgres":
+            with connect() as source:
+                database_payload = export_postgres_backup(source)
+            database_name = "james_business_postgres.json"
+        else:
+            snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
+            source = sqlite3.connect(DB_PATH)
+            snapshot = sqlite3.connect(str(snapshot_path))
+            try:
+                source.backup(snapshot)
+            finally:
+                snapshot.close()
+                source.close()
+            database_payload = None
+            database_name = "james_business.db"
 
         with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot_path, "james_business.db")
+            if DB_BACKEND == "postgres":
+                archive.writestr(database_name, database_payload)
+            else:
+                archive.write(snapshot_path, database_name)
             if UPLOAD_DIR.exists():
                 for file_path in UPLOAD_DIR.rglob("*"):
                     if file_path.is_file():
@@ -2476,23 +2662,26 @@ def download_backup():
                             str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
                         )
             supabase_count = add_supabase_storage_to_zip(archive)
+            private_supabase_count = add_supabase_private_storage_to_zip(archive)
+            backend_label = "PostgreSQL" if DB_BACKEND == "postgres" else "SQLite"
             archive.writestr(
                 "BACKUP_README.txt",
                 "JAMES BUSINESS backup\n"
                 f"Created: {stamp}\n"
-                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
-                f"Supabase files included: {supabase_count}\n"
-                "Keep this ZIP private because it may contain customer and business data.\n"
+                f"Contains the {backend_label} database, local uploads, and Supabase Storage files.\n"
+                f"Public product-media files included: {supabase_count}\n"
+                f"Private payment-proof files included: {private_supabase_count}\n"
+                "Keep this ZIP private because it contains customer and business data.\n"
             )
+    return archive_buffer
 
-    archive_buffer.seek(0)
-    return send_file(
-        archive_buffer,
-        mimetype="application/zip",
-        as_attachment=True,
-        download_name=f"james_business_backup_{stamp}.zip",
-        max_age=0,
-    )
+
+@app.get("/admin/backup")
+@owner_required
+def download_backup():
+    """Create an encrypted backup for the configured database backend."""
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
+    return _encrypted_backup_response(_build_backup_archive(stamp), stamp)
 
 
 @app.get("/api/automatic-backup")
@@ -2506,43 +2695,7 @@ def automatic_backup():
         abort(401)
 
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_UTC")
-    archive_buffer = io.BytesIO()
-    with tempfile.TemporaryDirectory() as temp_dir:
-        snapshot_path = Path(temp_dir) / "james_business_snapshot.db"
-        source = sqlite3.connect(DB_PATH)
-        snapshot = sqlite3.connect(str(snapshot_path))
-        try:
-            source.backup(snapshot)
-        finally:
-            snapshot.close()
-            source.close()
-
-        with zipfile.ZipFile(archive_buffer, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(snapshot_path, "james_business.db")
-            if UPLOAD_DIR.exists():
-                for file_path in UPLOAD_DIR.rglob("*"):
-                    if file_path.is_file():
-                        archive.write(
-                            file_path,
-                            str(Path("uploads") / file_path.relative_to(UPLOAD_DIR))
-                        )
-            supabase_count = add_supabase_storage_to_zip(archive)
-            archive.writestr(
-                "BACKUP_README.txt",
-                "JAMES BUSINESS automatic backup\n"
-                f"Created: {stamp}\n"
-                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
-                f"Supabase files included: {supabase_count}\n"
-                "Keep this ZIP private because it may contain customer and business data.\n"
-            )
-    archive_buffer.seek(0)
-    return send_file(
-        archive_buffer,
-        mimetype="application/zip",
-        as_attachment=True,
-        download_name=f"james_business_backup_{stamp}.zip",
-        max_age=0,
-    )
+    return _encrypted_backup_response(_build_backup_archive(stamp), stamp)
 
 
 @app.get("/admin")
@@ -2601,11 +2754,11 @@ def create_staff_task():
         if not person:
             flash("Chwazi yon anplwaye ki gen kont aktif.", "error")
             return redirect(url_for("admin") + "#travay-ekip")
-        c.execute(
-            "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?)",
+        task_result = c.execute(
+            "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?) RETURNING id",
             (title, description, assigned_to, due_date),
         )
-        task_id = c.execute("SELECT last_insert_rowid()").fetchone()[0]
+        task_id = task_result.fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
             (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
@@ -2660,7 +2813,7 @@ def add_staff_account():
                 (username, full_name, role, department, password_hash, password_changed_at)
                 VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
             """, (username, full_name, role, department, generate_password_hash(password)))
-        except sqlite3.IntegrityError:
+        except integrity_error_types(sqlite3.IntegrityError):
             flash("Non itilizatè sa a deja egziste. Chwazi yon lòt.", "error")
             section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
             return redirect(url_for("admin") + section)
@@ -2692,7 +2845,7 @@ def edit_staff_account(staff_id):
                 "UPDATE staff_accounts SET username=?, full_name=?, department=? WHERE id=?",
                 (username, full_name, department, staff_id),
             )
-        except sqlite3.IntegrityError:
+        except integrity_error_types(sqlite3.IntegrityError):
             flash("Non itilizatè/imèl sa a deja itilize. Chwazi yon lòt.", "error")
             section = "#ko-direktris" if person["role"] == "codirector" else "#kont-anplwaye"
             return redirect(url_for("admin") + section)
@@ -2714,8 +2867,8 @@ def reset_staff_password(staff_id):
     with connect() as c:
         person = c.execute("SELECT role FROM staff_accounts WHERE id=?", (staff_id,)).fetchone()
         result = c.execute(
-            "UPDATE staff_accounts SET password_hash=?, password_changed_at=strftime('%Y-%m-%d %H:%M:%f','now') WHERE id=?",
-            (generate_password_hash(password), staff_id),
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=? WHERE id=?",
+            (generate_password_hash(password), utc_timestamp_text(), staff_id),
         )
         if result.rowcount == 0:
             abort(404)
@@ -2975,6 +3128,7 @@ def save_product():
             INSERT INTO products
             (name, category, description, price, stock, image, visible, price_visible)
             VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+            RETURNING id
         """, (
             name, request.form.get("category", "")[:80],
             request.form.get("description", "")[:1000],
@@ -2982,7 +3136,7 @@ def save_product():
             1 if request.form.get("price_visible") == "on" else 0,
         ))
         try:
-            save_product_media(c, result.lastrowid)
+            save_product_media(c, result.fetchone()[0])
         except ValueError as error:
             flash(str(error), "error")
             return redirect(url_for("admin") + "#ajoute")
@@ -3103,8 +3257,13 @@ def customer_receipt(token):
     if not order:
         abort(404)
     if order["status"] != "Livre" or order["payment_status"] != "Verifye" or not order["final_price"]:
-        return render_template("receipt_pending.html", order=order)
-    return render_template("receipt.html", order=order, biz=settings())
+        response = app.make_response(render_template("receipt_pending.html", order=order))
+    else:
+        response = app.make_response(render_template("receipt.html", order=order, biz=settings()))
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 
 @app.post("/admin/order/<int:oid>/payment")
@@ -3178,7 +3337,7 @@ def save_settings():
             value = request.form.get(key)
             if value is not None:
                 c.execute(
-                    "INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                    "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                     (key, value[:250]),
                 )
     flash("Enfòmasyon biznis la mete ajou.", "success")
@@ -3187,22 +3346,23 @@ def save_settings():
 
 @app.get("/health")
 def health():
-    """Report healthy only when the application's SQLite database is readable."""
+    """Report healthy only when every required application table is queryable."""
+    required_tables = (
+        "products", "special_gallery", "product_media", "orders",
+        "settings", "team_members", "staff_accounts", "staff_tasks",
+        "staff_notifications",
+    )
     try:
-        required_tables = {
-            "products", "special_gallery", "product_media", "orders",
-            "settings", "team_members", "staff_accounts", "staff_tasks",
-            "staff_notifications",
-        }
         with connect() as c:
-            rows = c.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            ).fetchall()
-        available_tables = {row["name"] for row in rows}
-        if not required_tables.issubset(available_tables):
-            return {"status": "error", "database": "not_ready"}, 503
-    except (sqlite3.Error, OSError):
-        app.logger.exception("Health check could not access the application database")
+            for table in required_tables:
+                # Table names are fixed above; SELECT 1 works on SQLite and PostgreSQL.
+                try:
+                    c.execute(f"SELECT 1 FROM {table} LIMIT 0")
+                except Exception:
+                    app.logger.exception("Health check found a missing or unreadable table: %s", table)
+                    return {"status": "error", "database": "not_ready"}, 503
+    except Exception:
+        app.logger.exception("Health check could not connect to the application database")
         return {"status": "error", "database": "unavailable"}, 503
     return {"status": "ok"}
 
