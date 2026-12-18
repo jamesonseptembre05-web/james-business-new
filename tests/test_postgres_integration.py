@@ -4,6 +4,7 @@ Runs only when TEST_POSTGRES_URL points to a dedicated, disposable test database
 """
 import os
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
@@ -44,6 +45,22 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 source.execute(SCHEMA_SQL, prepare=False)
                 counts = validate_postgres_schema(source)
                 self.assertEqual(len(counts), 9)
+
+                # Exercise the real Flask database adapter against this isolated
+                # schema: startup preflight, qmark translation, and named rows.
+                import app as application
+                app_database_url = psycopg.conninfo.make_conninfo(
+                    TEST_URL, options=f"-c search_path={source_schema}"
+                )
+                with patch.object(application, "DB_BACKEND", "postgres"), patch.dict(
+                    os.environ, {"DATABASE_URL": app_database_url}
+                ):
+                    application.init_db()
+                    with application.connect() as app_connection:
+                        app_row = app_connection.execute(
+                            "SELECT name FROM products WHERE id=?", (1,)
+                        ).fetchone()
+                        self.assertEqual(app_row["name"], "Integration Mill")
 
                 source.execute(
                     "INSERT INTO products (name, price, stock) VALUES (%s, %s, %s)",
