@@ -83,7 +83,7 @@ Only after all checks pass should a separately approved change update Render env
 ## Rollback principles
 
 - Keep the previous Render deployment and original SQLite backup available.
-- If cutover validation fails, return the application configuration to the prior SQLite deployment only if its database file is known to be persistent and current. Render Free local storage may be ephemeral; do not assume the old live SQLite file still exists after a restart or deploy.
+- If cutover validation fails, return the application configuration to the prior SQLite deployment only if its database file is known to be persistent and current. Render Free web services cannot attach persistent disks; their local SQLite database and uploaded files are ephemeral and can be lost on restart, spin-down, or deploy. Do not assume the old live SQLite file still exists.
 - If the SQLite source cannot be recovered safely, keep the application in maintenance mode and restore from the verified backup using the approved process.
 - Never attempt a blind reverse copy from PostgreSQL into SQLite.
 
@@ -109,3 +109,14 @@ These checks do not change the cutover decision: the current `app.py` still open
 The connected Render service `james-business-new` is currently live on the `main` branch, but its dashboard configuration reports an empty `healthCheckPath`. The repository's `render.yaml` declares `/health`, so the live service and repository configuration are not yet aligned. The service's current live deploy is still commit `5360f821f7aa9588eccea9b4cd6759296e353e64`.
 
 Do not change the live service configuration as part of this migration-preparation step. Before a later approved deploy, verify that the health endpoint is safe for Render's health-check use, set the service health-check path to `/health`, deploy in a controlled window, and confirm the service becomes healthy. A deploy marked `live` alone does not prove the health route has been checked.
+
+
+## Render Free storage limitation — 2026-12-18
+
+The connected production Render service is on the **Free** compute plan. Render's current documentation explicitly states that Free web services cannot attach persistent disks and that local SQLite databases and uploaded files are lost when the service restarts, spins down, or redeploys. The repository's `render.yaml` declares both `plan: free` and a disk at `/var/data`, but that combination does not provide durable storage on the current Free service. The live service configuration also does not report an attached disk.
+
+Sources:
+- Render persistent disk eligibility: https://render.com/docs/disks
+- Render Free service filesystem limitations: https://render.com/docs/free
+
+This is a production data-persistence blocker, not a cosmetic deployment setting. Do not rely on the local SQLite database or local upload folder for customer orders, products, or media on the current Free instance. Do not upgrade the service or switch databases automatically: either change has cost/data implications and requires an approved, rehearsed migration plan. Until a durable database and object-storage arrangement is deployed and verified, do not accept this hosting configuration as launch-ready.
