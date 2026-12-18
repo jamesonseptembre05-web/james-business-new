@@ -20,6 +20,8 @@ jobs:
         run: python -m py_compile app.py
       - name: Test database initialization preserves existing business data
         run: python -m unittest discover -s tests -p 'test_init_db_safety.py' -v
+      - name: Test database health endpoint portability
+        run: python -m unittest discover -s tests -p 'test_health_database_portability.py' -v
       - name: Test application startup and health endpoint
         run: |
           python - <<'PY'
