@@ -851,7 +851,7 @@ def init_db():
         }
         for key, value in defaults.items():
             c.execute(
-                "INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)",
+                "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO NOTHING",
                 (key, value),
             )
         c.execute("""
@@ -3178,7 +3178,7 @@ def save_settings():
             value = request.form.get(key)
             if value is not None:
                 c.execute(
-                    "INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)",
+                    "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                     (key, value[:250]),
                 )
     flash("Enfòmasyon biznis la mete ajou.", "success")
