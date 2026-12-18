@@ -229,5 +229,61 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 )
 
 
+    def test_sqlite_to_postgres_migration_rehearsal_on_disposable_schema(self):
+        schema = "jb_migrate_" + uuid4().hex[:12]
+        with psycopg.connect(TEST_URL) as admin:
+            admin.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            with psycopg.connect(TEST_URL, options=f"-c search_path={schema}") as target:
+                target.execute(SCHEMA_SQL, prepare=False)
+                target.commit()
+
+            import tempfile
+            import app as application
+            from migrations.copy_sqlite_to_postgres import main as copy_main
+
+            with tempfile.TemporaryDirectory() as directory:
+                sqlite_path = Path(directory) / "source.db"
+                with patch.object(application, "DB_BACKEND", "sqlite"), \\
+                     patch.object(application, "DB_PATH", str(sqlite_path)):
+                    application.init_db()
+
+                target_url = psycopg.conninfo.make_conninfo(
+                    TEST_URL, options=f"-c search_path={schema}"
+                )
+                with patch.dict(os.environ, {
+                    "SQLITE_PATH": str(sqlite_path),
+                    "SUPABASE_DB_URL": target_url,
+                }):
+                    self.assertEqual(copy_main(), 0)
+
+                # Compare every application table's row count after the copy.
+                from migrations.validate_sqlite_backup import validate as validate_sqlite
+                expected_counts = validate_sqlite(sqlite_path)
+                with psycopg.connect(TEST_URL, options=f"-c search_path={schema}") as target:
+                    actual_counts = {}
+                    for table in expected_counts:
+                        actual_counts[table] = target.execute(
+                            sql.SQL("SELECT COUNT(*) FROM {}").format(sql.Identifier(table))
+                        ).fetchone()[0]
+                    self.assertEqual(actual_counts, expected_counts)
+
+                    # Ensure imported identity values do not collide with the next insert.
+                    next_id = target.execute(
+                        "INSERT INTO products (name) VALUES (%s) RETURNING id",
+                        ("After migration",),
+                    ).fetchone()[0]
+                    self.assertGreater(next_id, max(
+                        row[0] for row in target.execute("SELECT id FROM products").fetchall()
+                        if row[0] != next_id
+                    ))
+                    target.commit()
+        finally:
+            with psycopg.connect(TEST_URL) as admin:
+                admin.execute(
+                    sql.SQL("DROP SCHEMA IF EXISTS {} CASCADE").format(sql.Identifier(schema))
+                )
+
+
 if __name__ == "__main__":
     unittest.main()
