@@ -534,10 +534,14 @@
           <p class="status-chip">Livrezon konfime pa {{ order.delivered_by or 'Administrasyon' }} · {{ order.delivered_at }}</p>
         {% endif %}
         {% if order.proof_image %}
-          <a class="proof-link" href="{{ image_url(order.proof_image) }}" target="_blank" rel="noopener">
-            <img src="{{ image_url(order.proof_image) }}" alt="Prèv peman kòmann {{ order.id }}">
-            <span>Gade foto prèv peman ↗</span>
-          </a>
+          {% if session.get('role') == 'owner' %}
+            <a class="proof-link" href="{{ url_for('admin_payment_proof', oid=order.id) }}" target="_blank" rel="noopener">
+              <img src="{{ url_for('admin_payment_proof', oid=order.id) }}" alt="Prèv peman kòmann {{ order.id }}">
+              <span>Gade foto prèv peman prive ↗</span>
+            </a>
+          {% else %}
+            <p class="status-chip">Prèv peman an rezève pou pwopriyetè a.</p>
+          {% endif %}
         {% else %}
           {% if order.method == 'Lajan kach (nan men)' or order.payment_status == 'À payer à la livraison' %}
             <p class="status-chip">Peman kach: kliyan an ap peye lè livrezon. Pa bezwen prèv peman.</p>

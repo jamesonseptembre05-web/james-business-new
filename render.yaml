@@ -11,13 +11,25 @@ services:
         generateValue: true
       - key: ADMIN_PASSWORD
         sync: false
-      - key: DATABASE_PATH
-        value: /var/data/james_business.db
-      - key: UPLOAD_FOLDER
-        value: /var/data/uploads
+      # Use the existing managed Supabase PostgreSQL database. Never store
+      # production SQLite data on Render's ephemeral filesystem.
+      - key: DB_BACKEND
+        value: postgres
+      - key: DATABASE_URL
+        sync: false
       - key: COOKIE_SECURE
         value: "1"
-    disk:
-      name: james-business-data
-      mountPath: /var/data
-      sizeGB: 1
+      # Media is stored in Supabase Storage; /tmp is only transient scratch space.
+      - key: UPLOAD_FOLDER
+        value: /tmp/james-business-uploads
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_BUCKET
+        sync: false
+      # Required before enabling payment-proof uploads and encrypted backups.
+      - key: SUPABASE_PRIVATE_BUCKET
+        sync: false
+      - key: BACKUP_ENCRYPTION_KEY
+        sync: false
