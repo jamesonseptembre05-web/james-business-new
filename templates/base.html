@@ -8,7 +8,7 @@
   <meta name="description" content="{{ t('metadata_description') }}">
 
   <link rel="manifest" href="/manifest.json">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=15">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=16">
 
   {% set page_title %}{% block title %}JAMES BUSINESS{% endblock %}{% endset %}
   <title>{{ localize_html(page_title) }}</title>
@@ -49,6 +49,8 @@
       {% if admin_logged %}
         <a href="/admin">{{ t("admin") }}</a>
         <a href="/logout">{{ t("logout") }}</a>
+      {% else %}
+        <a href="{{ url_for('login') }}">{{ t("admin") }}</a>
       {% endif %}
     </nav>
   </details>
