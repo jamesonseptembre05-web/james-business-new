@@ -2622,12 +2622,12 @@ def automatic_backup():
             private_supabase_count = add_supabase_private_storage_to_zip(archive)
             archive.writestr(
                 "BACKUP_README.txt",
-                "JAMES BUSINESS automatic backup\\n"
-                f"Created: {stamp}\\n"
-                "Contains the SQLite database, local uploads, and Supabase Storage files.\\n"
-                f"Public product-media files included: {supabase_count}\\n"
-                f"Private payment-proof files included: {private_supabase_count}\\n"
-                "Keep this ZIP private because it contains customer and business data.\\n"
+                "JAMES BUSINESS automatic backup\n"
+                f"Created: {stamp}\n"
+                "Contains the SQLite database, local uploads, and Supabase Storage files.\n"
+                f"Public product-media files included: {supabase_count}\n"
+                f"Private payment-proof files included: {private_supabase_count}\n"
+                "Keep this ZIP private because it contains customer and business data.\n"
             )
     archive_buffer.seek(0)
     return send_file(
