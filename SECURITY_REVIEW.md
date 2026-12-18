@@ -50,3 +50,12 @@
 8. Only after explicit release approval, schedule the production cutover and verify health, orders, uploads, receipts, and rollback.
 
 **Never** put the service-role key, database password, backup token, or Flask secret key in source control, logs, public templates, or client-side JavaScript.
+
+## Encrypted backup rollout (preparation only)
+
+- Added a versioned authenticated-encryption helper for ZIP backups using Fernet (AES-128-CBC + HMAC-SHA256).
+- The encryption key is supplied only through `BACKUP_ENCRYPTION_KEY`; it must be generated independently and stored in a secret manager, separately from the backup destination.
+- Encryption fails closed if the key is missing or malformed. Wrong keys, modified ciphertext, unknown formats, and non-ZIP payloads are rejected.
+- Added unit tests for round-trip decryption, missing/wrong keys, tampering, legacy ZIP format distinction, and invalid input.
+- **Not yet wired into download/automatic backup or restore routes.** Existing backup ZIPs therefore remain unencrypted until route integration and a controlled key-management/restore procedure are completed. Do not set the environment variable or assume current backups are protected by this helper.
+- Existing unencrypted backups require a separately approved migration/retention plan; never delete them automatically.
