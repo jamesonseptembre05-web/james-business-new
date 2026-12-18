@@ -44,13 +44,13 @@ class PostgresSchemaConstraintTests(unittest.TestCase):
             with self.subTest(index=index_name):
                 self.assertRegex(
                     SCHEMA,
-                    rf"create\\s+index\\s+if\\s+not\\s+exists\\s+{index_name}\\b",
+                    rf"create\s+index\s+if\s+not\s+exists\s+{index_name}\b",
                 )
 
     def test_staff_usernames_are_unique(self):
         self.assertRegex(
             SCHEMA,
-            r"username\\s+text\\s+not\\s+null\\s+unique",
+            r"username\s+text\s+not\s+null\s+unique",
         )
 
     def test_media_types_are_restricted_to_supported_values(self):
