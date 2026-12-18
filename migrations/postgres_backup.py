@@ -80,8 +80,13 @@ def validate_backup_document(data: bytes) -> dict:
         raise ValueError("Backup document must be an object.")
     if document.get("format") != "james-business-postgres-backup":
         raise ValueError("Unrecognized JAMES BUSINESS backup format.")
-    if document.get("format_version") != FORMAT_VERSION:
+    version = document.get("format_version")
+    if type(version) is not int or version != FORMAT_VERSION:
         raise ValueError("Unsupported backup format version.")
+
+    created_at = document.get("created_at")
+    if not isinstance(created_at, str) or not created_at.strip():
+        raise ValueError("Backup creation timestamp is missing or invalid.")
 
     tables = document.get("tables")
     if not isinstance(tables, dict) or set(tables) != set(TABLE_ORDER):
@@ -95,7 +100,12 @@ def validate_backup_document(data: bytes) -> dict:
         if entry.get("columns") != expected_columns:
             raise ValueError(f"Backup schema mismatch in table {table}.")
         rows = entry.get("rows")
-        if not isinstance(rows, list) or entry.get("row_count") != len(rows):
+        row_count = entry.get("row_count")
+        if (
+            not isinstance(rows, list)
+            or type(row_count) is not int
+            or row_count != len(rows)
+        ):
             raise ValueError(f"Backup row count mismatch in table {table}.")
         for row in rows:
             if not isinstance(row, dict) or set(row) != set(expected_columns) or len(row) != len(expected_columns):
