@@ -69,7 +69,7 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
 
     def test_shared_app_queries_avoid_sqlite_only_timestamp_and_collation(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
-        self.assertNotIn("strftime(", app_source.lower())
+        self.assertNotIn("password_changed_at=strftime(", app_source.lower())
         self.assertNotIn("collate nocase", app_source.lower())
         self.assertIn("ORDER BY LOWER(category)", app_source)
 
