@@ -57,5 +57,8 @@
 - The encryption key is supplied only through `BACKUP_ENCRYPTION_KEY`; it must be generated independently and stored in a secret manager, separately from the backup destination.
 - Encryption fails closed if the key is missing or malformed. Wrong keys, modified ciphertext, unknown formats, and non-ZIP payloads are rejected.
 - Added unit tests for round-trip decryption, missing/wrong keys, tampering, legacy ZIP format distinction, and invalid input.
-- **Not yet wired into download/automatic backup or restore routes.** Existing backup ZIPs therefore remain unencrypted until route integration and a controlled key-management/restore procedure are completed. Do not set the environment variable or assume current backups are protected by this helper.
-- Existing unencrypted backups require a separately approved migration/retention plan; never delete them automatically.
+- Wired into both owner-only manual backup downloads and bearer-token automatic Drive backups. Both routes now return authenticated encrypted payloads and fail closed with HTTP 503 if the encryption key is missing or invalid.
+- Both database/upload restore and Supabase Storage restore detect the versioned encrypted format and authenticate/decrypt it before opening the ZIP. Wrong keys, tampering, unknown formats, and invalid payloads are rejected.
+- Legacy unencrypted ZIPs remain accepted only for backward-compatible restore of older archives. They are not encrypted retroactively; retain them privately and handle them under a separately approved migration/retention plan. Never delete them automatically.
+- Added route-level tests for manual and automatic encrypted downloads, missing-key fail-closed behavior, encrypted restore preparation, and legacy ZIP compatibility. CI must pass on the current branch before treating this implementation as verified.
+- The production environment has not been changed and does not yet have BACKUP_ENCRYPTION_KEY; do not deploy this branch until a key is generated, securely stored, and a recovery copy is held separately from the backup destination.
