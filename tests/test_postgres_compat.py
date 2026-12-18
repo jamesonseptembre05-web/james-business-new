@@ -31,10 +31,10 @@ class PlaceholderTranslationTests(unittest.TestCase):
         )
 
     def test_preserves_question_marks_in_line_and_block_comments(self):
-        sql = "SELECT ? -- keep ? here\nFROM products /* and ? here */ WHERE id=?"
+        sql = "SELECT ? -- keep ? here\\nFROM products /* and ? here */ WHERE id=?"
         self.assertEqual(
             qmark_to_format(sql),
-            "SELECT %s -- keep ? here\nFROM products /* and ? here */ WHERE id=%s",
+            "SELECT %s -- keep ? here\\nFROM products /* and ? here */ WHERE id=%s",
         )
 
     def test_handles_doubled_quote_escapes(self):
@@ -52,10 +52,10 @@ class PlaceholderTranslationTests(unittest.TestCase):
         )
 
     def test_preserves_question_marks_in_empty_dollar_quotes(self):
-        sql = "SELECT $ ? $ AS body WHERE id=?"
+        sql = "SELECT $$$$ AS body WHERE id=?"
         self.assertEqual(
             qmark_to_format(sql),
-            "SELECT $ ? $ AS body WHERE id=%s",
+            "SELECT $$$$ AS body WHERE id=%s",
         )
 
     def test_handles_nested_block_comments(self):
@@ -93,7 +93,6 @@ class HybridRowTests(unittest.TestCase):
         self.assertEqual(row[0], 7)
 
 
-
 class ConnectionAdapterTests(unittest.TestCase):
     def test_execute_translates_parameters(self):
         class FakeConnection:
@@ -123,6 +122,7 @@ class ConnectionAdapterTests(unittest.TestCase):
         self.assertIs(cursor, raw.created_cursor)
         self.assertEqual(cursor.statement, "INSERT INTO products(name) VALUES (%s)")
         self.assertEqual(cursor.rows, [("A",), ("B",)])
+
 
 if __name__ == "__main__":
     unittest.main()
