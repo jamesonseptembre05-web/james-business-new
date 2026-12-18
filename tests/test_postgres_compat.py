@@ -1,0 +1,75 @@
+"""Unit tests for narrow PostgreSQL compatibility helpers."""
+import unittest
+
+from migrations.postgres_compat import (
+    HybridRow,
+    hybrid_row_factory,
+    qmark_to_format,
+)
+
+
+class PlaceholderTranslationTests(unittest.TestCase):
+    def test_translates_parameters_in_sql_code(self):
+        self.assertEqual(
+            qmark_to_format("SELECT * FROM products WHERE id=? AND name=?"),
+            "SELECT * FROM products WHERE id=%s AND name=%s",
+        )
+
+    def test_preserves_question_marks_in_single_quoted_literals(self):
+        sql = "SELECT '?' AS mark, name FROM products WHERE id=?"
+        self.assertEqual(
+            qmark_to_format(sql),
+            "SELECT '?' AS mark, name FROM products WHERE id=%s",
+        )
+
+    def test_preserves_question_marks_in_double_quoted_identifiers(self):
+        sql = 'SELECT "column?name" FROM products WHERE id=?'
+        self.assertEqual(
+            qmark_to_format(sql),
+            'SELECT "column?name" FROM products WHERE id=%s',
+        )
+
+    def test_preserves_question_marks_in_line_and_block_comments(self):
+        sql = "SELECT ? -- keep ? here\nFROM products /* and ? here */ WHERE id=?"
+        self.assertEqual(
+            qmark_to_format(sql),
+            "SELECT %s -- keep ? here\nFROM products /* and ? here */ WHERE id=%s",
+        )
+
+    def test_handles_doubled_quote_escapes(self):
+        sql = "SELECT 'it''s ?' AS note WHERE id=?"
+        self.assertEqual(
+            qmark_to_format(sql),
+            "SELECT 'it''s ?' AS note WHERE id=%s",
+        )
+
+
+class HybridRowTests(unittest.TestCase):
+    def test_supports_numeric_and_named_access(self):
+        row = HybridRow(["id", "name"], [12, "Moulin"])
+        self.assertEqual(row[0], 12)
+        self.assertEqual(row["id"], 12)
+        self.assertEqual(row["name"], "Moulin")
+        self.assertEqual(tuple(row), (12, "Moulin"))
+
+    def test_keys_and_duplicate_names_follow_sqlite_first_match(self):
+        row = HybridRow(["id", "id"], [3, 4])
+        self.assertEqual(row.keys(), ["id", "id"])
+        self.assertEqual(row["id"], 3)
+
+    def test_psycopg_factory_uses_cursor_column_names(self):
+        class Column:
+            def __init__(self, name):
+                self.name = name
+
+        class Cursor:
+            description = [Column("id"), Column("name")]
+
+        factory = hybrid_row_factory(Cursor())
+        row = factory((7, "Moulin 180"))
+        self.assertEqual(row["name"], "Moulin 180")
+        self.assertEqual(row[0], 7)
+
+
+if __name__ == "__main__":
+    unittest.main()
