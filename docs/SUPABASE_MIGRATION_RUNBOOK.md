@@ -120,3 +120,30 @@ Sources:
 - Render Free service filesystem limitations: https://render.com/docs/free
 
 This is a production data-persistence blocker, not a cosmetic deployment setting. Do not rely on the local SQLite database or local upload folder for customer orders, products, or media on the current Free instance. Do not upgrade the service or switch databases automatically: either change has cost/data implications and requires an approved, rehearsed migration plan. Until a durable database and object-storage arrangement is deployed and verified, do not accept this hosting configuration as launch-ready.
+
+## Supabase Storage read-only audit — 2026-12-18
+
+A read-only query against the connected Supabase project confirmed that the
+`james-business-photos` bucket exists and is public. It currently contains eight
+objects totaling approximately 1.93 MB. Render's environment-variable name listing
+also confirms that `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and
+`SUPABASE_BUCKET` are configured by name; their values were not read or exposed.
+
+The application uploads to Supabase Storage when all three settings are present.
+If any is missing, the current upload helper falls back to the local Render
+filesystem. Keep this fallback in mind because the production Render service is
+Free and its filesystem is ephemeral. Before launch, verify a real upload through
+the live admin workflow and confirm the returned object path is in the configured
+bucket. Do not expose the service-role key in the browser or logs.
+
+Important restore limitation: the current SQLite restore route deliberately skips
+ZIP entries under `supabase/`; it does not re-upload those objects. A backup ZIP
+can include Supabase media, but restoring the ZIP alone does not restore media
+into a new or emptied bucket. A complete recovery procedure must separately
+reconcile and restore Storage objects, without overwriting existing files
+unexpectedly. No Storage objects were modified during this audit.
+
+The object inventory and bucket metadata were verified through read-only database
+queries. Public image retrieval through an external browser check was not
+independently confirmed, and a full live upload/download/restore rehearsal remains
+outstanding.
