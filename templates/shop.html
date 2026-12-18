@@ -7,6 +7,9 @@
   <aside class="special-offer-banner" role="status" aria-label="Òf espesyal">
     <span class="special-offer-label">★ ESPESYAL / PWOMOSYON</span>
     <p>{{ biz.get('special_offer','') }}</p>
+    {% if biz.get('special_offer_image') %}
+      <img class="special-offer-photo" src="{{ image_url(biz.get('special_offer_image')) }}" alt="Foto òf espesyal JAMES BUSINESS" loading="lazy">
+    {% endif %}
   </aside>
   {% endif %}
   <form method="GET" action="{{ url_for('shop') }}" class="admin-form" style="margin-bottom:22px;">
