@@ -258,3 +258,23 @@ select:focus-visible{
 .special-offer-current-photo{display:block;margin-top:10px;font-weight:700;color:#14243a}
 .inline-check{display:flex;align-items:center;gap:8px;margin-top:8px}
 .inline-check input{width:auto;min-height:0}
+
+
+.special-offer-video{
+  display:block;
+  width:100%;
+  max-height:420px;
+  aspect-ratio:16/9;
+  margin-top:14px;
+  border-radius:10px;
+  background:#071b36;
+}
+.special-offer-admin-preview{
+  display:block;
+  width:min(100%,360px);
+  max-height:220px;
+  margin-top:9px;
+  border-radius:9px;
+  object-fit:contain;
+  background:#071b36;
+}
