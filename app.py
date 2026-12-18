@@ -861,7 +861,7 @@ def init_db():
                     VALUES (?, ?, ?, ?, ?)
                 """, [
                     ("Moulin Modèl 180", "Moulin",
-                     "Moulin konplè pou travay agrikòl.", 65000, 5),
+                     "Moulen pou mayi, kafe, kakawo, epis, pistach, manyòk ak lòt pwodwi sèk. Motè gazolin 7.5 HP.", 14000, 5),
                     ("Moulin Modèl 150", "Moulin",
                      "Moulin konplè. Kontakte nou pou pri ak detay.", 0, 0),
                 ])
