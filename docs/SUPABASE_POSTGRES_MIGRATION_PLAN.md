@@ -82,9 +82,22 @@ This audit is based on source inspection only. No PostgreSQL connection, Supabas
 - It opens the supplied SQLite backup in read-only mode and checks integrity, the nine expected application tables, exact column sets, and foreign-key consistency.
 - It reports only row counts; it does not print customer/staff records, change the source file, or connect to Supabase.
 - It must be run against a fresh verified backup before the data-copy utility is considered.
-- A GitHub Actions workflow was added at `.github/workflows/postgres-migration-checks.yml` to compile both migration utilities and run the schema safety unit tests on pushes to this branch and pull requests.
-- No workflow run has been observed yet, so automated checks are pending. Neither the backup validator nor the data-copy script has been run against the user's real database.
+- A GitHub Actions workflow is active at `.github/workflows/postgres-migration-checks.yml`; it compiles the application and migration utilities and runs the unit tests on pushes to this branch and pull requests.
+- Earlier workflow runs passed the initial schema and utility checks. The latest SQL-adapter tests are being verified separately. Neither the backup validator nor the data-copy script has been run against the user's real database.
 
 ## Exact source-schema comparison
 
 The current SQLite `init_db()` definitions and its later `add_column()` migrations were compared with the PostgreSQL draft. The PostgreSQL draft includes the current nine tables and all columns defined by those source migrations, including `products.price_visible`, the extended order fields, and `staff_accounts.password_changed_at`. This is a source-code comparison only; it does not prove the user's live SQLite file has no older/custom schema drift. The read-only preflight is intended to detect that before copying.
+
+
+## PostgreSQL compatibility groundwork (isolated; not wired into production)
+
+- Added `migrations/postgres_compat.py` with a SQL placeholder lexer that converts qmark parameters to psycopg placeholders only outside quoted strings and SQL comments.
+- Added a hybrid row type that supports both `row[0]` and `row["column"]`, matching the access patterns used throughout the current Flask app.
+- Added a thin psycopg connection wrapper for the currently used `execute`, `executemany`, and context-manager patterns. It is not yet connected to `app.py` and does not change production behavior.
+- Replaced SQLite-generated-ID lookups with `INSERT ... RETURNING id` for order creation, staff-task creation, and product creation.
+- Replaced settings `INSERT OR IGNORE/REPLACE` with portable `ON CONFLICT` statements.
+- Replaced SQLite-specific timestamp SQL with application-generated UTC timestamp parameters, and replaced `COLLATE NOCASE` with `LOWER(category)`.
+- Added unit tests for placeholder translation, quoted/commented question marks, hybrid row access, adapter execution, generated IDs, and portable SQL.
+- Remaining blockers before app wiring: PostgreSQL-aware startup/schema validation, integrity exception handling, health checks, and redesign of the owner ZIP backup/restore plus automatic backup endpoint. The SQLite backup routes must not be left active after a PostgreSQL cutover.
+- The live Render app, production `main` branch, Supabase database, and Render environment variables remain unchanged. No database migration has been executed.
