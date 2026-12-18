@@ -3330,15 +3330,16 @@ def order_status(oid):
 def save_settings():
     allowed = {
         "business_name", "slogan", "address", "whatsapp",
-        "moncash", "natcash", "account_name",
+        "moncash", "natcash", "account_name", "special_offer",
     }
     with connect() as c:
         for key in allowed:
             value = request.form.get(key)
             if value is not None:
+                max_length = 1000 if key == "special_offer" else 250
                 c.execute(
                     "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
-                    (key, value[:250]),
+                    (key, value.strip()[:max_length]),
                 )
     flash("Enfòmasyon biznis la mete ajou.", "success")
     return redirect(url_for("admin"))

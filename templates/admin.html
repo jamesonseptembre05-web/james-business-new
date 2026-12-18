@@ -619,6 +619,10 @@
         <label>MonCash <input name="moncash" value="{{ biz.get('moncash','4782 71 34') }}" maxlength="250"></label>
         <label>NatCash <input name="natcash" value="{{ biz.get('natcash','3369 99 16') }}" maxlength="250"></label>
         <label>Non sou kont yo <input name="account_name" value="{{ biz.get('account_name','Septembre Jameson') }}" maxlength="250"></label>
+        <label class="wide">Espesyal / Pwomosyon (sa kliyan yo ap wè)
+          <textarea name="special_offer" maxlength="1000" rows="3" placeholder="Egzanp: Rabè espesyal sou Moulin Modèl 180 jiska vandredi...">{{ biz.get('special_offer','') }}</textarea>
+          <small>Ekri òf espesyal la la. Kite chan an vid lè pa gen pwomosyon.</small>
+        </label>
       </div>
       <button class="admin-submit" type="submit">Anrejistre enfòmasyon yo</button>
     </form>
