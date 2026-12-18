@@ -1,0 +1,25 @@
+name: Supabase migration safety checks
+
+on:
+  push:
+    branches:
+      - prepare/supabase-postgres-migration
+  pull_request:
+    branches:
+      - main
+      - prepare/supabase-postgres-migration
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile migration utilities
+        run: python -m py_compile migrations/copy_sqlite_to_postgres.py migrations/validate_sqlite_backup.py
+      - name: Run schema safety tests
+        run: python -m unittest discover -s tests -v
