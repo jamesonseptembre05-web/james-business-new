@@ -87,6 +87,12 @@ def validate_backup_document(data: bytes) -> dict:
     created_at = document.get("created_at")
     if not isinstance(created_at, str) or not created_at.strip():
         raise ValueError("Backup creation timestamp is missing or invalid.")
+    try:
+        parsed_created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("Backup creation timestamp is missing or invalid.") from exc
+    if parsed_created_at.tzinfo is None or parsed_created_at.utcoffset() is None:
+        raise ValueError("Backup creation timestamp must include a timezone.")
 
     tables = document.get("tables")
     if not isinstance(tables, dict) or set(tables) != set(TABLE_ORDER):
