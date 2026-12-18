@@ -3,6 +3,8 @@ import os
 import sqlite3
 import tempfile
 import unittest
+import zipfile
+import io
 from pathlib import Path
 from unittest.mock import patch
 
@@ -88,6 +90,53 @@ class BackupRouteEncryptionTests(unittest.TestCase):
             path.write_bytes(b"PK\x03\x04legacy-zip")
             self.assertFalse(application._prepare_uploaded_backup(path))
             self.assertEqual(path.read_bytes(), b"PK\x03\x04legacy-zip")
+
+
+    def test_postgres_backup_archive_uses_portable_database_document(self):
+        from unittest.mock import MagicMock
+        fake_connection = MagicMock()
+        fake_connection.__enter__.return_value = fake_connection
+        with patch.object(application, "DB_BACKEND", "postgres"), \
+             patch.object(application, "connect", return_value=fake_connection), \
+             patch.object(application, "export_postgres_backup", return_value=b'{"format":"test"}'), \
+             patch.object(application, "add_supabase_storage_to_zip", return_value=0), \
+             patch.object(application, "add_supabase_private_storage_to_zip", return_value=0):
+            archive_buffer = application._build_backup_archive("20261218_000000_UTC")
+        with zipfile.ZipFile(io.BytesIO(archive_buffer.getvalue())) as archive:
+            self.assertIn("james_business_postgres.json", archive.namelist())
+            self.assertNotIn("james_business.db", archive.namelist())
+            self.assertEqual(archive.read("james_business_postgres.json"), b'{"format":"test"}')
+
+    def test_postgres_restore_route_uses_empty_schema_restore_guard(self):
+        from unittest.mock import MagicMock
+        key = Fernet.generate_key()
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("james_business_postgres.json", b"valid-postgres-backup")
+        encrypted = application.encrypt_backup_payload(payload.getvalue(), key=key)
+        fake_connection = MagicMock()
+        fake_connection.__enter__.return_value = fake_connection
+        client = application.app.test_client()
+        self._owner_session(client)
+        expected_tables = (
+            "products", "special_gallery", "product_media", "orders", "settings",
+            "team_members", "staff_accounts", "staff_tasks", "staff_notifications",
+        )
+        with patch.object(application, "DB_BACKEND", "postgres"), \
+             patch.object(application, "connect", return_value=fake_connection), \
+             patch.object(application, "restore_postgres_backup", return_value={name: 1 for name in expected_tables}) as restore_mock, \
+             patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": key.decode("ascii")}):
+            response = client.post(
+                "/admin/restore",
+                data={
+                    "confirm_restore": "yes",
+                    "backup_file": (io.BytesIO(encrypted), "james_business_backup.zip"),
+                },
+                content_type="multipart/form-data",
+                base_url="https://localhost",
+            )
+        self.assertEqual(response.status_code, 302)
+        restore_mock.assert_called_once_with(fake_connection, b"valid-postgres-backup")
 
 
 if __name__ == "__main__":
