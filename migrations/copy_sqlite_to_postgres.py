@@ -17,9 +17,6 @@ import sqlite3
 import sys
 from pathlib import Path
 
-import psycopg
-from psycopg import sql
-
 from validate_sqlite_backup import validate as validate_sqlite_backup
 
 
@@ -52,6 +49,11 @@ def main() -> int:
     # Run the same strict, read-only schema/integrity/FK preflight first.
     # No PostgreSQL connection is opened if the source backup does not pass.
     validate_sqlite_backup(source_path)
+
+    # Import the optional PostgreSQL driver only after source preflight succeeds.
+    # This keeps read-only inspection and unit tests usable without psycopg installed.
+    import psycopg
+    from psycopg import sql
 
     source = sqlite3.connect(f"file:{source_path.resolve()}?mode=ro", uri=True)
     source.row_factory = sqlite3.Row
