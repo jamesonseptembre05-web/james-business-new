@@ -928,20 +928,34 @@ init_db()
 
 
 def account_is_active():
+    now = datetime.now(timezone.utc).timestamp()
     authenticated_at = session.get("authenticated_at")
-    if not authenticated_at or datetime.now(timezone.utc).timestamp() - float(authenticated_at) > 8 * 60 * 60:
+    last_activity_at = session.get("last_activity_at", authenticated_at)
+    # Fèmen sesyon an apre 30 minit san aktivite, ak yon limit jeneral 8 èdtan.
+    if (
+        not authenticated_at
+        or now - float(authenticated_at) > 8 * 60 * 60
+        or not last_activity_at
+        or now - float(last_activity_at) > 30 * 60
+    ):
         return False
     user_id = session.get("user_id")
     if not user_id:
-        return session.get("role") == "owner"
+        if session.get("role") != "owner":
+            return False
+        session["last_activity_at"] = now
+        return True
     with connect() as c:
         row = c.execute(
             "SELECT active, role, password_changed_at FROM staff_accounts WHERE id=?", (user_id,)
         ).fetchone()
-    return bool(
+    active = bool(
         row and row["active"] and row["role"] == session.get("role")
         and row["password_changed_at"] == session.get("password_changed_at")
     )
+    if active:
+        session["last_activity_at"] = now
+    return active
 
 
 def admin_required(fn):
@@ -950,13 +964,7 @@ def admin_required(fn):
         if not session.get("admin") or not account_is_active():
             session.clear()
             return redirect(url_for("login", next=request.path))
-        # Require a fresh credential check whenever the owner/codirector opens
-        # the main administration area; a previously remembered session alone
-        # must not reopen the dashboard.
-        if request.endpoint == "admin" and request.method == "GET":
-            if not session.pop("admin_entry_ticket", False):
-                session.clear()
-                return redirect(url_for("login", next=request.path))
+        # account_is_active() above enforces a 30-minute idle timeout.
         if session.get("role") == "employee":
             return redirect(url_for("employee_dashboard"))
         if session.get("role") not in ("owner", "codirector"):
@@ -2191,7 +2199,7 @@ def login():
             session.update({"admin": True, "role": "owner",
                             "full_name": "Direktè prensipal",
                             "authenticated_at": datetime.now(timezone.utc).timestamp(),
-                            "admin_entry_ticket": True})
+                            "last_activity_at": datetime.now(timezone.utc).timestamp()})
             session.permanent = True
             return redirect(url_for("admin"))
         with connect() as c:
@@ -2207,7 +2215,7 @@ def login():
                 "department": account["department"],
                 "password_changed_at": account["password_changed_at"],
                 "authenticated_at": datetime.now(timezone.utc).timestamp(),
-                "admin_entry_ticket": account["role"] in ("owner", "codirector"),
+                "last_activity_at": datetime.now(timezone.utc).timestamp(),
             })
             session.permanent = True
             if account["role"] == "employee":
