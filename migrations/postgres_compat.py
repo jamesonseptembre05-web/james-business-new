@@ -6,14 +6,19 @@ from __future__ import annotations
 
 
 def qmark_to_format(statement: str) -> str:
-    """Translate SQLite-style ? parameters to psycopg %s outside SQL literals/comments.
+    """Translate SQLite-style ? parameters outside SQL literals/comments.
 
-    Question marks inside single/double quoted text, -- comments, and /* */ comments
-    are preserved verbatim. This is intentionally a narrow lexer, not a SQL parser.
+    Handles ordinary and dollar-quoted strings, quoted identifiers, line comments,
+    and nested PostgreSQL block comments. This remains a narrow adapter for the
+    application's qmark SQL; PostgreSQL JSON '?' operators must not be passed
+    through this translator as if they were parameter markers.
     """
     output = []
     state = "normal"
+    dollar_delimiter = None
+    block_depth = 0
     i = 0
+
     while i < len(statement):
         char = statement[i]
         nxt = statement[i + 1] if i + 1 < len(statement) else ""
@@ -31,8 +36,27 @@ def qmark_to_format(statement: str) -> str:
                 i += 1
             elif char == "/" and nxt == "*":
                 state = "block_comment"
+                block_depth = 1
                 output.extend((char, nxt))
                 i += 1
+            elif char == "$":
+                # PostgreSQL dollar quote: $$...$$ or $tag$...$tag$.
+                j = i + 1
+                while j < len(statement) and (
+                    statement[j].isalnum() or statement[j] == "_"
+                ):
+                    j += 1
+                if j < len(statement) and statement[j] == "$":
+                    tag = statement[i + 1:j]
+                    if not tag or (tag[0].isalpha() or tag[0] == "_"):
+                        dollar_delimiter = statement[i:j + 1]
+                        output.append(dollar_delimiter)
+                        i = j
+                        state = "dollar"
+                    else:
+                        output.append(char)
+                else:
+                    output.append(char)
             elif char == "?":
                 output.append("%s")
             else:
@@ -51,16 +75,31 @@ def qmark_to_format(statement: str) -> str:
                 i += 1
             elif char == '"':
                 state = "normal"
+        elif state == "dollar":
+            if statement.startswith(dollar_delimiter, i):
+                output.append(dollar_delimiter)
+                i += len(dollar_delimiter) - 1
+                state = "normal"
+                dollar_delimiter = None
+            else:
+                output.append(char)
         elif state == "line_comment":
             output.append(char)
-            if char == "\n":
+            if char == "\\n":
                 state = "normal"
         elif state == "block_comment":
-            output.append(char)
-            if char == "*" and nxt == "/":
-                output.append(nxt)
+            if char == "/" and nxt == "*":
+                output.extend((char, nxt))
+                block_depth += 1
                 i += 1
-                state = "normal"
+            elif char == "*" and nxt == "/":
+                output.extend((char, nxt))
+                block_depth -= 1
+                i += 1
+                if block_depth == 0:
+                    state = "normal"
+            else:
+                output.append(char)
         i += 1
     return "".join(output)
 
