@@ -1332,6 +1332,7 @@ def check_image_upload(file):
 def headers(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
     response.headers["Content-Security-Policy"] = (
@@ -1341,6 +1342,14 @@ def headers(response):
         "style-src 'self' https://fonts.googleapis.com 'unsafe-inline'; "
         "font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline';"
     )
+    # Prevent browsers and intermediary caches from retaining administrator,
+    # login, staff, or customer receipt pages containing sensitive information.
+    if (
+        request.path.startswith(("/admin", "/anplwaye", "/login"))
+        or request.path.startswith("/resi/")
+    ):
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+        response.headers["Pragma"] = "no-cache"
     return response
 
 
