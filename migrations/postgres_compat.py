@@ -187,3 +187,22 @@ def connect_postgres(database_url: str):
 
     connection = psycopg.connect(database_url, row_factory=hybrid_row_factory)
     return PostgresConnection(connection)
+
+
+def validate_database_backend(backend: str) -> str:
+    """Fail closed until the full application PostgreSQL path is implemented.
+
+    This prevents a premature environment toggle from silently creating or
+    using a local SQLite database while an operator believes PostgreSQL is live.
+    """
+    normalized = (backend or "sqlite").strip().lower()
+    if normalized == "sqlite":
+        return normalized
+    if normalized == "postgres":
+        raise RuntimeError(
+            "PostgreSQL is not enabled yet: complete and verify the application "
+            "database adapter and migration before setting DB_BACKEND=postgres."
+        )
+    raise ValueError(
+        f"Unsupported DB_BACKEND {normalized!r}; expected 'sqlite' or 'postgres'."
+    )
