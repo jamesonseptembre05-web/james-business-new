@@ -20,6 +20,8 @@ from pathlib import Path
 import psycopg
 from psycopg import sql
 
+from validate_sqlite_backup import validate as validate_sqlite_backup
+
 
 TABLES = (
     "products",
@@ -47,20 +49,13 @@ def main() -> int:
         print(f"ERROR: SQLite backup not found: {source_path}", file=sys.stderr)
         return 2
 
+    # Run the same strict, read-only schema/integrity/FK preflight first.
+    # No PostgreSQL connection is opened if the source backup does not pass.
+    validate_sqlite_backup(source_path)
+
     source = sqlite3.connect(f"file:{source_path.resolve()}?mode=ro", uri=True)
     source.row_factory = sqlite3.Row
     try:
-        integrity = source.execute("PRAGMA integrity_check").fetchone()[0]
-        if integrity != "ok":
-            raise RuntimeError(f"SQLite integrity check failed: {integrity}")
-        source_tables = {
-            row[0] for row in source.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            )
-        }
-        missing = set(TABLES) - source_tables
-        if missing:
-            raise RuntimeError("SQLite backup is missing tables: " + ", ".join(sorted(missing)))
 
         with psycopg.connect(postgres_url) as target:
             with target.cursor() as cur:
