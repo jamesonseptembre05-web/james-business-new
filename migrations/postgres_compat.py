@@ -187,7 +187,11 @@ def connect_postgres(database_url: str):
     """Open a psycopg 3 connection with sqlite3.Row-compatible row access."""
     import psycopg
 
-    connection = psycopg.connect(database_url, row_factory=hybrid_row_factory)
+    connection = psycopg.connect(
+        database_url,
+        row_factory=hybrid_row_factory,
+        prepare_threshold=None,  # Supabase transaction poolers do not support prepared statements.
+    )
     return PostgresConnection(connection)
 
 
