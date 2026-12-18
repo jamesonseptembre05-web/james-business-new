@@ -220,15 +220,46 @@ def normalize_database_url(database_url: str) -> str:
     return urlunsplit((parsed.scheme, netloc, parsed.path, parsed.query, parsed.fragment))
 
 
+def _safe_database_url_format(database_url: str) -> str:
+    """Describe connection-string shape without exposing credential values."""
+    value = (database_url or "").strip()
+    if "://" in value:
+        try:
+            parsed = urlsplit(value)
+            return (
+                f"uri scheme={parsed.scheme or 'missing'} "
+                f"host_present={bool(parsed.hostname)} "
+                f"port_present={parsed.port is not None} "
+                f"user_present={parsed.username is not None} "
+                f"password_present={parsed.password is not None}"
+            )
+        except ValueError:
+            return "uri malformed"
+    parts = value.split()
+    keys = sorted({part.split("=", 1)[0] for part in parts if "=" in part})
+    bare_parts = sum("=" not in part for part in parts)
+    return f"libpq-keyword keys={','.join(keys)} bare_parts={bare_parts}"
+
+
 def connect_postgres(database_url: str):
     """Open a psycopg 3 connection with sqlite3.Row-compatible row access."""
     import psycopg
 
-    connection = psycopg.connect(
-        normalize_database_url(database_url),
-        row_factory=hybrid_row_factory,
-        prepare_threshold=None,  # Supabase transaction poolers do not support prepared statements.
-    )
+    normalized_url = normalize_database_url(database_url)
+    try:
+        connection = psycopg.connect(
+            normalized_url,
+            row_factory=hybrid_row_factory,
+            prepare_threshold=None,  # Supabase transaction poolers do not support prepared statements.
+        )
+    except psycopg.ProgrammingError:
+        # libpq's parser error may echo part of a password. Replace it with a
+        # credential-free diagnostic so secrets are not copied into Render logs.
+        raise psycopg.ProgrammingError(
+            "PostgreSQL connection string format was rejected ("
+            + _safe_database_url_format(database_url)
+            + "). Check the Render DATABASE_URL format; credential values were not logged."
+        ) from None
     return PostgresConnection(connection)
 
 
