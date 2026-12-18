@@ -2,6 +2,7 @@
 import io
 import unittest
 from unittest.mock import patch, MagicMock
+from werkzeug.datastructures import FileStorage
 
 import app as application
 from migrations.private_payment_storage import PRIVATE_MARKER
@@ -23,7 +24,7 @@ class CustomerDataPrivacyTests(unittest.TestCase):
             )
 
     def test_payment_upload_uses_private_helper_not_public_bucket(self):
-        file = application.FileStorage(
+        file = FileStorage(
             stream=io.BytesIO(b"\xff\xd8\xff" + b"0" * 16),
             filename="proof.jpg",
             content_type="image/jpeg",
@@ -50,10 +51,10 @@ class CustomerDataPrivacyTests(unittest.TestCase):
                  application, "download_private_payment_proof",
                  return_value=(b"image-data", "image/jpeg"),
              ):
-            with client.session_transaction() as session:
+            with client.session_transaction(base_url="https://localhost") as session:
                 session["admin"] = True
                 session["role"] = "owner"
-            response = client.get("/admin/order/7/payment-proof")
+            response = client.get("/admin/order/7/payment-proof", base_url="https://localhost")
             self.assertEqual(response.status_code, 200)
             self.assertEqual(response.headers["Cache-Control"], "private, no-store, max-age=0")
             self.assertEqual(response.headers["X-Robots-Tag"], "noindex, nofollow")
@@ -64,7 +65,7 @@ class CustomerDataPrivacyTests(unittest.TestCase):
             session["admin"] = True
             session["role"] = "codirector"
         with patch.object(application, "account_is_active", return_value=True):
-            response = client.get("/admin/order/7/payment-proof")
+            response = client.get("/admin/order/7/payment-proof", base_url="https://localhost")
         self.assertEqual(response.status_code, 403)
 
 
