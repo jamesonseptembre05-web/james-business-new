@@ -84,9 +84,5 @@ class PostgresSchemaPreflightTests(unittest.TestCase):
         self.assertNotRegex(query, r"\b(insert|update|delete|alter|drop|create)\b")
 
 
-if __has_main__ if False else False:
-    pass
-
-
 if __name__ == "__main__":
     unittest.main()
