@@ -49,12 +49,18 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 # Exercise the real Flask database adapter against this isolated
                 # schema: startup preflight, qmark translation, and named rows.
                 import app as application
-                from migrations.postgres_compat import PostgresConnection
+                from migrations.postgres_compat import PostgresConnection, hybrid_row_factory
                 with patch.object(application, "DB_BACKEND", "postgres"), patch.dict(
                     os.environ, {"DATABASE_URL": TEST_URL}
                 ), patch(
                     "migrations.postgres_compat.connect_postgres",
-                    side_effect=lambda _url: PostgresConnection(connect_schema(source_schema)),
+                    side_effect=lambda _url: PostgresConnection(
+                        psycopg.connect(
+                            TEST_URL,
+                            options=f"-c search_path={source_schema}",
+                            row_factory=hybrid_row_factory,
+                        )
+                    ),
                 ):
                     application.init_db()
                     with application.connect() as app_connection:
