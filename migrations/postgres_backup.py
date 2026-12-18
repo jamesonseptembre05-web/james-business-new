@@ -7,6 +7,7 @@ this module never overwrites existing business data.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import json
 from datetime import datetime, timezone
 
@@ -97,10 +98,10 @@ def validate_backup_document(data: bytes) -> dict:
         if not isinstance(rows, list) or entry.get("row_count") != len(rows):
             raise ValueError(f"Backup row count mismatch in table {table}.")
         for row in rows:
-            if not isinstance(row, dict) or list(row.keys()) != expected_columns:
+            if not isinstance(row, dict) or set(row) != set(expected_columns) or len(row) != len(expected_columns):
                 raise ValueError(f"Backup row shape mismatch in table {table}.")
         actual_hash = hashlib.sha256(_canonical_json(rows)).hexdigest()
-        if not isinstance(entry.get("sha256"), str) or not hashlib.compare_digest(
+        if not isinstance(entry.get("sha256"), str) or not hmac.compare_digest(
             actual_hash, entry["sha256"]
         ):
             raise ValueError(f"Backup checksum mismatch in table {table}.")
