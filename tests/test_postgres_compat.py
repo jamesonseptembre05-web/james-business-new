@@ -3,6 +3,7 @@ import unittest
 
 from migrations.postgres_compat import (
     HybridRow,
+    PostgresConnection,
     hybrid_row_factory,
     qmark_to_format,
 )
@@ -70,6 +71,37 @@ class HybridRowTests(unittest.TestCase):
         self.assertEqual(row["name"], "Moulin 180")
         self.assertEqual(row[0], 7)
 
+
+
+class ConnectionAdapterTests(unittest.TestCase):
+    def test_execute_translates_parameters(self):
+        class FakeConnection:
+            def execute(self, statement, parameters):
+                return statement, parameters
+
+        db = PostgresConnection(FakeConnection())
+        self.assertEqual(
+            db.execute("SELECT * FROM products WHERE id=?", (5,)),
+            ("SELECT * FROM products WHERE id=%s", (5,)),
+        )
+
+    def test_executemany_uses_cursor_and_translates_parameters(self):
+        class FakeCursor:
+            def executemany(self, statement, rows):
+                self.statement = statement
+                self.rows = list(rows)
+
+        class FakeConnection:
+            def cursor(self):
+                self.created_cursor = FakeCursor()
+                return self.created_cursor
+
+        raw = FakeConnection()
+        db = PostgresConnection(raw)
+        cursor = db.executemany("INSERT INTO products(name) VALUES (?)", [("A",), ("B",)])
+        self.assertIs(cursor, raw.created_cursor)
+        self.assertEqual(cursor.statement, "INSERT INTO products(name) VALUES (%s)")
+        self.assertEqual(cursor.rows, [("A",), ("B",)])
 
 if __name__ == "__main__":
     unittest.main()
