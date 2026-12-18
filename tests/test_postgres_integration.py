@@ -176,6 +176,7 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 with client.session_transaction(base_url="https://localhost") as session:
                     session["admin"] = True
                     session["role"] = "owner"
+                    session["admin_entry_ticket"] = True
                     session["authenticated_at"] = __import__("datetime").datetime.now(
                         __import__("datetime").timezone.utc
                     ).timestamp()
