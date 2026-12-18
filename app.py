@@ -1792,7 +1792,14 @@ def home():
         admin_photos = c.execute(
             "SELECT * FROM special_gallery WHERE visible=1 AND category='admin' ORDER BY is_featured DESC, sort_order, id DESC LIMIT 6"
         ).fetchall()
-    return render_template("home.html", products=featured, members=members, admin_photos=admin_photos)
+    codirector_photo = next(
+        (member for member in members
+         if member["image"] and any(term in (member["role"] or "").casefold()
+                                    for term in ("ko-direktris", "ko direktè", "co-director", "codirector"))),
+        None,
+    )
+    return render_template("home.html", products=featured, members=members,
+                           admin_photos=admin_photos, codirector_photo=codirector_photo)
 
 
 @app.get("/boutik")
