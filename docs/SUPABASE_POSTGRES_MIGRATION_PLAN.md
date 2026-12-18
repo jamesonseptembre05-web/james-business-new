@@ -58,3 +58,19 @@ The application still requires a complete PostgreSQL adaptation. In particular, 
 - SQLite-only backup, restore, and health-check logic.
 
 No application runtime code or Render configuration has been changed by this schema draft.
+
+
+## SQL compatibility audit (read-only source inspection)
+
+A second pass over the current `app.py` (199 KB) found the following concrete porting points:
+- 265 question-mark parameter placeholders in SQL statements. Psycopg uses `%s` placeholders; conversion must be performed safely at the DB adapter boundary or statement-by-statement, not by blindly replacing question marks in arbitrary SQL/text.
+- Four calls to SQLite `last_insert_rowid()` and one use of cursor `lastrowid`. These must become PostgreSQL `INSERT ... RETURNING id` and callers must consume the returned row.
+- Startup uses `executescript`, `PRAGMA table_info`, and `sqlite_master` for schema management. These must be replaced by explicit versioned PostgreSQL migrations and PostgreSQL catalog checks.
+- Settings use `INSERT OR IGNORE` and `INSERT OR REPLACE`; use PostgreSQL `ON CONFLICT ... DO NOTHING/DO UPDATE` with matching semantics.
+- Three handlers catch `sqlite3.IntegrityError`; translate to the corresponding psycopg integrity exception while keeping user-facing error behavior.
+- Backup/restore validation uses SQLite `PRAGMA integrity_check` and `sqlite_master`; the entire backup/restore workflow must be redesigned for PostgreSQL rather than preserving the SQLite file workflow.
+- Health check currently enumerates SQLite tables and catches SQLite exceptions; it needs a PostgreSQL connectivity and required-table check.
+
+The order checkout, single-product checkout, staff task creation, product media creation, and staff account uniqueness paths are particularly sensitive because they depend on generated IDs or integrity exceptions.
+
+This audit is based on source inspection only. No PostgreSQL connection, Supabase SQL execution, live data read, or production test was performed.
