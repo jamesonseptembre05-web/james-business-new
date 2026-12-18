@@ -950,6 +950,13 @@ def admin_required(fn):
         if not session.get("admin") or not account_is_active():
             session.clear()
             return redirect(url_for("login", next=request.path))
+        # Require a fresh credential check whenever the owner/codirector opens
+        # the main administration area; a previously remembered session alone
+        # must not reopen the dashboard.
+        if request.endpoint == "admin" and request.method == "GET":
+            if not session.pop("admin_entry_ticket", False):
+                session.clear()
+                return redirect(url_for("login", next=request.path))
         if session.get("role") == "employee":
             return redirect(url_for("employee_dashboard"))
         if session.get("role") not in ("owner", "codirector"):
@@ -2170,7 +2177,8 @@ def login():
             session.clear()
             session.update({"admin": True, "role": "owner",
                             "full_name": "Direktè prensipal",
-                            "authenticated_at": datetime.now(timezone.utc).timestamp()})
+                            "authenticated_at": datetime.now(timezone.utc).timestamp(),
+                            "admin_entry_ticket": True})
             session.permanent = True
             return redirect(url_for("admin"))
         with connect() as c:
@@ -2186,6 +2194,7 @@ def login():
                 "department": account["department"],
                 "password_changed_at": account["password_changed_at"],
                 "authenticated_at": datetime.now(timezone.utc).timestamp(),
+                "admin_entry_ticket": account["role"] in ("owner", "codirector"),
             })
             session.permanent = True
             if account["role"] == "employee":
