@@ -74,6 +74,24 @@ class PostgresBackupDocumentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "version"):
             validate_backup_document(json.dumps(document).encode("utf-8"))
 
+    def test_rejects_boolean_format_version(self):
+        document = json.loads(build_backup_document(empty_rows()))
+        document["format_version"] = True
+        with self.assertRaisesRegex(ValueError, "version"):
+            validate_backup_document(json.dumps(document).encode("utf-8"))
+
+    def test_rejects_boolean_row_count(self):
+        document = json.loads(build_backup_document(empty_rows()))
+        document["tables"]["products"]["row_count"] = False
+        with self.assertRaisesRegex(ValueError, "row count"):
+            validate_backup_document(json.dumps(document).encode("utf-8"))
+
+    def test_rejects_missing_creation_timestamp(self):
+        document = json.loads(build_backup_document(empty_rows()))
+        document["created_at"] = ""
+        with self.assertRaisesRegex(ValueError, "timestamp"):
+            validate_backup_document(json.dumps(document).encode("utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()
