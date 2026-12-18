@@ -125,7 +125,8 @@ class BackupRouteEncryptionTests(unittest.TestCase):
         with patch.object(application, "DB_BACKEND", "postgres"), \
              patch.object(application, "connect", return_value=fake_connection), \
              patch.object(application, "restore_postgres_backup", return_value={name: 1 for name in expected_tables}) as restore_mock, \
-             patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": key.decode("ascii")}):
+             patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": key.decode("ascii")}), \
+             patch.dict(application.app.config, {"WTF_CSRF_ENABLED": False}):
             response = client.post(
                 "/admin/restore",
                 data={
