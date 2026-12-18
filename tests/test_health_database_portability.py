@@ -37,7 +37,7 @@ class HealthEndpointPortabilityTests(unittest.TestCase):
             with patch.object(application, "connect", return_value=connection):
                 response = application.app.test_client().get("/health")
             self.assertEqual(response.status_code, 503)
-            self.assertEqual(response.get_json()["database"], "unavailable")
+            self.assertEqual(response.get_json()["database"], "not_ready")
         finally:
             connection.close()
 
