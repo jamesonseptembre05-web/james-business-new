@@ -44,6 +44,27 @@ class PlaceholderTranslationTests(unittest.TestCase):
             "SELECT 'it''s ?' AS note WHERE id=%s",
         )
 
+    def test_preserves_question_marks_in_dollar_quoted_bodies(self):
+        sql = "SELECT $body$ ? and 'quoted' $body$ AS body WHERE id=?"
+        self.assertEqual(
+            qmark_to_format(sql),
+            "SELECT $body$ ? and 'quoted' $body$ AS body WHERE id=%s",
+        )
+
+    def test_preserves_question_marks_in_empty_dollar_quotes(self):
+        sql = "SELECT $ ? $ AS body WHERE id=?"
+        self.assertEqual(
+            qmark_to_format(sql),
+            "SELECT $ ? $ AS body WHERE id=%s",
+        )
+
+    def test_handles_nested_block_comments(self):
+        sql = "SELECT ? /* outer ? /* inner ? */ still ? */ WHERE id=?"
+        self.assertEqual(
+            qmark_to_format(sql),
+            "SELECT %s /* outer ? /* inner ? */ still ? */ WHERE id=%s",
+        )
+
 
 class HybridRowTests(unittest.TestCase):
     def test_supports_numeric_and_named_access(self):
