@@ -71,5 +71,29 @@ class InitDatabaseSafetyTests(unittest.TestCase):
             app.DB_PATH = original_db_path
 
 
+    def test_fresh_database_uses_confirmed_model_180_price_and_no_model_150_photo(self):
+        original_db_path = app.DB_PATH
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                app.DB_PATH = str(Path(temp_dir) / "fresh-catalogue.db")
+                app.init_db()
+                with sqlite3.connect(app.DB_PATH) as db:
+                    model_180 = db.execute(
+                        "SELECT price, description FROM products WHERE name=?",
+                        ("Moulin Modèl 180",),
+                    ).fetchone()
+                    model_150 = db.execute(
+                        "SELECT price, image FROM products WHERE name=?",
+                        ("Moulin Modèl 150",),
+                    ).fetchone()
+                self.assertEqual(model_180[0], 14000)
+                self.assertIn("7.5 HP", model_180[1])
+                self.assertIn("gazolin", model_180[1].lower())
+                self.assertEqual(model_150, (0, ""))
+        finally:
+            app.DB_PATH = original_db_path
+
+
+
 if __name__ == "__main__":
     unittest.main()
