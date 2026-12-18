@@ -30,6 +30,10 @@ from migrations.supabase_storage_restore import restore_supabase_storage_from_zi
 from migrations.private_payment_storage import (
     PRIVATE_MARKER, download_private_payment_proof, upload_private_payment_proof,
 )
+from migrations.backup_encryption import (
+    MAGIC as ENCRYPTED_BACKUP_MAGIC, BackupEncryptionError,
+    decrypt_backup_payload, encrypt_backup_payload,
+)
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = os.environ.get("DATABASE_PATH", str(ROOT / "james_business.db"))
@@ -2389,6 +2393,18 @@ def admin_payment_proof(oid):
     response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
+def _prepare_uploaded_backup(path):
+    """Decrypt a current backup in place; retain explicit legacy ZIP restore support."""
+    payload = Path(path).read_bytes()
+    if payload.startswith(ENCRYPTED_BACKUP_MAGIC):
+        Path(path).write_bytes(decrypt_backup_payload(payload))
+        return True
+    if payload.startswith(b"PK\\x03\\x04"):
+        # Backward compatibility for older, unencrypted backups created before encryption.
+        return False
+    raise BackupEncryptionError("Fichye a pa yon backup JAMES BUSINESS rekonèt.")
+
+
 @app.post("/admin/restore")
 @owner_required
 def restore_backup():
@@ -2415,6 +2431,7 @@ def restore_backup():
     try:
         zip_path = temp_dir / "uploaded_backup.zip"
         backup_file.save(zip_path)
+        _prepare_uploaded_backup(zip_path)
         staged_db = temp_dir / "james_business.db"
         staged_uploads = temp_dir / "uploads"
         staged_uploads.mkdir()
@@ -2521,6 +2538,7 @@ def restore_supabase_storage():
     try:
         zip_path = temp_dir / "storage_backup.zip"
         backup_file.save(zip_path)
+        _prepare_uploaded_backup(zip_path)
         with zipfile.ZipFile(zip_path, "r") as archive:
             infos = archive.infolist()
             if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
@@ -2580,10 +2598,10 @@ def download_backup():
                 "Keep this ZIP private because it contains customer and business data.\n"
             )
 
-    archive_buffer.seek(0)
+    encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
     return send_file(
-        archive_buffer,
-        mimetype="application/zip",
+        io.BytesIO(encrypted_payload),
+        mimetype="application/octet-stream",
         as_attachment=True,
         download_name=f"james_business_backup_{stamp}.zip",
         max_age=0,
@@ -2632,10 +2650,10 @@ def automatic_backup():
                 f"Private payment-proof files included: {private_supabase_count}\n"
                 "Keep this ZIP private because it contains customer and business data.\n"
             )
-    archive_buffer.seek(0)
+    encrypted_payload = encrypt_backup_payload(archive_buffer.getvalue())
     return send_file(
-        archive_buffer,
-        mimetype="application/zip",
+        io.BytesIO(encrypted_payload),
+        mimetype="application/octet-stream",
         as_attachment=True,
         download_name=f"james_business_backup_{stamp}.zip",
         max_age=0,
