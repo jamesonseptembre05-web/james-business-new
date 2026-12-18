@@ -191,5 +191,26 @@ class DatabaseErrorCompatibilityTests(unittest.TestCase):
         )
 
 
+
+class DatabaseBackendGuardTests(unittest.TestCase):
+    def test_sqlite_remains_the_default_backend(self):
+        from migrations.postgres_compat import validate_database_backend
+
+        self.assertEqual(validate_database_backend("sqlite"), "sqlite")
+        self.assertEqual(validate_database_backend(""), "sqlite")
+
+    def test_postgres_backend_fails_closed_until_app_migration_is_ready(self):
+        from migrations.postgres_compat import validate_database_backend
+
+        with self.assertRaisesRegex(RuntimeError, "PostgreSQL is not enabled yet"):
+            validate_database_backend("postgres")
+
+    def test_unknown_backend_is_rejected(self):
+        from migrations.postgres_compat import validate_database_backend
+
+        with self.assertRaisesRegex(ValueError, "Unsupported DB_BACKEND"):
+            validate_database_backend("mysql")
+
+
 if __name__ == "__main__":
     unittest.main()
