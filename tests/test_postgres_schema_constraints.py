@@ -32,6 +32,27 @@ class PostgresSchemaConstraintTests(unittest.TestCase):
             r"role\s+text\s+not\s+null\s+check\s*\(role\s+in\s*\('codirector',\s*'manager',\s*'employee'\)\)",
         )
 
+
+    def test_operational_indexes_are_present(self):
+        expected_indexes = (
+            "idx_product_media_product_sort",
+            "idx_staff_tasks_assigned_status",
+            "idx_staff_notifications_staff",
+            "idx_orders_receipt_token",
+        )
+        for index_name in expected_indexes:
+            with self.subTest(index=index_name):
+                self.assertRegex(
+                    SCHEMA,
+                    rf"create\\s+index\\s+if\\s+not\\s+exists\\s+{index_name}\\b",
+                )
+
+    def test_staff_usernames_are_unique(self):
+        self.assertRegex(
+            SCHEMA,
+            r"username\\s+text\\s+not\\s+null\\s+unique",
+        )
+
     def test_media_types_are_restricted_to_supported_values(self):
         self.assertRegex(
             SCHEMA,
