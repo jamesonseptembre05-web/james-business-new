@@ -2414,7 +2414,7 @@ def _prepare_uploaded_backup(path):
     if payload.startswith(ENCRYPTED_BACKUP_MAGIC):
         Path(path).write_bytes(decrypt_backup_payload(payload))
         return True
-    if payload.startswith(b"PK\\x03\\x04"):
+    if payload.startswith(b"PK\x03\x04"):
         # Backward compatibility for older, unencrypted backups created before encryption.
         return False
     raise BackupEncryptionError("Fichye a pa yon backup JAMES BUSINESS rekonèt.")
