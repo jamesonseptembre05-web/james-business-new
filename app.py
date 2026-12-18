@@ -931,12 +931,12 @@ def account_is_active():
     now = datetime.now(timezone.utc).timestamp()
     authenticated_at = session.get("authenticated_at")
     last_activity_at = session.get("last_activity_at", authenticated_at)
-    # Fèmen sesyon an apre 30 minit san aktivite, ak yon limit jeneral 8 èdtan.
+    # Fèmen sesyon an apre 2 èdtan san aktivite, ak yon limit jeneral 8 èdtan.
     if (
         not authenticated_at
         or now - float(authenticated_at) > 8 * 60 * 60
         or not last_activity_at
-        or now - float(last_activity_at) > 30 * 60
+        or now - float(last_activity_at) > 2 * 60 * 60
     ):
         return False
     user_id = session.get("user_id")
