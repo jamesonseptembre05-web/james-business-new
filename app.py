@@ -1043,7 +1043,7 @@ def image_url(value):
     # Prèv peman yo pa janm dwe gen yon URL piblik.
     if normalized.startswith("payments/") or value.startswith(PRIVATE_MARKER):
         return ""
-    if normalized.startswith(("products/", "team/", "special-gallery/")):
+    if normalized.startswith(("products/", "team/", "special-gallery/", "special-offers/")):
         return f"{supabase_url}/storage/v1/object/public/{bucket}/{quote(normalized, safe='/')}"
 
     return url_for("static", filename="uploads/" + value)
@@ -3332,7 +3332,24 @@ def save_settings():
         "business_name", "slogan", "address", "whatsapp",
         "moncash", "natcash", "account_name", "special_offer",
     }
+    image_file = request.files.get("special_offer_image")
+    upload_error = check_image_upload(image_file)
+    if upload_error:
+        flash(upload_error, "error")
+        return redirect(url_for("admin"))
     with connect() as c:
+        current_image = c.execute(
+            "SELECT value FROM settings WHERE key='special_offer_image'"
+        ).fetchone()
+        image_value = current_image["value"] if current_image else ""
+        if image_file and image_file.filename:
+            try:
+                image_value = save_image(image_file, "special-offers")
+            except ValueError as error:
+                flash(str(error), "error")
+                return redirect(url_for("admin"))
+        elif request.form.get("remove_special_offer_image") == "on":
+            image_value = ""
         for key in allowed:
             value = request.form.get(key)
             if value is not None:
@@ -3341,6 +3358,10 @@ def save_settings():
                     "INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                     (key, value.strip()[:max_length]),
                 )
+        c.execute(
+            "INSERT INTO settings(key,value) VALUES('special_offer_image',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            (image_value,),
+        )
     flash("Enfòmasyon biznis la mete ajou.", "success")
     return redirect(url_for("admin"))
 
