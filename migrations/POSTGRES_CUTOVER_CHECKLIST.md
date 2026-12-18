@@ -42,10 +42,10 @@ Status: preparation only. This checklist does not mean PostgreSQL has been provi
 ## Gate 4 — Test before any production cutover
 
 - [ ] Run unit tests and static checks in GitHub Actions.
-- [ ] Test against a disposable PostgreSQL database, not production.
+- [x] Test PostgreSQL schema creation, preflight, backup export/restore, identity sequence handling, and refusal to restore over populated tables against a disposable PostgreSQL database in CI. This does not test the live Supabase project.
 - [ ] Test a full SQLite-to-PostgreSQL copy using a verified backup.
 - [ ] Test read, create, update, and delete flows for every major application area.
-- [ ] Test backup creation, backup validation, restore into an empty disposable database, and rollback on failure.
+- [x] Test backup document creation/validation, restore into an empty disposable database, and refusal to overwrite populated tables in CI. A production backup/restore drill is still pending.
 - [ ] Confirm product photos and other media URLs still resolve from Supabase Storage.
 - [ ] Confirm authentication, CSRF, sessions, and admin permissions.
 - [ ] Confirm Render build and health checks in a separate staging service if available.
@@ -77,7 +77,9 @@ Rollback if the new service cannot read required data, create or update orders r
 
 - The Flask application still uses SQLite in its connection, startup, backup/restore, and health-check paths.
 - The PostgreSQL compatibility helpers and schema/copy/backup utilities are isolated groundwork; they are not wired into the live app.
+- The JSON database backup contains customer/order information and staff password hashes. Any retained copy must be encrypted at rest, access-restricted, and kept out of Git, chat, and public storage.
+- The PostgreSQL JSON backup covers database rows only; it does not back up Supabase Storage objects or uploaded media files.
 - No real PostgreSQL database migration or restore has been run.
-- No disposable PostgreSQL integration test has been completed.
+- Disposable PostgreSQL integration tests are passing in GitHub Actions; this is not a production Supabase migration or restore drill.
 - Supabase Storage is separate from PostgreSQL and requires its own backup/verification.
 - Render's current service configuration has not been changed.
