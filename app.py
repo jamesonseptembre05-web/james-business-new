@@ -1000,6 +1000,9 @@ def image_url(value):
         return ""
     value = str(value).strip()
     if value.startswith(("https://", "http://")):
+        # Refize nenpòt ansyen lyen dirèk ki montre prèv peman.
+        if "/payments/" in urlparse(value).path:
+            return ""
         return value
 
     # Sipòte ansyen foto lokal yo san chanje fason yo te konn parèt.
