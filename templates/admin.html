@@ -631,6 +631,14 @@
             <label class="inline-check"><input type="checkbox" name="remove_special_offer_image"> Retire foto espesyal la</label>
           {% endif %}
         </label>
+        <label class="wide">Videyo òf espesyal (MP4, WEBM oswa MOV; 45 MB maksimòm)
+          <input type="file" name="special_offer_video" accept=".mp4,.webm,.mov,.m4v,video/mp4,video/webm,video/quicktime">
+          {% if biz.get('special_offer_video') %}
+            <span class="special-offer-current-photo">Videyo aktyèl la:</span>
+            <video class="special-offer-admin-preview" controls preload="metadata"><source src="{{ media_asset_url(biz.get('special_offer_video')) }}"></video>
+            <label class="inline-check"><input type="checkbox" name="remove_special_offer_video"> Retire videyo espesyal la</label>
+          {% endif %}
+        </label>
       </div>
       <button class="admin-submit" type="submit">Anrejistre enfòmasyon yo</button>
     </form>
