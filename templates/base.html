@@ -133,7 +133,28 @@
 })();
 </script>
 <script>
-(function(){let promptEvent=null;window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event;const panel=document.getElementById('push-setup');if(!panel)return;const button=document.createElement('button');button.type='button';button.textContent='Enstale JAMES BUSINESS';button.style.cssText='display:block;margin-top:8px;padding:8px 12px;border:0;border-radius:8px;background:#fff;color:#071b36;font-weight:700;width:100%';button.addEventListener('click',async()=>{promptEvent.prompt();await promptEvent.userChoice;promptEvent=null;button.remove();});panel.appendChild(button);});})();
+(function(){
+ let promptEvent=null, banner=null, hideTimer=null;
+ function closeBanner(){if(banner){banner.remove();banner=null;}if(hideTimer){clearTimeout(hideTimer);hideTimer=null;}}
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();promptEvent=event;
+  if(banner)return;
+  banner=document.createElement('section');
+  banner.setAttribute('role','dialog');
+  banner.setAttribute('aria-label','Enstale JAMES BUSINESS');
+  banner.style.cssText='position:fixed;left:16px;right:16px;bottom:18px;z-index:10000;max-width:440px;margin:0 auto;padding:16px;background:#071b36;color:#fff;border:1px solid #32a36b;border-radius:16px;box-shadow:0 8px 28px #0005;font:15px system-ui';
+  const title=document.createElement('div');title.textContent='Enstale JAMES BUSINESS';title.style.cssText='font-size:17px;font-weight:800;margin-bottom:6px';
+  const message=document.createElement('p');message.textContent='Enstale aplikasyon an sou telefòn ou pou jwenn JAMES BUSINESS pi fasil.';message.style.cssText='margin:0 0 12px;line-height:1.45';
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px;align-items:center';
+  const install=document.createElement('button');install.type='button';install.textContent='Enstale kounye a';install.style.cssText='flex:1;padding:10px 12px;border:0;border-radius:9px;background:#32a36b;color:#fff;font-weight:800';
+  const dismiss=document.createElement('button');dismiss.type='button';dismiss.textContent='Fèmen';dismiss.style.cssText='padding:10px 12px;border:1px solid #ffffff66;border-radius:9px;background:transparent;color:#fff';
+  install.addEventListener('click',async()=>{if(!promptEvent)return;const eventToPrompt=promptEvent;promptEvent=null;closeBanner();await eventToPrompt.prompt();await eventToPrompt.userChoice;});
+  dismiss.addEventListener('click',closeBanner);
+  actions.append(install,dismiss);banner.append(title,message,actions);document.body.appendChild(banner);
+  hideTimer=setTimeout(closeBanner,180000);
+ });
+ window.addEventListener('appinstalled',closeBanner);
+})();
 </script>
 </body>
 
