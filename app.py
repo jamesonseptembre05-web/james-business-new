@@ -1963,7 +1963,7 @@ def order_tracking():
         else:
             with connect() as c:
                 candidate = c.execute(
-                    "SELECT id, customer, phone, items, status, payment_status, created_at "
+                    "SELECT id, customer, phone, items, status, payment_status, created_at, final_price, receipt_token "
                     "FROM orders WHERE id=?",
                     (int(order_id),),
                 ).fetchone()
