@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% block title %}{{ t('cart_checkout_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
+<style>@keyframes jbOrderSpin{to{transform:rotate(360deg)}} .jb-order-loading{opacity:.78;cursor:wait!important} .jb-order-loading:before{content:"";display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:currentColor;border-radius:50%;margin-right:9px;vertical-align:-2px;animation:jbOrderSpin .7s linear infinite}</style>
 <div class="inner-page" style="max-width:720px;">
   <h1>{{ t('cart_checkout_title') }}</h1>
   <h2>{{ t('selected_products') }}</h2>
   <ul>{% for entry in items %}<li>{{ entry.product.name }} — {{ t('cart_quantity_prefix')|lower }}: {{ entry.quantity }}</li>{% endfor %}</ul>
   <p>{{ t('final_price_note') }}</p>
-  <form method="POST" enctype="multipart/form-data">
+  <form id="cartOrderForm" method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('full_name') }}</label><input name="customer" required maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('phone') }}</label><input name="phone" required maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
@@ -30,11 +31,27 @@
       <label>{{ t('reference') }}</label><input name="reference" maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
       <label>{{ t('payment_proof') }}</label><input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
     </div>
-    <button class="btn" type="submit" style="width:100%;margin-top:12px;">{{ t('confirm_order') }}</button>
+    <button id="cartOrderSubmitButton" class="btn" type="submit" data-loading="{{ t('processing_order') }}" data-wait="{{ t('please_wait_order') }}" style="width:100%;margin-top:12px;cursor:pointer;">{{ t('confirm_order') }}</button>
+    <p id="cartOrderSubmitStatus" role="status" aria-live="polite" style="display:none;text-align:center;margin:10px 0;color:#176b45;font-weight:600;"></p>
   </form>
 </div>
 <script>
 (function(){
+ const orderForm=document.getElementById("cartOrderForm");
+ const submitButton=document.getElementById("cartOrderSubmitButton");
+ const submitStatus=document.getElementById("cartOrderSubmitStatus");
+ let orderSubmitting=false;
+ orderForm.addEventListener("submit",function(event){
+   if(orderSubmitting){event.preventDefault();return;}
+   if(!orderForm.checkValidity())return;
+   orderSubmitting=true;
+   submitButton.disabled=true;
+   submitButton.classList.add("jb-order-loading");
+   submitButton.textContent=submitButton.dataset.loading;
+   submitStatus.textContent=submitButton.dataset.wait;
+   submitStatus.style.display="block";
+ });
+
  const method=document.getElementById("cartPaymentMethod");
  const details=document.getElementById("cartPayerDetails");
  const delivery=document.getElementById("deliveryOption");
