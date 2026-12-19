@@ -331,6 +331,10 @@ FINAL_TRANSLATIONS = {
   "precise_address": "Adrès presi pou livrezon",
   "precise_address_hint": "Ri, nimewo kay oswa pwen referans",
   "confirm_order": "KONFIME KÒMAND MWEN",
+  "pickup_or_delivery": "Kijan ou vle resevwa kòmand lan?",
+  "pickup_local": "M ap pran li nan lokal JAMES BUSINESS la",
+  "home_delivery": "Mwen bezwen livrezon lakay",
+  "pickup_note": "Ou chwazi pran kòmand lan nan lokal la. Ou pa bezwen antre adrès livrezon.",
   "metadata_description":"JAMES BUSINESS — Tout kalite pwodwi ak sèvis pou lakay ou ak biznis ou.",
   "brand_slogan":"Pisans lan nan sèvis rekòt ou.",
   "products_services":"PWODWI AK SÈVIS","performance_label":"Pèfòmans","trust_label":"Konfyans","store_label":"BOUTIK JAMES BUSINESS",
@@ -352,6 +356,10 @@ FINAL_TRANSLATIONS = {
   "precise_address": "Precise delivery address",
   "precise_address_hint": "Street, house number, or landmark",
   "confirm_order": "CONFIRM MY ORDER",
+  "pickup_or_delivery": "How would you like to receive your order?",
+  "pickup_local": "I will pick it up at the JAMES BUSINESS location",
+  "home_delivery": "I need home delivery",
+  "pickup_note": "You chose local pickup. No delivery address is needed.",
   "metadata_description": "JAMES BUSINESS — Products and services for your home and business.",
   "brand_slogan": "Power serving your harvest.",
   "cart": "Cart",
@@ -538,6 +546,10 @@ FINAL_TRANSLATIONS = {
   "precise_address": "Dirección exacta de entrega",
   "precise_address_hint": "Calle, número de casa o punto de referencia",
   "confirm_order": "CONFIRMAR MI PEDIDO",
+  "pickup_or_delivery": "¿Cómo desea recibir su pedido?",
+  "pickup_local": "Lo recogeré en el local de JAMES BUSINESS",
+  "home_delivery": "Necesito entrega a domicilio",
+  "pickup_note": "Ha elegido recogerlo en el local. No se necesita dirección de entrega.",
   "metadata_description": "JAMES BUSINESS — Productos y servicios para su hogar y negocio.",
   "brand_slogan": "La potencia al servicio de su cosecha.",
   "cart": "Carrito",
@@ -724,6 +736,10 @@ FINAL_TRANSLATIONS = {
   "precise_address": "Adresse précise de livraison",
   "precise_address_hint": "Rue, numéro de maison ou point de repère",
   "confirm_order": "CONFIRMER MA COMMANDE",
+  "pickup_or_delivery": "Comment souhaitez-vous recevoir votre commande ?",
+  "pickup_local": "Je viendrai la récupérer au local JAMES BUSINESS",
+  "home_delivery": "Je souhaite une livraison à domicile",
+  "pickup_note": "Vous avez choisi le retrait au local. Aucune adresse de livraison n’est nécessaire.",
   "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
   "brand_slogan":"La puissance au service de votre récolte.",
   "products_services":"PRODUITS ET SERVICES","performance_label":"Performance","trust_label":"Confiance","store_label":"BOUTIQUE JAMES BUSINESS",
@@ -2130,9 +2146,12 @@ def cart_checkout():
         whatsapp = request.form.get("whatsapp", "").strip()[:40]
         if request.form.get("whatsapp_same") == "on":
             whatsapp = phone
+        delivery_option = request.form.get("delivery_option", "delivery").strip()
         locality = request.form.get("locality", "").strip()[:120]
         address_detail = request.form.get("address_detail", "").strip()[:300]
-        address = f"{locality} — {address_detail}" if locality and address_detail else ""
+        address = ("Pran nan lokal JAMES BUSINESS" if delivery_option == "pickup"
+                   else f"Livrezon — {locality} — {address_detail}" if delivery_option == "delivery" and locality and address_detail
+                   else "")
         method = request.form.get("method", "").strip()
         reference = request.form.get("reference", "").strip()[:100]
         payer_name = request.form.get("payer_name", "").strip()[:100]
