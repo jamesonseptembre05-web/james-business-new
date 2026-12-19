@@ -19,7 +19,7 @@ from pathlib import Path
 EXPECTED_COLUMNS = {
     "products": (
         "id", "name", "category", "description", "price", "stock",
-        "image", "visible", "price_visible",
+        "image", "visible", "price_visible", "price_currency",
     ),
     "special_gallery": (
         "id", "category", "title", "description", "event_date", "image",
