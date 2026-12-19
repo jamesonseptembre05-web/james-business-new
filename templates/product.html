@@ -31,7 +31,7 @@
       <h1>{{ product.name }}</h1>
       <p>{{ product.description }}</p>
       {% if product.price_visible and product.price %}
-        <div class="detail-price">{{ "{:,}".format(product.price).replace(",", " ") }} GDS</div>
+        <div class="detail-price">{{ "{:,.2f}".format(product.price).rstrip("0").rstrip(".") if product.price_currency == "USD" else "{:,.0f}".format(product.price) }} {{ product.price_currency or "GDS" }}</div>
       {% else %}
         <div class="detail-price">{{ t('ask_price') }}</div>
       {% endif %}
