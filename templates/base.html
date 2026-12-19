@@ -47,10 +47,7 @@
       <a href="{{ url_for('special_gallery') }}">{{ t('special_gallery') }}</a>
       <a href="{{ url_for('contact') }}">{{ t("contact") }}</a>
       {% if admin_logged %}
-        <a href="/admin">{{ t("admin") }}</a>
         <a href="/logout">{{ t("logout") }}</a>
-      {% else %}
-        <a href="{{ url_for('login') }}">{{ t("admin") }}</a>
       {% endif %}
     </nav>
   </details>
