@@ -13,6 +13,14 @@
 
   <section class="admin-section">
     <div class="admin-section-head">
+      <div><span class="eyebrow">GALRI ESPESYAL</span><h2>Konsilte galri espesyal la</h2>
+        <p>Ou kapab gade foto ak omaj ki pibliye yo. Aksè sa a se pou konsiltasyon sèlman.</p></div>
+      <a class="admin-secondary" href="{{ url_for('special_gallery') }}" target="_blank" rel="noopener">Gade galri espesyal la</a>
+    </div>
+  </section>
+
+  <section class="admin-section">
+    <div class="admin-section-head">
       <div><span class="eyebrow">TRAVAY MWEN</span><h2>Travay yo ba ou</h2>
         <p>Se sèlman travay ki asosye ak kont Ko-direktris ou a ki parèt isit la.</p></div>
       <span class="admin-count">{{ tasks|length }} travay</span>
