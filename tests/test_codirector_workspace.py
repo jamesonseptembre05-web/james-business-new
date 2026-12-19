@@ -21,23 +21,29 @@ class CoDirectorWorkspaceTests(unittest.TestCase):
         application.app.config["WTF_CSRF_ENABLED"] = self.previous_csrf
 
     def set_session(self, **values):
-        with self.client.session_transaction() as session:
-            session.clear()
-            session.update(values)
+        # Create the same path-scoped cookie the real co-director login sets.
+        with patch.object(application.RoleScopedSessionInterface, "get_cookie_name",
+                          return_value="james_business_codirector_session"):
+            with patch.object(application.RoleScopedSessionInterface, "get_cookie_path",
+                              return_value="/ko-direktris"):
+                with self.client.session_transaction() as session:
+                    session.clear()
+                    session.update(values)
 
     def test_codirector_cannot_open_owner_admin_dashboard(self):
         self.set_session(admin=True, role="codirector", user_id=27,
                          authenticated_at=1)
         response = self.client.get("/admin")
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], "/ko-direktris")
+        self.assertIn("/login", response.headers["Location"])
+        self.assertIn("/admin", response.headers["Location"])
 
-    def test_codirector_home_redirects_to_private_workspace(self):
+    def test_codirector_session_cookie_is_scoped_to_private_workspace(self):
         self.set_session(admin=True, role="codirector", user_id=27,
                          authenticated_at=1)
         response = self.client.get("/")
-        self.assertEqual(response.status_code, 302)
-        self.assertEqual(response.headers["Location"], "/ko-direktris")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn(b'href="/admin"', response.data)
 
     def test_owner_session_does_not_block_codirector_workspace(self):
         with self.client.session_transaction() as owner_session:

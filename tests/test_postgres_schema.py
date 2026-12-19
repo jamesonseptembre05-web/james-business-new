@@ -89,7 +89,7 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("last_insert_rowid()", app_source)
         self.assertNotIn(".lastrowid", app_source)
-        self.assertEqual(len(re.findall(r"\bRETURNING\s+id\b", app_source, re.I)), 5)
+        self.assertEqual(len(re.findall(r"\bRETURNING\s+id\b", app_source, re.I)), 6)
         self.assertEqual(len(re.findall(r"order_id\s*=\s*order_result\.fetchone\(\)\[0\]", app_source)), 2)
         self.assertEqual(len(re.findall(r"task_id\s*=\s*task_result\.fetchone\(\)\[0\]", app_source)), 2)
 
@@ -97,7 +97,7 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("password_changed_at=strftime(", app_source.lower())
         self.assertNotIn("collate nocase", app_source.lower())
-        self.assertIn("ORDER BY LOWER(category)", app_source)
+        self.assertIn("ORDER BY category", app_source)
 
     def test_settings_upserts_use_portable_conflict_syntax(self):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8").lower()
@@ -112,6 +112,8 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
             "idx_staff_tasks_assigned_status",
             "idx_staff_notifications_staff",
             "idx_orders_receipt_token",
+            "idx_staff_task_reports_task",
+            "idx_staff_task_reports_staff",
         ):
             self.assertIn("create index if not exists " + index_name, self.normalized)
 
