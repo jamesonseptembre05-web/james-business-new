@@ -40,7 +40,7 @@ EXPECTED_COLUMNS = {
     "team_members": ("id", "name", "role", "bio", "image", "visible"),
     "staff_accounts": (
         "id", "username", "full_name", "role", "department", "password_hash",
-        "active", "created_at", "password_changed_at",
+        "active", "created_at", "password_changed_at", "whatsapp", "contact_available",
     ),
     "staff_tasks": (
         "id", "title", "description", "assigned_to", "status", "due_date", "created_at",
