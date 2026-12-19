@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Espas Ko-direktris - JAMES BUSINESS{% endblock %}
+{% block content %}
+<section class="admin-page">
+  <div class="admin-hero">
+    <div>
+      <span class="eyebrow">JAMES BUSINESS · DIREKSYON</span>
+      <h1>Bonjou {{ session.get('full_name', 'Ko-direktris') }}</h1>
+      <p>Men espas travay pèsonèl ou. Ou ka konsilte travay yo ba ou, mete pwogrè yo ajou, epi chanje modpas ou.</p>
+    </div>
+    <a class="btn" href="{{ url_for('logout') }}">Dekonekte</a>
+  </div>
+
+  <section class="admin-section">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">TRAVAY MWEN</span><h2>Travay yo ba ou</h2>
+        <p>Se sèlman travay ki asosye ak kont Ko-direktris ou a ki parèt isit la.</p></div>
+      <span class="admin-count">{{ tasks|length }} travay</span>
+    </div>
+    <div class="admin-order-list">
+      {% for task in tasks %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
+        <p><b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
+        <p>{{ task.description or 'Pa gen lòt detay.' }}</p>
+        <form class="admin-form compact" method="POST" action="{{ url_for('codirector_update_task', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Eta travay la
+            <select name="status" required>
+              {% for state in ['An atant','An kou','Fini'] %}
+              <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="admin-submit" type="submit">Mete eta ajou</button>
+        </form>
+      </article>
+      {% else %}
+      <p class="admin-empty">Poko gen travay yo ba ou. Lè direktè prensipal la ba ou yon travay, l ap parèt isit la.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">NOTIFIKASYON</span><h2>Mesaj travay</h2>
+        <p>Notifikasyon ki asosye ak kont ou.</p></div>
+      <span class="admin-count">{{ notifications|length }} mesaj</span>
+    </div>
+    <div class="admin-order-list">
+      {% for item in notifications %}
+      <article class="admin-order"><p>{{ item.message }}</p><small>{{ item.created_at or '' }}</small></article>
+      {% else %}
+      <p class="admin-empty">Pa gen nouvo notifikasyon pou kounye a.</p>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">SEKIRITE</span><h2>Chanje modpas mwen</h2>
+      <p>Kenbe modpas pèsonèl ou prive. Nouvo modpas la dwe gen omwen 10 karaktè.</p></div></div>
+    <form class="admin-form" method="POST" action="{{ url_for('codirector_change_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Modpas aktyèl <input type="password" name="current_password" required autocomplete="current-password"></label>
+      <label>Nouvo modpas <input type="password" name="new_password" minlength="10" required autocomplete="new-password"></label>
+      <label>Konfime nouvo modpas <input type="password" name="confirm_password" minlength="10" required autocomplete="new-password"></label>
+      <button class="admin-submit" type="submit">Chanje modpas</button>
+    </form>
+  </section>
+</section>
+{% endblock %}
