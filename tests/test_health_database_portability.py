@@ -9,7 +9,7 @@ import app as application
 REQUIRED_TABLES = (
     "products", "special_gallery", "product_media", "orders",
     "settings", "team_members", "staff_accounts", "staff_tasks",
-    "staff_notifications",
+    "staff_notifications", "staff_task_reports",
 )
 
 
