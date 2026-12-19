@@ -20,6 +20,7 @@ EXPECTED_TABLES = {
     "staff_accounts",
     "staff_tasks",
     "staff_notifications",
+    "staff_task_reports",
 }
 
 
@@ -41,7 +42,7 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
             r"id\s+bigint\s+generated\s+by\s+default\s+as\s+identity\s+primary\s+key",
             self.normalized,
         )
-        self.assertEqual(len(declarations), 8)
+        self.assertEqual(len(declarations), 9)
 
     def test_relationships_are_enforced_with_foreign_keys(self):
         self.assertIn("product_id bigint not null references products(id)", self.normalized)

@@ -1,6 +1,6 @@
 """Read-only PostgreSQL schema preflight for the JAMES BUSINESS migration.
 
-This module checks the nine application tables against the same column contract
+This module checks the ten application tables against the same column contract
 used by the SQLite backup validator. It never creates, alters, or writes data.
 """
 from __future__ import annotations
