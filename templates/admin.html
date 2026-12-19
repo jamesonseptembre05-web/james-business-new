@@ -35,6 +35,26 @@
         <label class="check-line"><input type="checkbox" name="confirm_restore" value="yes" required> Mwen konprann restorasyon an ap ranplase done aktyèl yo.</label>
         <button class="admin-submit" type="submit">Retabli sovgad la</button>
       </form>
+      <h3 style="margin-top:22px;">Retabli fichye Supabase yo</h3>
+      <p class="muted">Sa fèt apa de bazdone a. Chwazi menm ZIP sovgad la. Restorasyon an ajoute sèlman fichye ki manke; li pa ranplase fichye ki deja nan depo a.</p>
+      <form method="POST" action="{{ url_for('restore_storage_backup') }}" enctype="multipart/form-data" onsubmit="return confirm('Ou sèten ou vle ajoute foto ak videyo ki manke yo nan Supabase?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="storage_kind" value="photos">
+        <label>ZIP backup pou foto ak videyo piblik
+          <input type="file" name="storage_backup_file" accept=".zip,application/zip" required>
+        </label>
+        <label class="check-line"><input type="checkbox" name="confirm_storage_restore" value="yes" required> Mwen konfime mwen vle ajoute fichye ki manke yo san ranplase sa ki deja la.</label>
+        <button class="admin-submit" type="submit">Retabli foto ak videyo</button>
+      </form>
+      <form method="POST" action="{{ url_for('restore_storage_backup') }}" enctype="multipart/form-data" style="margin-top:16px;" onsubmit="return confirm('Ou sèten ou vle ajoute prèv peman ki manke yo nan depo prive a?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="storage_kind" value="payment_proofs">
+        <label>ZIP backup pou prèv peman prive
+          <input type="file" name="storage_backup_file" accept=".zip,application/zip" required>
+        </label>
+        <label class="check-line"><input type="checkbox" name="confirm_storage_restore" value="yes" required> Mwen konfime mwen vle ajoute prèv peman ki manke yo san ranplase sa ki deja la.</label>
+        <button class="admin-submit" type="submit">Retabli prèv peman</button>
+      </form>
     </div>
   </section>
   {% endif %}

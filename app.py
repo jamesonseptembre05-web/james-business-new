@@ -3235,6 +3235,59 @@ def automatic_backup():
     return _encrypted_backup_response(_build_backup_archive(stamp), stamp)
 
 
+@app.post("/admin/restore-storage")
+@owner_required
+def restore_storage_backup():
+    """Restore one selected Supabase bucket from a private encrypted ZIP backup."""
+    backup_file = request.files.get("storage_backup_file")
+    storage_kind = request.form.get("storage_kind", "")
+    storage_targets = {
+        "photos": ("supabase", "SUPABASE_BUCKET", "foto ak videyo piblik"),
+        "payment_proofs": ("supabase-private", "SUPABASE_PRIVATE_BUCKET", "prèv peman prive"),
+    }
+    if storage_kind not in storage_targets:
+        abort(400)
+    if not backup_file or not backup_file.filename or not backup_file.filename.lower().endswith(".zip"):
+        flash("Chwazi yon fichye ZIP backup JAMES BUSINESS.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+    if request.form.get("confirm_storage_restore") != "yes":
+        flash("Ou dwe konfime restorasyon fichye Supabase yo.", "error")
+        return redirect(url_for("admin") + "#sovgad")
+
+    archive_prefix, bucket_env, label = storage_targets[storage_kind]
+    temp_dir = Path(tempfile.mkdtemp(prefix="storage_restore_", dir=str(ROOT)))
+    try:
+        zip_path = temp_dir / "uploaded_backup.zip"
+        backup_file.save(zip_path)
+        _prepare_uploaded_backup(zip_path)
+        with zipfile.ZipFile(zip_path, "r") as archive:
+            infos = archive.infolist()
+            if len(infos) > 3000 or sum(item.file_size for item in infos) > 600 * 1024 * 1024:
+                raise ValueError("Backup la depase limit sekirite 3,000 fichye oswa 600 MB.")
+            if archive.testzip() is not None:
+                raise ValueError("ZIP la domaje. Eseye ak kopi backup orijinal la.")
+            if not any(
+                item.filename.startswith(archive_prefix + "/") and not item.is_dir()
+                for item in infos
+            ):
+                raise ValueError("Backup sa a pa gen fichye pou seksyon Supabase ou chwazi a.")
+            restored = restore_supabase_storage_from_zip(
+                archive, archive_prefix=archive_prefix, bucket_env=bucket_env
+            )
+        if restored < 1:
+            raise ValueError("Pa gen fichye Supabase ki te retabli.")
+        flash(
+            f"Restorasyon {label} fini: {restored} fichye ajoute. "
+            "Okenn fichye ki te deja egziste pa te ranplase.",
+            "success",
+        )
+    except (ValueError, BackupEncryptionError, zipfile.BadZipFile, OSError, RuntimeError) as error:
+        flash(f"Restorasyon Supabase pa fini: {error}", "error")
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
+    return redirect(url_for("admin") + "#sovgad")
+
+
 @app.get("/admin")
 @admin_required
 def admin():

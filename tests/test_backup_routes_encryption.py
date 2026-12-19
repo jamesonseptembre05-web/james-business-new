@@ -92,6 +92,44 @@ class BackupRouteEncryptionTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), b"PK\x03\x04legacy-zip")
 
 
+    def test_supabase_storage_restore_route_restores_only_selected_bucket(self):
+        key = Fernet.generate_key()
+        payload = io.BytesIO()
+        with zipfile.ZipFile(payload, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr("supabase/products/photo.jpg", b"photo")
+            archive.writestr("supabase-private/orders/proof.jpg", b"proof")
+        encrypted = application.encrypt_backup_payload(payload.getvalue(), key=key)
+        client = application.app.test_client()
+        self._owner_session(client)
+        with patch.object(application, "restore_supabase_storage_from_zip", return_value=1) as restore_mock, \
+             patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": key.decode("ascii")}), \
+             patch.dict(application.app.config, {"WTF_CSRF_ENABLED": False}):
+            response = client.post(
+                "/admin/restore-storage",
+                data={
+                    "storage_kind": "photos",
+                    "confirm_storage_restore": "yes",
+                    "storage_backup_file": (io.BytesIO(encrypted), "james_business_backup.zip"),
+                },
+                content_type="multipart/form-data",
+                base_url="https://localhost",
+            )
+        self.assertEqual(response.status_code, 302)
+        restore_mock.assert_called_once()
+        self.assertEqual(restore_mock.call_args.kwargs["archive_prefix"], "supabase")
+        self.assertEqual(restore_mock.call_args.kwargs["bucket_env"], "SUPABASE_BUCKET")
+
+    def test_supabase_storage_restore_route_rejects_unknown_bucket(self):
+        client = application.app.test_client()
+        self._owner_session(client)
+        with patch.dict(application.app.config, {"WTF_CSRF_ENABLED": False}):
+            response = client.post(
+                "/admin/restore-storage",
+                data={"storage_kind": "unknown", "confirm_storage_restore": "yes"},
+                base_url="https://localhost",
+            )
+        self.assertEqual(response.status_code, 400)
+
     def test_postgres_backup_archive_uses_portable_database_document(self):
         from unittest.mock import MagicMock
         fake_connection = MagicMock()
