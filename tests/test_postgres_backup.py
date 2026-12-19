@@ -48,7 +48,7 @@ class PostgresBackupDocumentTests(unittest.TestCase):
     def test_rejects_missing_table(self):
         rows = empty_rows()
         rows.pop("orders")
-        with self.assertRaisesRegex(ValueError, "exactly the nine"):
+        with self.assertRaisesRegex(ValueError, "exactly the ten"):
             build_backup_document(rows)
 
     def test_builder_rejects_creation_timestamp_without_timezone(self):

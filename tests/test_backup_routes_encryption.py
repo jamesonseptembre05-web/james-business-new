@@ -121,6 +121,7 @@ class BackupRouteEncryptionTests(unittest.TestCase):
         expected_tables = (
             "products", "special_gallery", "product_media", "orders", "settings",
             "team_members", "staff_accounts", "staff_tasks", "staff_notifications",
+            "staff_task_reports",
         )
         with patch.object(application, "DB_BACKEND", "postgres"), \
              patch.object(application, "connect", return_value=fake_connection), \

@@ -44,7 +44,7 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
             with connect_schema(source_schema) as source:
                 source.execute(SCHEMA_SQL, prepare=False)
                 counts = validate_postgres_schema(source)
-                self.assertEqual(len(counts), 9)
+                self.assertEqual(len(counts), 10)
 
                 source.execute(
                     "INSERT INTO products (name, price, stock) VALUES (%s, %s, %s)",
@@ -60,6 +60,11 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                     """INSERT INTO staff_tasks (title, assigned_to)
                        VALUES (%s, %s)""",
                     ("Integration task", 1),
+                )
+                source.execute(
+                    """INSERT INTO staff_task_reports (task_id, staff_id, report)
+                       VALUES (%s, %s, %s)""",
+                    (1, 1, "Integration report"),
                 )
                 source.commit()
 
@@ -97,6 +102,7 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 self.assertEqual(restored["products"], 1)
                 self.assertEqual(restored["staff_accounts"], 1)
                 self.assertEqual(restored["staff_tasks"], 1)
+                self.assertEqual(restored["staff_task_reports"], 1)
                 product = target.execute(
                     "SELECT name, price, stock FROM products"
                 ).fetchone()
@@ -121,6 +127,10 @@ class PostgresSchemaBackupIntegrationTests(unittest.TestCase):
                 ])
                 self.assertEqual(
                     target.execute("SELECT COUNT(*) FROM staff_tasks").fetchone()[0],
+                    1,
+                )
+                self.assertEqual(
+                    target.execute("SELECT COUNT(*) FROM staff_task_reports").fetchone()[0],
                     1,
                 )
         finally:
