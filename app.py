@@ -977,7 +977,9 @@ def admin_required(fn):
         # account_is_active() above enforces a 30-minute idle timeout.
         if session.get("role") == "employee":
             return redirect(url_for("employee_dashboard"))
-        if session.get("role") not in ("owner", "codirector"):
+        if session.get("role") == "codirector":
+            return redirect(url_for("codirector_dashboard"))
+        if session.get("role") != "owner":
             if session.get("role") == "manager":
                 return redirect(url_for("manager_dashboard"))
             abort(403)
@@ -1781,7 +1783,7 @@ def set_language(language):
 def home():
     # Lè ko-direktè a peze logo oswa retounen nan akèy, mennen l nan espas travay li.
     if session.get("admin") and session.get("role") == "codirector":
-        return redirect(url_for("admin"))
+        return redirect(url_for("codirector_dashboard"))
     with connect() as c:
         featured = c.execute(
             "SELECT * FROM products WHERE visible=1 ORDER BY id DESC LIMIT 3"
@@ -2242,9 +2244,89 @@ def login():
                 return redirect(url_for("employee_dashboard"))
             if account["role"] == "manager":
                 return redirect(url_for("manager_dashboard"))
+            if account["role"] == "codirector":
+                return redirect(url_for("codirector_dashboard"))
             return redirect(url_for("admin"))
         flash("Non itilizatè a oswa modpas la pa kòrèk.", "error")
     return render_template("login.html")
+
+
+def codirector_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        if not session.get("admin") or not account_is_active():
+            session.clear()
+            return redirect(url_for("login", next=request.path))
+        if session.get("role") != "codirector":
+            abort(403)
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+@app.get("/ko-direktris")
+@codirector_required
+def codirector_dashboard():
+    staff_id = session.get("user_id")
+    with connect() as c:
+        tasks = c.execute(
+            "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC",
+            (staff_id,),
+        ).fetchall()
+        notifications = c.execute(
+            "SELECT * FROM staff_notifications WHERE staff_id=? ORDER BY id DESC LIMIT 10",
+            (staff_id,),
+        ).fetchall()
+    return render_template("codirector.html", tasks=tasks, notifications=notifications)
+
+
+@app.post("/ko-direktris/task/<int:task_id>")
+@codirector_required
+def codirector_update_task(task_id):
+    status = request.form.get("status", "")
+    if status not in ("An atant", "An kou", "Fini"):
+        abort(400)
+    with connect() as c:
+        result = c.execute(
+            "UPDATE staff_tasks SET status=? WHERE id=? AND assigned_to=?",
+            (status, task_id, session.get("user_id")),
+        )
+        if result.rowcount == 0:
+            abort(404)
+    flash("Eta travay la mete ajou.", "success")
+    return redirect(url_for("codirector_dashboard"))
+
+
+@app.post("/ko-direktris/modpas")
+@codirector_required
+def codirector_change_password():
+    current_password = request.form.get("current_password", "")
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+    with connect() as c:
+        account = c.execute(
+            "SELECT password_hash FROM staff_accounts WHERE id=? AND role='codirector' AND active=1",
+            (session.get("user_id"),),
+        ).fetchone()
+        if not account or not check_password_hash(account["password_hash"], current_password):
+            flash("Modpas aktyèl la pa kòrèk.", "error")
+            return redirect(url_for("codirector_dashboard"))
+        if len(new_password) < 10:
+            flash("Nouvo modpas la dwe gen omwen 10 karaktè.", "error")
+            return redirect(url_for("codirector_dashboard"))
+        if new_password != confirm_password:
+            flash("De nouvo modpas yo pa menm.", "error")
+            return redirect(url_for("codirector_dashboard"))
+        c.execute(
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=? WHERE id=?",
+            (generate_password_hash(new_password), utc_timestamp_text(), session.get("user_id")),
+        )
+        changed = c.execute(
+            "SELECT password_changed_at FROM staff_accounts WHERE id=?",
+            (session.get("user_id"),),
+        ).fetchone()
+    session["password_changed_at"] = changed["password_changed_at"]
+    flash("Modpas ou chanje avèk siksè.", "success")
+    return redirect(url_for("codirector_dashboard"))
 
 
 @app.get("/responsab")
@@ -2789,7 +2871,7 @@ def create_staff_task():
         return redirect(url_for("admin") + "#travay-ekip")
     with connect() as c:
         person = c.execute(
-            "SELECT id FROM staff_accounts WHERE id=? AND active=1 AND role='employee'",
+            "SELECT id FROM staff_accounts WHERE id=? AND active=1 AND role IN ('employee','codirector')",
             (assigned_to,),
         ).fetchone()
         if not person:
