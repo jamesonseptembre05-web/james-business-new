@@ -1,12 +1,14 @@
 {% extends "base.html" %}
 {% set employee_mode = request.path == '/anplwaye/login' or request.args.get('next') == '/anplwaye' %}
 {% set codirector_login_mode = codirector_login_mode|default(false) %}
-{% block title %}{% if codirector_login_mode %}Espace co-directrice{% elif employee_mode %}{{ t('employee_space') }}{% else %}{{ t('admin') }}{% endif %} - JAMES BUSINESS{% endblock %}
+{% set employee_login_mode = employee_login_mode|default(false) %}
+{% set manager_login_mode = manager_login_mode|default(false) %}
+{% block title %}{% if codirector_login_mode %}Espace co-directrice{% elif employee_login_mode %}Espace personnel{% elif manager_login_mode %}Espace responsable{% elif employee_mode %}{{ t('employee_space') }}{% else %}{{ t('admin') }}{% endif %} - JAMES BUSINESS{% endblock %}
 
 {% block content %}
 <div style="max-width:450px;margin:50px auto;background:white;padding:30px;border-radius:15px;">
-    <h1 style="text-align:center;color:#102a43;">{% if codirector_login_mode %}Espace sécurisé de la co-directrice{% elif employee_mode %}{{ t('employee_login') }}{% else %}{{ t('admin_space') }}{% endif %}</h1>
-    <p style="text-align:center;">{% if codirector_login_mode %}Connectez-vous avec votre identifiant et votre mot de passe personnels.{% elif employee_mode %}{{ t('employee_login_intro') }}{% else %}{{ t('admin_intro') }}{% endif %}</p>
+    <h1 style="text-align:center;color:#102a43;">{% if codirector_login_mode %}Espace sécurisé de la co-directrice{% elif employee_login_mode %}Espace personnel de l’employé{% elif manager_login_mode %}Espace sécurisé du responsable{% elif employee_mode %}{{ t('employee_login') }}{% else %}{{ t('admin_space') }}{% endif %}</h1>
+    <p style="text-align:center;">{% if codirector_login_mode or employee_login_mode or manager_login_mode %}Connectez-vous avec votre identifiant et votre mot de passe personnels.{% elif employee_mode %}{{ t('employee_login_intro') }}{% else %}{{ t('admin_intro') }}{% endif %}</p>
 
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
