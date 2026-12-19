@@ -2576,7 +2576,7 @@ def codirector_update_task(task_id):
 def codirector_create_task():
     title = request.form.get("title", "").strip()[:160]
     description = request.form.get("description", "").strip()[:1000]
-    due_date = request.form.get("due_date", "").strip()[:10]
+    due_date = request.form.get("due_date", "").strip()[:16]
     try:
         assigned_to = int(request.form.get("assigned_to", "0"))
     except ValueError:
@@ -3390,9 +3390,17 @@ def admin():
             FROM staff_tasks JOIN staff_accounts ON staff_accounts.id=staff_tasks.assigned_to
             ORDER BY staff_tasks.id DESC LIMIT 100
         """).fetchall()
+        task_reports = c.execute("""
+            SELECT staff_task_reports.*, staff_tasks.title AS task_title,
+                   staff_accounts.full_name AS staff_name
+            FROM staff_task_reports
+            JOIN staff_tasks ON staff_tasks.id=staff_task_reports.task_id
+            JOIN staff_accounts ON staff_accounts.id=staff_task_reports.staff_id
+            ORDER BY staff_task_reports.id DESC LIMIT 150
+        """).fetchall()
     return render_template("admin.html", products=products, orders=orders,
                            members=members, staff=staff, active_staff=active_staff,
-                           tasks=tasks, new_orders_count=new_orders_count,
+                           tasks=tasks, task_reports=task_reports, new_orders_count=new_orders_count,
                            product_media_by_id=product_media_by_id,
                            special_items=special_items)
 
@@ -3442,6 +3450,21 @@ def admin_update_task(task_id):
         if result.rowcount == 0:
             abort(404)
     flash("Eta travay la modifye.", "success")
+    return redirect(url_for("admin") + "#travay-ekip")
+
+
+@app.post("/admin/tasks/<int:task_id>/delete")
+@admin_required
+def admin_delete_task(task_id):
+    with connect() as c:
+        task = c.execute("SELECT id FROM staff_tasks WHERE id=?", (task_id,)).fetchone()
+        if not task:
+            abort(404)
+        # Remove dependent records first to respect foreign-key constraints.
+        c.execute("DELETE FROM staff_task_reports WHERE task_id=?", (task_id,))
+        c.execute("DELETE FROM staff_notifications WHERE task_id=?", (task_id,))
+        c.execute("DELETE FROM staff_tasks WHERE id=?", (task_id,))
+    flash("Travay la ak rapò ki te asosye avè l efase.", "success")
     return redirect(url_for("admin") + "#travay-ekip")
 
 
