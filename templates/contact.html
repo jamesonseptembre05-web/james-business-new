@@ -3,7 +3,23 @@
 {% block content %}
 <div class="inner-page">
   <header class="page-heading"><span class="eyebrow">{{ t('here_to_help') }}</span><h1>{{ t('contact_page_title') }}</h1><p>{{ t('contact_intro') }}</p></header>
-  <div class="contact-intro"><b>{{ t('here_to_help') }}</b><p>{{ t('contact_support') }}</p></div>
+  <div class="contact-intro"><b>Pale ak ekip JAMES BUSINESS la</b><p>Chwazi yon ajan ki disponib pou kontakte li dirèkteman sou WhatsApp.</p></div>
+  <section class="contact-card" style="margin-bottom:22px">
+    <h2 style="margin-top:0">Ajan ki disponib</h2>
+    {% if contact_agents %}
+      <div class="contact-grid">
+      {% for agent in contact_agents %}
+        <article class="contact-card">
+          <b>{{ agent.name }}</b>
+          <p>{{ agent.department }} · <span class="status-chip is-visible">Disponib</span></p>
+          <a class="btn" href="{{ agent.url }}" target="_blank" rel="noopener">Pale ak {{ agent.name }} sou WhatsApp ↗</a>
+        </article>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p>Pa gen ajan ki disponib pou kounye a. Ou ka toujou kontakte JAMES BUSINESS dirèkteman.</p>
+    {% endif %}
+  </section>
   <div class="contact-grid">
     <section class="contact-card"><b>{{ t('phone_whatsapp') }}</b><p>+509 {{ biz.get('whatsapp','4782 71 34') }}</p><a class="btn" href="https://wa.me/509{{ biz.get('whatsapp','4782 71 34').replace(' ','').replace('-','') }}" target="_blank" rel="noopener">{{ t('write_whatsapp') }} ↗</a></section>
     <section class="contact-card"><b>{{ t('address_label') }}</b><p>{{ display_text(biz.get('address') or t('default_business_address')) }}</p></section>
