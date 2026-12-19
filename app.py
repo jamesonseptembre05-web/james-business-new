@@ -1905,6 +1905,7 @@ def set_language(language):
 
 
 @app.get("/")
+@limiter.exempt
 def home():
     # Lè ko-direktè a peze logo oswa retounen nan akèy, mennen l nan espas travay li.
     if session.get("admin") and session.get("role") == "codirector":
@@ -3994,6 +3995,7 @@ def save_settings():
 
 @app.get("/health")
 @app.get("/.")
+@limiter.exempt
 def health():
     """Report healthy only when every required application table is queryable."""
     required_tables = (
