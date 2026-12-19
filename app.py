@@ -3970,6 +3970,7 @@ def save_settings():
 
 
 @app.get("/health")
+@app.get("/.")
 def health():
     """Report healthy only when every required application table is queryable."""
     required_tables = (
