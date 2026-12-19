@@ -834,6 +834,15 @@ def init_db():
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
             );
+            CREATE TABLE IF NOT EXISTS staff_task_reports(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id INTEGER NOT NULL,
+                staff_id INTEGER NOT NULL,
+                report TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(task_id) REFERENCES staff_tasks(id),
+                FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
+            );
             """)
             add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
             add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
@@ -2350,8 +2359,19 @@ def codirector_dashboard():
             FROM staff_tasks JOIN staff_accounts ON staff_accounts.id=staff_tasks.assigned_to
             ORDER BY staff_tasks.id DESC LIMIT 100
         """).fetchall()
+        reports = c.execute("""
+            SELECT staff_task_reports.*, staff_tasks.title AS task_title,
+                   staff_accounts.full_name AS employee_name,
+                   staff_accounts.department AS employee_department
+            FROM staff_task_reports
+            JOIN staff_tasks ON staff_tasks.id=staff_task_reports.task_id
+            JOIN staff_accounts ON staff_accounts.id=staff_task_reports.staff_id
+            WHERE staff_accounts.role='employee'
+            ORDER BY staff_task_reports.id DESC LIMIT 150
+        """).fetchall()
     return render_template("codirector.html", tasks=tasks, notifications=notifications,
-                           oversight_staff=oversight_staff, oversight_tasks=oversight_tasks)
+                           oversight_staff=oversight_staff, oversight_tasks=oversight_tasks,
+                           reports=reports)
 
 
 @app.post("/ko-direktris/task/<int:task_id>")
@@ -2514,8 +2534,17 @@ def manager_dashboard():
             "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC LIMIT 100",
             (session.get("user_id"),),
         ).fetchall()
+        reports = c.execute("""
+            SELECT staff_task_reports.*, staff_tasks.title AS task_title,
+                   staff_accounts.full_name AS employee_name
+            FROM staff_task_reports
+            JOIN staff_tasks ON staff_tasks.id=staff_task_reports.task_id
+            JOIN staff_accounts ON staff_accounts.id=staff_task_reports.staff_id
+            WHERE staff_accounts.department=? AND staff_accounts.role='employee'
+            ORDER BY staff_task_reports.id DESC LIMIT 100
+        """, (department,)).fetchall()
     return render_template("manager.html", staff=staff, tasks=tasks,
-                           own_tasks=own_tasks, department=department)
+                           own_tasks=own_tasks, reports=reports, department=department)
 
 
 @app.post("/responsab/task/<int:task_id>")
@@ -2652,7 +2681,12 @@ def employee_dashboard():
             "SELECT * FROM staff_notifications WHERE staff_id=? ORDER BY id DESC LIMIT 10",
             (session["user_id"],),
         ).fetchall()
-    return render_template("employee.html", tasks=tasks, notifications=notifications)
+        reports = c.execute("""
+            SELECT staff_task_reports.*, staff_tasks.title AS task_title
+            FROM staff_task_reports JOIN staff_tasks ON staff_tasks.id=staff_task_reports.task_id
+            WHERE staff_task_reports.staff_id=? ORDER BY staff_task_reports.id DESC LIMIT 50
+        """, (session["user_id"],)).fetchall()
+    return render_template("employee.html", tasks=tasks, notifications=notifications, reports=reports)
 
 
 @app.post("/anplwaye/modpas")
@@ -2706,6 +2740,40 @@ def employee_update_task(task_id):
         if result.rowcount == 0:
             abort(404)
     flash("Eta travay la mete ajou.", "success")
+    return redirect(url_for("employee_dashboard"))
+
+
+@app.post("/anplwaye/task/<int:task_id>/rapo")
+def employee_submit_task_report(task_id):
+    if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
+        session.clear()
+        return redirect(url_for("employee_login"))
+    report = request.form.get("report", "").strip()[:2000]
+    if len(report) < 5:
+        flash("Rapò a dwe gen omwen 5 karaktè.", "error")
+        return redirect(url_for("employee_dashboard"))
+    with connect() as c:
+        task = c.execute(
+            "SELECT id, title FROM staff_tasks WHERE id=? AND assigned_to=?",
+            (task_id, session["user_id"]),
+        ).fetchone()
+        if not task:
+            abort(404)
+        c.execute(
+            "INSERT INTO staff_task_reports(task_id, staff_id, report) VALUES(?,?,?)",
+            (task_id, session["user_id"], report),
+        )
+        supervisors = c.execute(
+            "SELECT id FROM staff_accounts WHERE active=1 AND role IN ('manager','codirector') "
+            "AND (role='codirector' OR department=?)",
+            (session.get("department", "Jeneral"),),
+        ).fetchall()
+        for supervisor in supervisors:
+            c.execute(
+                "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
+                (supervisor["id"], f"Nouvo rapò sou travay: {task['title']}", task_id),
+            )
+    flash("Rapò travay ou a voye bay responsab yo.", "success")
     return redirect(url_for("employee_dashboard"))
 
 
