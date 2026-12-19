@@ -13,8 +13,8 @@
     <form method="POST">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-        <label for="username">{{ t('username') }}</label>
-        <input id="username" type="text" name="username" placeholder="{{ t('username') }}" autocomplete="username" required
+        <label for="username">{% if employee_login_mode %}Imèl ou id koneksyon{% else %}{{ t('username') }}{% endif %}</label>
+        <input id="username" type="{% if employee_login_mode %}email{% else %}text{% endif %}" name="username" placeholder="{% if employee_login_mode %}Antre imèl ou{% else %}{{ t('username') }}{% endif %}" autocomplete="username" required
         style="box-sizing:border-box;width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
         <label for="password"> {{ t('admin_password') }}</label>
