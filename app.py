@@ -2047,7 +2047,7 @@ def contact():
         ).fetchall()
     agents = []
     for row in rows:
-        digits = re.sub(r"\\D", "", row["whatsapp"] or "")
+        digits = re.sub(r"\D", "", row["whatsapp"] or "")
         if len(digits) == 8:
             digits = "509" + digits
         if digits.startswith("509") and len(digits) == 11:
