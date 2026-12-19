@@ -2039,7 +2039,22 @@ def team():
 
 @app.get("/kontak")
 def contact():
-    return render_template("contact.html")
+    with connect() as c:
+        rows = c.execute(
+            "SELECT full_name, department, whatsapp FROM staff_accounts "
+            "WHERE active=1 AND contact_available=1 AND TRIM(whatsapp)<>'' "
+            "ORDER BY CASE role WHEN 'codirector' THEN 0 WHEN 'manager' THEN 1 ELSE 2 END, full_name"
+        ).fetchall()
+    agents = []
+    for row in rows:
+        digits = re.sub(r"\\D", "", row["whatsapp"] or "")
+        if digits.startswith("0") and len(digits) == 8:
+            digits = "509" + digits[1:]
+        elif len(digits) == 8:
+            digits = "509" + digits
+        if digits.startswith("509") and len(digits) == 11:
+            agents.append({"name": row["full_name"], "department": row["department"], "url": "https://wa.me/" + digits})
+    return render_template("contact.html", contact_agents=agents)
 
 
 
@@ -3312,7 +3327,7 @@ def admin():
         members = c.execute("SELECT * FROM team_members ORDER BY id DESC").fetchall()
         special_items = c.execute("SELECT * FROM special_gallery ORDER BY category, is_featured DESC, sort_order,id DESC").fetchall()
         staff = c.execute(
-            "SELECT id, username, full_name, role, department, active, created_at, password_changed_at "
+            "SELECT id, username, full_name, role, department, active, created_at, password_changed_at, whatsapp, contact_available "
             "FROM staff_accounts ORDER BY id DESC"
         ).fetchall() if session.get("role") == "owner" else []
         active_staff = c.execute(
@@ -3386,6 +3401,8 @@ def add_staff_account():
     full_name = request.form.get("full_name", "").strip()[:120]
     role = request.form.get("role", "employee")
     department = request.form.get("department", "Jeneral").strip()[:80]
+    whatsapp = request.form.get("whatsapp", "").strip()[:30]
+    contact_available = 1 if request.form.get("contact_available") == "on" else 0
     password = request.form.get("password", "")
     if not valid_staff_username(username):
         flash("Antre yon non itilizatè senp oswa yon adrès imel ki valab.", "error")
@@ -3408,9 +3425,9 @@ def add_staff_account():
         try:
             c.execute("""
                 INSERT INTO staff_accounts
-                (username, full_name, role, department, password_hash, password_changed_at)
-                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-            """, (username, full_name, role, department, generate_password_hash(password)))
+                (username, full_name, role, department, password_hash, password_changed_at, whatsapp, contact_available)
+                VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP, ?, ?)
+            """, (username, full_name, role, department, generate_password_hash(password), whatsapp, contact_available))
         except integrity_error_types(sqlite3.IntegrityError):
             flash("Non itilizatè sa a deja egziste. Chwazi yon lòt.", "error")
             section = "#ko-direktris" if role == "codirector" else "#kont-anplwaye"
@@ -3426,6 +3443,8 @@ def edit_staff_account(staff_id):
     username = request.form.get("username", "").strip().lower()[:60]
     full_name = request.form.get("full_name", "").strip()[:120]
     department = request.form.get("department", "").strip()[:80] or "Jeneral"
+    whatsapp = request.form.get("whatsapp", "").strip()[:30]
+    contact_available = 1 if request.form.get("contact_available") == "on" else 0
     if not valid_staff_username(username) or not full_name:
         flash("Verifye non konplè a ak non itilizatè/imèl la.", "error")
         with connect() as c:
@@ -3440,8 +3459,8 @@ def edit_staff_account(staff_id):
             abort(404)
         try:
             c.execute(
-                "UPDATE staff_accounts SET username=?, full_name=?, department=? WHERE id=?",
-                (username, full_name, department, staff_id),
+                "UPDATE staff_accounts SET username=?, full_name=?, department=?, whatsapp=?, contact_available=? WHERE id=?",
+                (username, full_name, department, whatsapp, contact_available, staff_id),
             )
         except integrity_error_types(sqlite3.IntegrityError):
             flash("Non itilizatè/imèl sa a deja itilize. Chwazi yon lòt.", "error")
