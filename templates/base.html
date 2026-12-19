@@ -8,7 +8,9 @@
   <meta name="description" content="{{ t('metadata_description') }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
 
-  <link rel="manifest" href="/manifest.json">
+  <link rel="manifest" href="/manifest.json?v=jb2">
+  <link rel="icon" type="image/svg+xml" href="/static/james-business-icon.svg?v=jb2">
+  <meta name="mobile-web-app-capable" content="yes">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=16">
 
   {% set page_title %}{% block title %}JAMES BUSINESS{% endblock %}{% endset %}
