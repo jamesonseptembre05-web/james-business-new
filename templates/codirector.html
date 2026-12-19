@@ -43,6 +43,36 @@
 
   <section class="admin-section">
     <div class="admin-section-head">
+      <div><span class="eyebrow">SIPÈVIZYON JENERAL</span><h2>Apèsi sou depatman ak ekip la</h2>
+        <p>Kòm dezyèm otorite nan direksyon an, ou ka suiv aktivite ak estati ekip tout depatman yo. Responsab jeneral la kowòdone travay chak jou.</p></div>
+      <span class="admin-count">{{ oversight_staff|length }} manm aktif</span>
+    </div>
+    <div class="admin-product-list">
+      {% for person in oversight_staff %}
+      <article class="admin-product">
+        <div class="admin-product-summary">
+          <h3>{{ person.full_name }}</h3>
+          <p>{% if person.role == 'manager' %}Responsab jeneral / depatman{% else %}Anplwaye{% endif %} · {{ person.department }}</p>
+          <span class="status-chip is-visible">Kont aktif</span>
+        </div>
+      </article>
+      {% else %}<p class="admin-empty">Pa gen lòt manm ekip aktif pou kounye a.</p>{% endfor %}
+    </div>
+    <h3>Travay tout depatman yo</h3>
+    <div class="admin-order-list">
+      {% for task in oversight_tasks %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
+        <p><b>Responsab:</b> {{ task.assignee }} · <b>Depatman:</b> {{ task.assignee_department }}</p>
+        <p><b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
+        <p>{{ task.description or 'Pa gen lòt detay.' }}</p>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen travay nan ekip la.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section">
+    <div class="admin-section-head">
       <div><span class="eyebrow">NOTIFIKASYON</span><h2>Mesaj travay</h2>
         <p>Notifikasyon ki asosye ak kont ou.</p></div>
       <span class="admin-count">{{ notifications|length }} mesaj</span>
