@@ -2749,9 +2749,22 @@ def employee_submit_task_report(task_id):
         session.clear()
         return redirect(url_for("employee_login"))
     report = request.form.get("report", "").strip()[:2000]
+    evidence_file = request.files.get("evidence")
+    upload_error = check_image_upload(evidence_file)
     if len(report) < 5:
         flash("Rapò a dwe gen omwen 5 karaktè.", "error")
         return redirect(url_for("employee_dashboard"))
+    if upload_error:
+        flash(upload_error, "error")
+        return redirect(url_for("employee_dashboard"))
+    evidence_ref = ""
+    if evidence_file and evidence_file.filename:
+        try:
+            evidence_ref = save_image(evidence_file, "payments")
+        except ValueError as error:
+            flash(str(error), "error")
+            return redirect(url_for("employee_dashboard"))
+    stored_report = report + (("\\n\\n[PRÈV-JB:" + evidence_ref + "]") if evidence_ref else "")
     with connect() as c:
         task = c.execute(
             "SELECT id, title FROM staff_tasks WHERE id=? AND assigned_to=?",
@@ -2761,7 +2774,7 @@ def employee_submit_task_report(task_id):
             abort(404)
         c.execute(
             "INSERT INTO staff_task_reports(task_id, staff_id, report) VALUES(?,?,?)",
-            (task_id, session["user_id"], report),
+            (task_id, session["user_id"], stored_report),
         )
         supervisors = c.execute(
             "SELECT id FROM staff_accounts WHERE active=1 AND role IN ('manager','codirector') "
@@ -2775,6 +2788,39 @@ def employee_submit_task_report(task_id):
             )
     flash("Rapò travay ou a voye bay responsab yo.", "success")
     return redirect(url_for("employee_dashboard"))
+
+
+@app.get("/anplwaye/rapo/<int:report_id>/prev")
+def staff_task_report_evidence(report_id):
+    role = session.get("role")
+    if not session.get("admin") or role not in ("employee", "manager", "codirector") or not account_is_active():
+        session.clear()
+        abort(403)
+    with connect() as c:
+        report_row = c.execute("""
+            SELECT r.report, r.staff_id, a.department
+            FROM staff_task_reports r JOIN staff_accounts a ON a.id=r.staff_id
+            WHERE r.id=?
+        """, (report_id,)).fetchone()
+    if not report_row:
+        abort(404)
+    if role == "employee" and report_row["staff_id"] != session.get("user_id"):
+        abort(403)
+    if role == "manager" and report_row["department"] != session.get("department"):
+        abort(403)
+    match = re.search(r"\\[PRÈV-JB:(private-supabase:payments/[^\\]]+)\\]$", report_row["report"])
+    if not match:
+        abort(404)
+    try:
+        data, content_type = download_private_payment_proof(match.group(1))
+    except ValueError:
+        abort(404)
+    response = send_file(io.BytesIO(data), mimetype=content_type, as_attachment=False,
+                         download_name=f"employee-task-evidence-{report_id}", max_age=0)
+    response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    response.headers["X-Robots-Tag"] = "noindex, nofollow"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    return response
 
 
 @app.get("/logout")
