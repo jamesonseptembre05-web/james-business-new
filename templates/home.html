@@ -85,7 +85,7 @@
         <h3>{{ p.name }}</h3>
         <p>{{ p.description }}</p>
         <div class="product-bottom">
-          <strong>{% if p.price_visible and p.price %}{{ "{:,}".format(p.price).replace(",", " ") }} GDS{% else %}{{ t('ask') }}{% endif %}</strong>
+          <strong>{% if p.price_visible and p.price %}{{ "{:,.2f}".format(p.price).rstrip("0").rstrip(".") if p.price_currency == "USD" else "{:,.0f}".format(p.price) }} {{ p.price_currency or "GDS" }}{% else %}{{ t('ask') }}{% endif %}</strong>
           <a class="round-arrow" href="{{ url_for('product_detail', product_id=p.id) }}" aria-label="Gade {{ p.name }}">↗</a>
         </div>
         <a class="btn" href="{{ url_for('order', product_id=p.id) }}">{{ t('order_now') }}</a>
