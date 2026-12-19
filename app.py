@@ -19,6 +19,7 @@ from flask import (
     Flask, render_template, request, redirect,
     url_for, session, flash, abort, send_file
 )
+from flask.sessions import SecureCookieSessionInterface
 from markupsafe import Markup
 from flask_wtf.csrf import CSRFProtect, CSRFError
 from flask_limiter import Limiter
@@ -45,6 +46,23 @@ ALLOWED = {"jpg", "jpeg", "png", "webp"}
 ALLOWED_VIDEO = {"mp4", "webm", "mov", "m4v"}
 
 app = Flask(__name__)
+
+
+class RoleScopedSessionInterface(SecureCookieSessionInterface):
+    """Keep co-director authentication separate from owner/admin authentication."""
+
+    def get_cookie_name(self, app):
+        if request.path.startswith("/ko-direktris"):
+            return "james_business_codirector_session"
+        return super().get_cookie_name(app)
+
+    def get_cookie_path(self, app):
+        if request.path.startswith("/ko-direktris"):
+            return "/ko-direktris"
+        return super().get_cookie_path(app)
+
+
+app.session_interface = RoleScopedSessionInterface()
 app.config.update(
     SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
     SESSION_COOKIE_HTTPONLY=True,
@@ -2210,13 +2228,18 @@ def order(product_id):
 
 
 @app.route("/anplwaye/login", methods=["GET", "POST"], endpoint="employee_login")
+@app.route("/ko-direktris/login", methods=["GET", "POST"], endpoint="codirector_login")
 @app.route("/login", methods=["GET", "POST"])
 @limiter.limit("15 per 5 minutes")
 def login():
+    codirector_login_mode = request.path.startswith("/ko-direktris/")
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()[:60]
         password = request.form.get("password", "")
         if username == "directeur" and ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
+            if codirector_login_mode:
+                flash("Cette page est réservée au compte de la co-directrice.", "error")
+                return redirect(url_for("codirector_login"))
             session.clear()
             session.update({"admin": True, "role": "owner",
                             "full_name": "Direktè prensipal",
@@ -2230,6 +2253,12 @@ def login():
                 (username,),
             ).fetchone()
         if account and check_password_hash(account["password_hash"], password):
+            if codirector_login_mode and account["role"] != "codirector":
+                flash("Cette page est réservée au compte de la co-directrice.", "error")
+                return redirect(url_for("codirector_login"))
+            if account["role"] == "codirector" and not codirector_login_mode:
+                flash("Connectez-vous depuis l’espace sécurisé de la co-directrice.", "info")
+                return redirect(url_for("codirector_login"))
             session.clear()
             session.update({
                 "admin": True, "role": account["role"],
@@ -2248,7 +2277,7 @@ def login():
                 return redirect(url_for("codirector_dashboard"))
             return redirect(url_for("admin"))
         flash("Non itilizatè a oswa modpas la pa kòrèk.", "error")
-    return render_template("login.html")
+    return render_template("login.html", codirector_login_mode=codirector_login_mode)
 
 
 def codirector_required(fn):
@@ -2256,11 +2285,18 @@ def codirector_required(fn):
     def wrapper(*args, **kwargs):
         if not session.get("admin") or not account_is_active():
             session.clear()
-            return redirect(url_for("login", next=request.path))
+            return redirect(url_for("codirector_login", next=request.path))
         if session.get("role") != "codirector":
             abort(403)
         return fn(*args, **kwargs)
     return wrapper
+
+
+@app.get("/ko-direktris/logout")
+def codirector_logout():
+    session.clear()
+    flash("Vous êtes déconnectée de votre espace.", "success")
+    return redirect(url_for("codirector_login"))
 
 
 @app.get("/ko-direktris")
