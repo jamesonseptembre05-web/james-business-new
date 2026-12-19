@@ -17,10 +17,18 @@
     <input name="customer" required maxlength="100" placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('phone') }}</label>
     <input name="phone" required maxlength="40" placeholder="{{ t('your_phone') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('delivery_locality') }}</label>
-    <input name="locality" required maxlength="120" placeholder="{{ t('locality_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('precise_address') }}</label>
-    <textarea name="address_detail" required maxlength="300" placeholder="{{ t('precise_address_hint') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>{{ t('pickup_or_delivery') }}</label>
+    <select name="delivery_option" id="deliveryOption" required style="width:100%;padding:12px;margin:8px 0;">
+      <option value="delivery">{{ t('home_delivery') }}</option>
+      <option value="pickup">{{ t('pickup_local') }}</option>
+    </select>
+    <div id="deliveryAddressFields">
+      <label>{{ t('delivery_locality') }}</label>
+      <input name="locality" id="deliveryLocality" required maxlength="120" placeholder="{{ t('locality_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
+      <label>{{ t('precise_address') }}</label>
+      <textarea name="address_detail" id="deliveryAddressDetail" required maxlength="300" placeholder="{{ t('precise_address_hint') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    </div>
+    <p id="pickupNote" style="display:none;padding:10px;background:#eef7f1;border-radius:8px;">{{ t('pickup_note') }}</p>
     <label>{{ t('color_question') }}</label>
     <input name="color" maxlength="80" placeholder="{{ t('color_placeholder') }}" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('quantity_label') }}</label>
@@ -61,12 +69,24 @@
         const payer=document.getElementById("payerDetails");
         const accounts=document.getElementById("paymentAccounts");
         const mobileFields=document.getElementById("mobilePaymentFields");
+        const delivery=document.getElementById("deliveryOption");
+        const addressFields=document.getElementById("deliveryAddressFields");
+        const locality=document.getElementById("deliveryLocality");
+        const addressDetail=document.getElementById("deliveryAddressDetail");
+        const pickupNote=document.getElementById("pickupNote");
+        function syncDelivery(){
+          const pickup=delivery.value==="pickup";
+          addressFields.style.display=pickup?"none":"block";
+          pickupNote.style.display=pickup?"block":"none";
+          locality.required=!pickup;addressDetail.required=!pickup;
+        }
         function syncPayment(){
           const mobile=method.value==="MonCash"||method.value==="NatCash";
           payer.style.display=mobile?"block":"none";
           accounts.style.display=mobile?"block":"none";
           mobileFields.style.display=mobile?"block":"none";
         }
+        delivery.addEventListener("change",syncDelivery);syncDelivery();
         method.addEventListener("change",syncPayment);syncPayment();
       })();
     </script>
