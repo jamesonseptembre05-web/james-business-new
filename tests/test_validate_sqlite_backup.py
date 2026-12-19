@@ -47,7 +47,7 @@ class SQLiteBackupPreflightTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
-    def test_accepts_exact_nine_table_backup(self):
+    def test_accepts_exact_ten_table_backup(self):
         create_database(self.path)
         counts = validate(self.path)
         self.assertEqual(counts, {table: 0 for table in EXPECTED_COLUMNS})

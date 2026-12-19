@@ -3033,7 +3033,7 @@ def restore_backup():
                 restored_counts = restore_postgres_backup(database, payload)
             restored_total = sum(restored_counts.values())
             flash(
-                f"Restorasyon PostgreSQL fini: {restored_total} liy nan 9 tab yo. "
+                f"Restorasyon PostgreSQL fini: {restored_total} liy nan 10 tab yo. "
                 "Restorasyon fichye Supabase yo fèt apa nan seksyon depo a.",
                 "success",
             )

@@ -42,7 +42,7 @@ class FakeConnection:
 
 
 class PostgresSchemaPreflightTests(unittest.TestCase):
-    def test_accepts_exact_nine_table_column_contract(self):
+    def test_accepts_exact_ten_table_column_contract(self):
         connection = FakeConnection(valid_catalog_rows())
         result = validate_postgres_schema(connection)
         self.assertEqual(result, {
