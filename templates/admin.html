@@ -80,7 +80,8 @@
       <div class="admin-fields">
         <label>Non pwodwi <input name="name" required maxlength="120" placeholder="Egzanp: non nenpòt pwodwi"></label>
         <label>Kalite pwodwi <input name="category" maxlength="80" placeholder="Egzanp: Elektwonik, kay, machin, akseswa..."></label>
-        <label>Pri an GDS <input type="number" name="price" min="0" step="1" required value="0"></label>
+        <label>Pri pwodwi a <input type="number" name="price" min="0" step="0.01" required value="0"></label>
+        <label>Lajan pri a <select name="price_currency" required><option value="GDS">GDS — Goud ayisyen</option><option value="USD">USD — Dola ameriken</option></select></label>
         <label>Kantite nan stok <input type="number" name="stock" min="0" step="1" value="0"></label>
         <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3" placeholder="Bay detay sou pwodwi a..."></textarea></label>
         <label class="wide">Foto prensipal pwodwi a (JPG, PNG oswa WEBP; maksimòm 5 MB)
@@ -117,7 +118,7 @@
           {% endif %}
           <div class="admin-product-summary">
             <h3>{{ product.name }}</h3>
-            <p>{{ product.category or 'San kategori' }} · {{ "{:,.0f}".format(product.price).replace(",", " ") }} GDS</p>
+            <p>{{ product.category or 'San kategori' }} · {{ "{:,.2f}".format(product.price).rstrip("0").rstrip(".") if product.price_currency == "USD" else "{:,.0f}".format(product.price) }} {{ product.price_currency or "GDS" }}</p>
             <span class="status-chip {% if product.visible %}is-visible{% else %}is-hidden{% endif %}">{% if product.visible %}Vizib sou sit la{% else %}Kache sou sit la{% endif %}</span>
             <small>Stok: {{ product.stock }}</small>
           </div>
@@ -129,7 +130,8 @@
             <div class="admin-fields">
               <label>Non pwodwi <input name="name" required maxlength="120" value="{{ product.name }}"></label>
               <label>Kategori <input name="category" maxlength="80" value="{{ product.category }}"></label>
-              <label>Pri (GDS) <input type="number" name="price" min="0" step="1" required value="{{ product.price }}"></label>
+              <label>Pri pwodwi a <input type="number" name="price" min="0" step="0.01" required value="{{ product.price }}"></label>
+              <label>Lajan pri a <select name="price_currency" required><option value="GDS" {% if (product.price_currency or "GDS") == "GDS" %}selected{% endif %}>GDS — Goud ayisyen</option><option value="USD" {% if product.price_currency == "USD" %}selected{% endif %}>USD — Dola ameriken</option></select></label>
               <label>Stok <input type="number" name="stock" min="0" step="1" value="{{ product.stock }}"></label>
               <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3">{{ product.description }}</textarea></label>
               <label class="wide">Ranplase foto prensipal (kite vid pou konsève foto aktyèl la)
