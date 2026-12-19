@@ -2338,7 +2338,20 @@ def codirector_dashboard():
             "SELECT * FROM staff_notifications WHERE staff_id=? ORDER BY id DESC LIMIT 10",
             (staff_id,),
         ).fetchall()
-    return render_template("codirector.html", tasks=tasks, notifications=notifications)
+        # The co-director has cross-department visibility, while the general
+        # manager remains responsible for day-to-day department coordination.
+        oversight_staff = c.execute(
+            "SELECT id, full_name, role, department, active FROM staff_accounts "
+            "WHERE active=1 AND role<>'codirector' ORDER BY department, full_name"
+        ).fetchall()
+        oversight_tasks = c.execute("""
+            SELECT staff_tasks.*, staff_accounts.full_name AS assignee,
+                   staff_accounts.department AS assignee_department
+            FROM staff_tasks JOIN staff_accounts ON staff_accounts.id=staff_tasks.assigned_to
+            ORDER BY staff_tasks.id DESC LIMIT 100
+        """).fetchall()
+    return render_template("codirector.html", tasks=tasks, notifications=notifications,
+                           oversight_staff=oversight_staff, oversight_tasks=oversight_tasks)
 
 
 @app.post("/ko-direktris/task/<int:task_id>")
