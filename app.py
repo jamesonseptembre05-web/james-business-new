@@ -2342,7 +2342,7 @@ def codirector_dashboard():
         # manager remains responsible for day-to-day department coordination.
         oversight_staff = c.execute(
             "SELECT id, full_name, role, department, active FROM staff_accounts "
-            "WHERE active=1 AND role<>'codirector' ORDER BY department, full_name"
+            "WHERE role IN ('employee','manager') ORDER BY department, full_name"
         ).fetchall()
         oversight_tasks = c.execute("""
             SELECT staff_tasks.*, staff_accounts.full_name AS assignee,
