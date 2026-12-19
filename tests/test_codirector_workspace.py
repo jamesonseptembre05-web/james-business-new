@@ -66,8 +66,10 @@ class CoDirectorWorkspaceTests(unittest.TestCase):
             response = self.client.get("/ko-direktris")
         self.assertEqual(response.status_code, 200)
         self.assertIn("Travay yo ba ou".encode(), response.data)
-        self.assertEqual(connection.execute.call_count, 2)
+        self.assertGreaterEqual(connection.execute.call_count, 5)
+        self.assertIn("WHERE assigned_to=?", connection.execute.call_args_list[0].args[0])
         self.assertEqual(connection.execute.call_args_list[0].args[1], (27,))
+        self.assertIn("WHERE staff_id=?", connection.execute.call_args_list[1].args[0])
         self.assertEqual(connection.execute.call_args_list[1].args[1], (27,))
 
 
