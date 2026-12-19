@@ -467,8 +467,8 @@
         <label>Anplwaye ki responsab
           <select name="assigned_to" required>
             <option value="">Chwazi anplwaye</option>
-            {% for person in active_staff if person.role == 'employee' %}
-            <option value="{{ person.id }}">{{ person.full_name }} — {{ person.department }}</option>
+            {% for person in active_staff if person.role in ('employee', 'codirector') %}
+            <option value="{{ person.id }}">{{ person.full_name }} — {% if person.role == 'codirector' %}Ko-direktris{% else %}{{ person.department }}{% endif %}</option>
             {% endfor %}
           </select>
         </label>
