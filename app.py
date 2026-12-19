@@ -54,19 +54,15 @@ class RoleScopedSessionInterface(SecureCookieSessionInterface):
     def get_cookie_name(self, app):
         if request.path.startswith("/ko-direktris"):
             return "james_business_codirector_session"
-        if request.path.startswith("/anplwaye"):
-            return "james_business_employee_session"
-        if request.path.startswith("/responsab"):
-            return "james_business_manager_session"
+        if request.path.startswith("/anplwaye") or request.path.startswith("/responsab"):
+            return "james_business_staff_session"
         return super().get_cookie_name(app)
 
     def get_cookie_path(self, app):
         if request.path.startswith("/ko-direktris"):
             return "/ko-direktris"
-        if request.path.startswith("/anplwaye"):
-            return "/anplwaye"
-        if request.path.startswith("/responsab"):
-            return "/responsab"
+        if request.path.startswith("/anplwaye") or request.path.startswith("/responsab"):
+            return "/"
         return super().get_cookie_path(app)
 
 
@@ -2264,13 +2260,13 @@ def login():
                 (username,),
             ).fetchone()
         if account and check_password_hash(account["password_hash"], password):
-            expected_role = (
-                "codirector" if codirector_login_mode else
-                "employee" if employee_login_mode else
-                "manager" if manager_login_mode else None
+            expected_roles = (
+                ("codirector",) if codirector_login_mode else
+                ("employee", "manager") if employee_login_mode else
+                ("manager",) if manager_login_mode else None
             )
-            if expected_role and account["role"] != expected_role:
-                flash("Ce compte n’a pas accès à cet espace de travail.", "error")
+            if expected_roles and account["role"] not in expected_roles:
+                flash("Ce compte n’a pas accès à cet espace de travail. Utilisez le lien du personnel qui correspond à votre compte.", "error")
                 return redirect(url_for(
                     "codirector_login" if codirector_login_mode else
                     "employee_login" if employee_login_mode else
