@@ -326,6 +326,11 @@ MORE_TRANSLATIONS = {
 
 FINAL_TRANSLATIONS = {
  "ht": {
+  "delivery_locality": "Lokalite",
+  "locality_hint": "Egzanp: Delmas 33",
+  "precise_address": "Adrès presi pou livrezon",
+  "precise_address_hint": "Ri, nimewo kay oswa pwen referans",
+  "confirm_order": "KONFIME KÒMAND MWEN",
   "metadata_description":"JAMES BUSINESS — Tout kalite pwodwi ak sèvis pou lakay ou ak biznis ou.",
   "brand_slogan":"Pisans lan nan sèvis rekòt ou.",
   "products_services":"PWODWI AK SÈVIS","performance_label":"Pèfòmans","trust_label":"Konfyans","store_label":"BOUTIK JAMES BUSINESS",
@@ -342,6 +347,11 @@ FINAL_TRANSLATIONS = {
   "photo_label":"Foto","video_label":"Videyo"
  },
  "en": {
+  "delivery_locality": "Locality",
+  "locality_hint": "Example: Delmas 33",
+  "precise_address": "Precise delivery address",
+  "precise_address_hint": "Street, house number, or landmark",
+  "confirm_order": "CONFIRM MY ORDER",
   "metadata_description": "JAMES BUSINESS — Products and services for your home and business.",
   "brand_slogan": "Power serving your harvest.",
   "cart": "Cart",
@@ -523,6 +533,11 @@ FINAL_TRANSLATIONS = {
   "contact_question": "For questions, contact the JAMES BUSINESS team on WhatsApp."
 },
  "es": {
+  "delivery_locality": "Localidad",
+  "locality_hint": "Ejemplo: Delmas 33",
+  "precise_address": "Dirección exacta de entrega",
+  "precise_address_hint": "Calle, número de casa o punto de referencia",
+  "confirm_order": "CONFIRMAR MI PEDIDO",
   "metadata_description": "JAMES BUSINESS — Productos y servicios para su hogar y negocio.",
   "brand_slogan": "La potencia al servicio de su cosecha.",
   "cart": "Carrito",
@@ -704,6 +719,11 @@ FINAL_TRANSLATIONS = {
   "contact_question": "Si tiene alguna pregunta, contacte con el equipo de JAMES BUSINESS por WhatsApp."
 },
  "fr": {
+  "delivery_locality": "Localité",
+  "locality_hint": "Ex. : Delmas 33",
+  "precise_address": "Adresse précise de livraison",
+  "precise_address_hint": "Rue, numéro de maison ou point de repère",
+  "confirm_order": "CONFIRMER MA COMMANDE",
   "metadata_description":"JAMES BUSINESS — Des produits et des services pour votre maison et votre entreprise.",
   "brand_slogan":"La puissance au service de votre récolte.",
   "products_services":"PRODUITS ET SERVICES","performance_label":"Performance","trust_label":"Confiance","store_label":"BOUTIQUE JAMES BUSINESS",
@@ -2210,6 +2230,8 @@ def order(product_id):
         payer_phone = request.form.get("payer_phone", "").strip()[:40]
         whatsapp = request.form.get("whatsapp", "").strip()[:40]
         if request.form.get("whatsapp_same") == "on":
+            whatsapp = phone
+        if not whatsapp:
             whatsapp = phone
         discovery_source = request.form.get("discovery_source", "").strip()[:40]
         rating_raw = request.form.get("customer_rating", "0").strip()
