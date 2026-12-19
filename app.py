@@ -2502,6 +2502,53 @@ def codirector_dashboard():
                            reports=reports)
 
 
+@app.post("/ko-direktris/photos")
+@codirector_required
+def codirector_add_photo():
+    title = request.form.get("title", "").strip()[:140]
+    description = request.form.get("description", "").strip()[:1200]
+    event_date = request.form.get("event_date", "").strip()[:10]
+    image_file = request.files.get("image")
+    if not title or not image_file or not image_file.filename:
+        flash("Mete yon tit epi chwazi yon foto.", "error")
+        return redirect(url_for("codirector_dashboard") + "#foto-mwen")
+    error = check_image_upload(image_file)
+    if error:
+        flash(error, "error")
+        return redirect(url_for("codirector_dashboard") + "#foto-mwen")
+    try:
+        image = save_image(image_file, "special-gallery")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("codirector_dashboard") + "#foto-mwen")
+    with connect() as c:
+        c.execute(
+            "INSERT INTO special_gallery(category,title,description,event_date,image,is_featured) VALUES('codirector',?,?,?,?,0)",
+            (title, description, event_date, image),
+        )
+    flash("Foto ou a ajoute nan espas Ko-direktris la.", "success")
+    return redirect(url_for("codirector_dashboard") + "#foto-mwen")
+
+
+@app.post("/ko-direktris/photos/<int:item_id>/delete")
+@codirector_required
+def codirector_delete_photo(item_id):
+    with connect() as c:
+        row = c.execute(
+            "SELECT image FROM special_gallery WHERE id=? AND category='codirector'",
+            (item_id,),
+        ).fetchone()
+        if not row:
+            abort(404)
+        c.execute(
+            "DELETE FROM special_gallery WHERE id=? AND category='codirector'",
+            (item_id,),
+        )
+    remove_local_upload(row["image"])
+    flash("Foto a retire nan espas Ko-direktris la.", "success")
+    return redirect(url_for("codirector_dashboard") + "#foto-mwen")
+
+
 @app.post("/ko-direktris/task/<int:task_id>")
 @codirector_required
 def codirector_update_task(task_id):
