@@ -91,7 +91,9 @@ CREATE TABLE IF NOT EXISTS staff_accounts (
     password_hash TEXT NOT NULL,
     active INTEGER NOT NULL DEFAULT 1,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-    password_changed_at TEXT DEFAULT ''
+    password_changed_at TEXT DEFAULT '',
+    whatsapp TEXT NOT NULL DEFAULT '',
+    contact_available INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS staff_tasks (
