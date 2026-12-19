@@ -17,17 +17,14 @@
     <input name="customer" required maxlength="100" placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('phone') }}</label>
     <input name="phone" required maxlength="40" placeholder="{{ t('your_phone') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('whatsapp_different') }}</label>
-    <input name="whatsapp" id="whatsappNumber" type="tel" maxlength="40" placeholder="{{ t('whatsapp_placeholder') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label style="display:flex;align-items:center;gap:8px;margin:4px 0 12px;"><input type="checkbox" name="whatsapp_same" id="whatsappSame" style="width:auto;"> {{ t('same_phone') }}</label>
-    <label>{{ t('address') }}</label>
-    <textarea name="address" required maxlength="300" placeholder="{{ t('delivery_where') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>{{ t('delivery_locality') }}</label>
+    <input name="locality" required maxlength="120" placeholder="{{ t('locality_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('precise_address') }}</label>
+    <textarea name="address_detail" required maxlength="300" placeholder="{{ t('precise_address_hint') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
     <label>{{ t('color_question') }}</label>
     <input name="color" maxlength="80" placeholder="{{ t('color_placeholder') }}" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('quantity_label') }}</label>
     <input type="number" name="quantity" value="1" min="1" max="100" required style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('proposed_price') }}</label>
-    <input type="number" name="proposed_price" min="0" step="1" placeholder="{{ t('proposed_price_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('payment_method_planned') }}</label>
     <select name="method" id="paymentMethod" style="width:100%;padding:12px;margin:8px 0;">
       <option value="Apre validasyon">{{ t('pay_after_confirmation') }}</option>
@@ -35,7 +32,7 @@
       <option value="MonCash">MonCash</option>
       <option value="NatCash">NatCash</option>
     </select>
-    <div id="payerDetails" style="display:block;background:#fff8e8;padding:12px;border-radius:8px;margin:8px 0;">
+    <div id="payerDetails" style="display:none;background:#fff8e8;padding:12px;border-radius:8px;margin:8px 0;">
       <b>{{ t('payer_info') }}</b>
       <p style="margin:6px 0;">{{ t('payer_info_note') }}</p>
       <label style="display:block;margin-top:8px;">{{ t('payer_account_name') }}</label>
@@ -43,7 +40,7 @@
       <label style="display:block;margin-top:8px;">{{ t('payer_phone') }}</label>
       <input name="payer_phone" id="payerPhone" type="tel" maxlength="40" placeholder="{{ t('payer_phone_placeholder') }}" style="width:100%;padding:12px;margin:6px 0;">
     </div>
-    <div style="background:#f3f7fb;padding:12px;border-radius:8px;margin:8px 0;">
+    <div id="paymentAccounts" style="display:none;background:#f3f7fb;padding:12px;border-radius:8px;margin:8px 0;">
       <b>{{ t('payment_account') }}</b>
       <p style="margin:6px 0;">MonCash: <b>{{ biz.get('moncash','4782 71 34') }}</b></p>
       <p style="margin:6px 0;">NatCash: <b>{{ biz.get('natcash','3369 99 16') }}</b></p>
@@ -52,39 +49,23 @@
     </div>
     <label>{{ t('reference_optional') }}</label>
     <input name="reference" maxlength="100" placeholder="{{ t('reference_number') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('customer_message') }}</label>
-    <textarea name="customer_message" maxlength="1000" rows="4" placeholder="{{ t('message_placeholder') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
-    <details style="margin:14px 0;padding:12px;background:#f7f9fc;border-radius:8px;">
-      <summary style="cursor:pointer;font-weight:700;">{{ t('optional_experience') }}</summary>
-    <label>{{ t('how_found') }}</label>
-    <select name="discovery_source" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="">{{ t('choose_optional') }}</option><option>Facebook</option><option>WhatsApp</option><option>TikTok</option><option>Google</option><option value="Zanmi/Fanmi">{{ t('friend_family') }}</option><option value="Kliyan deja achte">{{ t('previous_customer') }}</option><option value="Lòt">{{ t('other') }}</option>
-    </select>
-    <label>{{ t('rate_site') }}</label>
-    <select name="customer_rating" style="width:100%;padding:12px;margin:8px 0;">
-      <option value="0">{{ t('no_rating') }}</option><option value="5">★★★★★ — {{ t('rating_five') }}</option><option value="4">★★★★☆ — {{ t('rating_four') }}</option><option value="3">★★★☆☆ — {{ t('rating_three') }}</option><option value="2">★★☆☆☆ — {{ t('rating_two') }}</option><option value="1">★☆☆☆☆ — {{ t('rating_one') }}</option>
-    </select>
-    <label>{{ t('testimonial') }}</label>
-    <textarea name="testimonial" maxlength="1000" rows="3" placeholder="{{ t('testimonial_hint') }}"></textarea>
-    <label style="display:flex;align-items:center;gap:8px;margin:8px 0;"><input type="checkbox" name="testimonial_consent" style="width:auto;"> {{ t('publish_testimonial') }}</label>
-    <label>{{ t('recommend') }}</label>
-    <select name="would_recommend" style="width:100%;padding:12px;margin:8px 0;"><option value="">{{ t('no_answer') }}</option><option value="Wi">{{ t('yes') }}</option><option value="Non">{{ t('no') }}</option></select>
-    </details>
     <label>{{ t('payment_proof') }}</label>
     <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
     <small>{{ t('proof_note') }}</small>
+    <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">{{ t('confirm_order') }}</button>
     <script>
-      document.getElementById("whatsappSame").addEventListener("change", function () {
-        const phoneInput = document.querySelector('input[name="phone"]');
-        const waInput = document.getElementById("whatsappNumber");
-        if (this.checked) { waInput.value = phoneInput.value; waInput.readOnly = true; }
-        else { waInput.readOnly = false; }
-      });
-      document.querySelector('input[name="phone"]').addEventListener("input", function () {
-        if (document.getElementById("whatsappSame").checked) document.getElementById("whatsappNumber").value = this.value;
-      });
+      (function(){
+        const method=document.getElementById("paymentMethod");
+        const payer=document.getElementById("payerDetails");
+        const accounts=document.getElementById("paymentAccounts");
+        function syncPayment(){
+          const mobile=method.value==="MonCash"||method.value==="NatCash";
+          payer.style.display=mobile?"block":"none";
+          accounts.style.display=mobile?"block":"none";
+        }
+        method.addEventListener("change",syncPayment);syncPayment();
+      })();
     </script>
-    <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">{{ t('send_order_request') }}</button>
   </form>
 </div>
 {% endblock %}
