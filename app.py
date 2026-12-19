@@ -2157,7 +2157,10 @@ def cart_checkout():
                     whatsapp,
                 ))
                 order_id = order_result.fetchone()[0]
-            send_admin_push("Nouvo kòmand JAMES BUSINESS", f"Kòmand #{order_id} — {customer} — {item_text}")
+            try:
+                send_admin_push("Nouvo kòmand JAMES BUSINESS", f"Kòmand #{order_id} — {customer} — {item_text}")
+            except Exception:
+                app.logger.exception("Could not queue push alert for order %s", order_id)
             session["cart"] = {}
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes.", f"ORDER #{order_id} RECEIVED! All products in your cart have been recorded. Please wait for the JAMES BUSINESS team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Hemos registrado todos los productos de su carrito. Espere a que el equipo de JAMES BUSINESS confirme el precio final y los siguientes pasos."), "success")
             return redirect(url_for("customer_receipt", token=receipt_token))
@@ -2278,7 +2281,10 @@ def order(product_id):
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
                 order_id = order_result.fetchone()[0]
-            send_admin_push("Nouvo kòmand JAMES BUSINESS", f"Kòmand #{order_id} — {customer} — {product['name']} x {quantity}")
+            try:
+                send_admin_push("Nouvo kòmand JAMES BUSINESS", f"Kòmand #{order_id} — {customer} — {product['name']} x {quantity}")
+            except Exception:
+                app.logger.exception("Could not queue push alert for order %s", order_id)
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes.", f"ORDER #{order_id} RECEIVED! Thank you for choosing JAMES BUSINESS. Your request has been recorded. Please wait for our team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Gracias por elegir JAMES BUSINESS. Hemos registrado su solicitud. Espere la respuesta de nuestro equipo para confirmar el precio final y los siguientes pasos."), "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
@@ -3918,7 +3924,7 @@ def manifest():
         "display": "standalone",
         "background_color": "#f4f7fb",
         "theme_color": "#071b36",
-        "icons": [],
+        "icons": [{"src": "/static/james-business-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}],
     }
 
 
