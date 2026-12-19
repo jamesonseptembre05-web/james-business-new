@@ -59,10 +59,13 @@
           </label>
           <button class="admin-submit" type="submit">Mete travay la ajou</button>
         </form>
-        <form class="admin-form compact" method="POST" action="{{ url_for('employee_submit_task_report', task_id=task.id) }}">
+        <form class="admin-form compact" method="POST" enctype="multipart/form-data" action="{{ url_for('employee_submit_task_report', task_id=task.id) }}">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label>Voye rapò sou travay sa a
             <textarea name="report" rows="3" maxlength="2000" required placeholder="Eksplike sa ou deja fè, sa ki rete, oswa difikilte ou rankontre..."></textarea>
+          </label>
+          <label>Foto prèv (JPG, PNG oswa WEBP; 5 MB maksimòm)
+            <input type="file" name="evidence" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
           </label>
           <button class="admin-secondary" type="submit">Voye rapò bay responsab yo</button>
         </form>
@@ -78,7 +81,8 @@
       {% for report in reports %}
       <article class="admin-order">
         <h3>{{ report.task_title }}</h3>
-        <p>{{ report.report }}</p>
+        <p>{{ report.report.split('\\n\\n[PRÈV-JB:')[0] }}</p>
+        {% if '[PRÈV-JB:' in report.report %}<p><a href="{{ url_for('staff_task_report_evidence', report_id=report.id) }}" target="_blank" rel="noopener">Gade foto prèv la</a></p>{% endif %}
         <small>{{ report.created_at }}</small>
       </article>
       {% else %}<p class="admin-empty">Ou poko voye okenn rapò.</p>{% endfor %}
