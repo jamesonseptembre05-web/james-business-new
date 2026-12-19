@@ -60,7 +60,9 @@ class RoleScopedSessionInterface(SecureCookieSessionInterface):
 
     def get_cookie_path(self, app):
         if request.path.startswith("/ko-direktris"):
-            return "/ko-direktris"
+            # Keep the co-director session available on public pages so she can
+            # return to her private workspace without signing in again.
+            return "/"
         if request.path.startswith("/anplwaye") or request.path.startswith("/responsab"):
             return "/"
         return super().get_cookie_path(app)
