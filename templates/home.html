@@ -8,7 +8,7 @@
     <p>{{ t('hero_intro') }}</p>
     <div class="hero-actions">
       <a class="btn" href="{{ url_for('shop') }}">{{ t('discover_products') }} <span aria-hidden="true">↗</span></a>
-      <a class="hero-secondary-link" href="{{ url_for('contact') }}">{{ t('talk_team') }}</a>
+      <a class="btn hero-team-option" href="{{ url_for('contact') }}"><span aria-hidden="true">✆</span> {{ t('talk_team') }}</a>
       <button class="btn" type="button" onclick="window.dispatchEvent(new Event('jb-install-request'))">↓ Enstale aplikasyon JB</button>
     </div>
     <div class="hero-stats">
