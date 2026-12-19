@@ -2371,6 +2371,89 @@ def codirector_update_task(task_id):
     return redirect(url_for("codirector_dashboard"))
 
 
+@app.post("/ko-direktris/tasks")
+@codirector_required
+def codirector_create_task():
+    title = request.form.get("title", "").strip()[:160]
+    description = request.form.get("description", "").strip()[:1000]
+    due_date = request.form.get("due_date", "").strip()[:10]
+    try:
+        assigned_to = int(request.form.get("assigned_to", "0"))
+    except ValueError:
+        assigned_to = 0
+    if not title:
+        flash("Tit travay la obligatwa.", "error")
+        return redirect(url_for("codirector_dashboard"))
+    with connect() as c:
+        person = c.execute(
+            "SELECT id, full_name FROM staff_accounts WHERE id=? AND active=1 AND role IN ('employee','manager')",
+            (assigned_to,),
+        ).fetchone()
+        if not person:
+            flash("Chwazi yon responsab oswa anplwaye aktif.", "error")
+            return redirect(url_for("codirector_dashboard"))
+        result = c.execute(
+            "INSERT INTO staff_tasks(title, description, assigned_to, due_date) VALUES(?,?,?,?) RETURNING id",
+            (title, description, assigned_to, due_date),
+        )
+        task_id = result.fetchone()[0]
+        c.execute(
+            "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
+            (assigned_to, f"Nouvo travay direksyon an ba ou: {title}", task_id),
+        )
+    flash(f"Travay la bay {person['full_name']}.", "success")
+    return redirect(url_for("codirector_dashboard"))
+
+
+@app.post("/ko-direktris/tasks/<int:task_id>")
+@codirector_required
+def codirector_manage_task(task_id):
+    status = request.form.get("status", "")
+    if status not in ("An atant", "An kou", "Fini"):
+        abort(400)
+    with connect() as c:
+        result = c.execute("UPDATE staff_tasks SET status=? WHERE id=?", (status, task_id))
+        if result.rowcount == 0:
+            abort(404)
+    flash("Eta travay la mete ajou.", "success")
+    return redirect(url_for("codirector_dashboard"))
+
+
+@app.post("/ko-direktris/staff/<int:staff_id>/password")
+@codirector_required
+def codirector_reset_staff_password(staff_id):
+    password = request.form.get("password", "")
+    if len(password) < 10:
+        flash("Nouvo modpas la dwe gen omwen 10 karaktè.", "error")
+        return redirect(url_for("codirector_dashboard"))
+    with connect() as c:
+        result = c.execute(
+            "UPDATE staff_accounts SET password_hash=?, password_changed_at=? "
+            "WHERE id=? AND role IN ('employee','manager')",
+            (generate_password_hash(password), utc_timestamp_text(), staff_id),
+        )
+        if result.rowcount == 0:
+            abort(404)
+    flash("Modpas kont lan reset; ansyen sesyon an sispann mache.", "success")
+    return redirect(url_for("codirector_dashboard"))
+
+
+@app.post("/ko-direktris/staff/<int:staff_id>/toggle")
+@codirector_required
+def codirector_toggle_staff(staff_id):
+    with connect() as c:
+        person = c.execute(
+            "SELECT active, full_name FROM staff_accounts WHERE id=? AND role IN ('employee','manager')",
+            (staff_id,),
+        ).fetchone()
+        if not person:
+            abort(404)
+        new_active = 0 if person["active"] else 1
+        c.execute("UPDATE staff_accounts SET active=? WHERE id=?", (new_active, staff_id))
+    flash("Kont la aktive." if new_active else "Aksè kont la bloke.", "success")
+    return redirect(url_for("codirector_dashboard"))
+
+
 @app.post("/ko-direktris/modpas")
 @codirector_required
 def codirector_change_password():
