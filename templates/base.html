@@ -22,9 +22,7 @@
 
 <body>
 <header class="top">
-  {% if request.path != '/' %}
-  <button type="button" class="jb-back-button" aria-label="Retounen" title="Retounen" onclick="(function(){if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){history.back();}else{location.href='/';}})()" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:8px;border:1px solid #d7e1e8;border-radius:50%;background:#fff;color:#071b36;font-size:19px;line-height:1;cursor:pointer" >‹</button>
-  {% endif %}
+  <button type="button" class="jb-back-button" aria-label="Retounen" title="Retounen" onclick="(function(){if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){history.back();}else{location.href='/';}})()" style="position:fixed;left:12px;top:18px;z-index:1101;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #cbd7e2;border-radius:50%;background:#fff;color:#071b36;font-size:28px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 9px #071b3622">←</button>
   <a class="brand" href="/">
     <span class="mark">JB</span>
     <span>
@@ -141,56 +139,28 @@
 </script>
 <script>
 (function(){
- let promptEvent=null, banner=null;
- const standalone=window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone===true;
+ let promptEvent=null,banner=null;
+ const standalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
  if(standalone)return;
  function showBanner(){
-  if(banner||document.querySelector('body > #jb-install-banner'))return;
-  banner=document.createElement('section');
-  banner.id='jb-install-banner';
-  banner.setAttribute('role','region');
-  banner.setAttribute('aria-label','Enstale JAMES BUSINESS');
-  banner.style.cssText='position:fixed;left:12px;right:auto;bottom:14px;z-index:10000;width:auto;max-width:calc(100vw - 24px);padding:10px;background:#fff;border:1px solid #d7e1e8;border-radius:14px;box-shadow:0 5px 20px #071b3640;color:#071b36;font:13px system-ui';
-  const head=document.createElement('div');head.textContent='';
-  const msg=document.createElement('p');msg.textContent='';msg.style.cssText='display:none;margin:0 0 10px;color:#071b36;background:#f2f6fa;padding:10px;border-radius:9px;font-size:13px;line-height:1.5;font-weight:600';
-  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;align-items:center;justify-content:flex-start';
-  const install=document.createElement('button');install.type='button';install.textContent='↓ Enstale JB';install.style.cssText='padding:9px 13px;border:0;border-radius:999px;background:#32a36b;color:#fff;font-weight:800;font-size:12px;box-shadow:0 3px 12px #0004';
-  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fèmen');close.style.cssText='width:30px;height:30px;border:0;border-radius:50%;background:#071b36;color:#fff;font-size:18px';
-  install.addEventListener('click',async()=>{
-   if(promptEvent){const p=promptEvent;promptEvent=null;banner.remove();banner=null;await p.prompt();await p.userChoice;return;}
-   msg.textContent='Pou enstale JAMES BUSINESS: peze meni ⋮ Chrome nan anlè adwat ekran an. Chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.';msg.style.display='block';
-   install.textContent='Mwen konprann';
-   install.onclick=()=>{banner.remove();banner=null;};
+  if(banner)return;
+  banner=document.createElement('section');banner.id='jb-install-banner';banner.setAttribute('role','region');banner.setAttribute('aria-label','Enstale JAMES BUSINESS');
+  banner.style.cssText='position:fixed;left:12px;bottom:14px;z-index:10000;max-width:calc(100vw - 24px);padding:10px;background:#fff;border:1px solid #d7e1e8;border-radius:14px;box-shadow:0 5px 20px #071b3640;color:#071b36;font:13px system-ui';
+  const msg=document.createElement('p');msg.style.cssText='display:none;margin:0 0 10px;background:#f2f6fa;padding:10px;border-radius:9px;font-size:13px;line-height:1.5;font-weight:600';
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:7px;align-items:center';
+  const install=document.createElement('button');install.type='button';install.textContent='↓ Enstale JB';install.style.cssText='padding:10px 15px;border:0;border-radius:999px;background:#32a36b;color:#fff;font-weight:800;font-size:13px';
+  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Fèmen');close.style.cssText='width:32px;height:32px;border:0;border-radius:50%;background:#071b36;color:#fff;font-size:19px';
+  install.addEventListener('click',async function(){
+   if(promptEvent){const p=promptEvent;promptEvent=null;try{await p.prompt();const choice=await p.userChoice;if(choice&&choice.outcome==='accepted'){banner.remove();banner=null;}}catch(e){msg.textContent='Chrome pa kapab louvri enstalasyon an kounye a. Eseye ankò nan Chrome.';msg.style.display='block';}return;}
+   msg.textContent='Pou enstale JAMES BUSINESS, ouvri sit la nan aplikasyon Chrome lan. Peze meni ⋮ anlè adwat, chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.';msg.style.display='block';
   });
   close.addEventListener('click',()=>{banner.remove();banner=null;});
-  actions.append(install,close);banner.append(head,msg,actions);document.body.appendChild(banner);
+  actions.append(install,close);banner.append(msg,actions);document.body.appendChild(banner);
  }
- window.addEventListener('beforeinstallprompt',event=>{
-  event.preventDefault();promptEvent=event;
-  showBanner();
- });
- async function launchJBInstall(){
- if(promptEvent){
-  const installPrompt=promptEvent;promptEvent=null;
-  await installPrompt.prompt();
-  const choice=await installPrompt.userChoice;
-  if(choice&&choice.outcome==='accepted'&&banner){banner.remove();banner=null;}
-  return;
- }
- showBanner();
- if(banner){
-  const message=banner.querySelector('p');
-  const installButton=banner.querySelector('button');
-  if(message){message.textContent='Pou enstale JAMES BUSINESS: peze meni ⋮ Chrome nan anlè adwat ekran an. Chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.';message.style.display='block';}
-  if(installButton){installButton.textContent='Mwen konprann';installButton.onclick=()=>{banner.remove();banner=null;};}
- }else{
-  alert('Sou Chrome Android: peze meni ⋮ anlè adwat, chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.');
- }
-}
-window.addEventListener('jb-install-request',launchJBInstall);
-window.addEventListener('appinstalled',()=>{if(banner){banner.remove();banner=null;}});
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(showBanner,1800),{once:true});
- else setTimeout(showBanner,1800);
+ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e;showBanner();});
+ window.addEventListener('appinstalled',()=>{if(banner){banner.remove();banner=null;}});
+ window.addEventListener('jb-install-request',()=>{if(promptEvent){const p=promptEvent;promptEvent=null;p.prompt().then(()=>p.userChoice).catch(()=>{});}else{showBanner();const msg=banner&&banner.querySelector('p');if(msg){msg.textContent='Chrome poko bay sit la aksè pou ouvri enstalasyon dirèk la. Ouvri sit la nan Chrome, peze meni ⋮ anlè adwat, chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.';msg.style.display='block';}}});
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(showBanner,1200),{once:true});else setTimeout(showBanner,1200);
 })();
 </script>
 <script>
