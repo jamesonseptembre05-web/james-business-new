@@ -10,8 +10,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('full_name') }}</label><input name="customer" required maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('phone') }}</label><input name="phone" required maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('delivery_locality') }}</label><input name="locality" required maxlength="120" placeholder="{{ t('locality_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('precise_address') }}</label><textarea name="address_detail" required maxlength="300" placeholder="{{ t('precise_address_hint') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>{{ t('pickup_or_delivery') }}</label>    <select name="delivery_option" id="deliveryOption" required style="width:100%;padding:12px;margin:8px 0;">      <option value="delivery">{{ t('home_delivery') }}</option>      <option value="pickup">{{ t('pickup_local') }}</option>    </select>    <div id="deliveryAddressFields">      <label>{{ t('delivery_locality') }}</label>      <input name="locality" id="deliveryLocality" required maxlength="120" placeholder="{{ t('locality_hint') }}" style="width:100%;padding:12px;margin:8px 0;">      <label>{{ t('precise_address') }}</label>      <textarea name="address_detail" id="deliveryAddressDetail" required maxlength="300" placeholder="{{ t('precise_address_hint') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>    </div>    <p id="pickupNote" style="display:none;padding:10px;background:#eef7f1;border-radius:8px;">{{ t('pickup_note') }}</p>
     <label>{{ t('payment_method_planned') }}</label>
     <select name="method" id="cartPaymentMethod" required style="width:100%;padding:12px;margin:8px 0;">
       <option value="Apre validasyon">{{ t('pay_after_confirmation') }}</option>
@@ -38,7 +37,14 @@
 (function(){
  const method=document.getElementById("cartPaymentMethod");
  const details=document.getElementById("cartPayerDetails");
+ const delivery=document.getElementById("deliveryOption");
+ const addressFields=document.getElementById("deliveryAddressFields");
+ const locality=document.getElementById("deliveryLocality");
+ const addressDetail=document.getElementById("deliveryAddressDetail");
+ const pickupNote=document.getElementById("pickupNote");
+ function syncDelivery(){const pickup=delivery.value==="pickup";addressFields.style.display=pickup?"none":"block";pickupNote.style.display=pickup?"block":"none";locality.required=!pickup;addressDetail.required=!pickup;}
  function sync(){const mobile=(method.value==="MonCash"||method.value==="NatCash");details.style.display=mobile?"block":"none";document.getElementById("cartPaymentAccounts").style.display=mobile?"block":"none";}
+ delivery.addEventListener("change",syncDelivery);syncDelivery();
  method.addEventListener("change",sync);sync();
 
 })();
