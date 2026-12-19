@@ -166,7 +166,26 @@
   event.preventDefault();promptEvent=event;
   showBanner();
  });
- window.addEventListener('appinstalled',()=>{if(banner){banner.remove();banner=null;}});
+ async function launchJBInstall(){
+ if(promptEvent){
+  const installPrompt=promptEvent;promptEvent=null;
+  await installPrompt.prompt();
+  const choice=await installPrompt.userChoice;
+  if(choice&&choice.outcome==='accepted'&&banner){banner.remove();banner=null;}
+  return;
+ }
+ showBanner();
+ if(banner){
+  const message=banner.querySelector('p');
+  const installButton=banner.querySelector('button');
+  if(message)message.textContent='Sou Chrome Android: peze meni ⋮ anlè adwat, chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.';
+  if(installButton){installButton.textContent='Mwen konprann';installButton.onclick=()=>{banner.remove();banner=null;};}
+ }else{
+  alert('Sou Chrome Android: peze meni ⋮ anlè adwat, chwazi “Enstale aplikasyon an” oswa “Add to Home screen”, epi konfime.');
+ }
+}
+window.addEventListener('jb-install-request',launchJBInstall);
+window.addEventListener('appinstalled',()=>{if(banner){banner.remove();banner=null;}});
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(showBanner,1800),{once:true});
  else setTimeout(showBanner,1800);
 })();
