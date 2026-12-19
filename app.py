@@ -1416,7 +1416,7 @@ def headers(response):
     # Prevent browsers and intermediary caches from retaining administrator,
     # login, staff, or customer receipt pages containing sensitive information.
     if (
-        request.path.startswith(("/admin", "/anplwaye", "/login"))
+        request.path.startswith(("/admin", "/anplwaye", "/responsab", "/ko-direktris", "/login"))
         or request.path.startswith("/resi/")
     ):
         response.headers["Cache-Control"] = "private, no-store, max-age=0"
