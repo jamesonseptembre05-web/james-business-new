@@ -3,6 +3,7 @@ name: Supabase migration safety checks
 on:
   push:
     branches:
+      - main
       - prepare/supabase-postgres-migration
   pull_request:
     branches:
