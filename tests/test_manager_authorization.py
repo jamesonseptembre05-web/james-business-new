@@ -12,11 +12,15 @@ class ManagerAuthorizationTests(unittest.TestCase):
         application.app.config["TESTING"] = True
         application.app.config["WTF_CSRF_ENABLED"] = False
         self.client = application.app.test_client()
+        # /responsab uses the staff cookie, unlike the default Flask test session path.
+        self.cookie_patch = patch.object(application.RoleScopedSessionInterface, "get_cookie_name", return_value="james_business_staff_session")
+        self.cookie_patch.start()
         self.active_patch = patch.object(application, "account_is_active", return_value=True)
         self.active_patch.start()
 
     def tearDown(self):
         self.active_patch.stop()
+        self.cookie_patch.stop()
         application.app.config["TESTING"] = self.previous_testing
         application.app.config["WTF_CSRF_ENABLED"] = self.previous_csrf
 
@@ -28,7 +32,7 @@ class ManagerAuthorizationTests(unittest.TestCase):
     def test_guest_cannot_access_manager_dashboard(self):
         response = self.client.get("/responsab")
         self.assertEqual(response.status_code, 302)
-        self.assertIn("/anplwaye/login", response.headers["Location"])
+        self.assertIn("/responsab/login", response.headers["Location"])
 
     def test_employee_cannot_access_manager_dashboard_or_actions(self):
         self.set_session(admin=True, role="employee", user_id=41,
