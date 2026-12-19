@@ -2048,9 +2048,7 @@ def contact():
     agents = []
     for row in rows:
         digits = re.sub(r"\\D", "", row["whatsapp"] or "")
-        if digits.startswith("0") and len(digits) == 8:
-            digits = "509" + digits[1:]
-        elif len(digits) == 8:
+        if len(digits) == 8:
             digits = "509" + digits
         if digits.startswith("509") and len(digits) == 11:
             agents.append({"name": row["full_name"], "department": row["department"], "url": "https://wa.me/" + digits})
