@@ -39,6 +39,14 @@ class CoDirectorWorkspaceTests(unittest.TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(response.headers["Location"], "/ko-direktris")
 
+    def test_owner_session_does_not_block_codirector_workspace(self):
+        with self.client.session_transaction() as owner_session:
+            owner_session.update({"admin": True, "role": "owner", "authenticated_at": 1})
+        response = self.client.get("/ko-direktris")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/ko-direktris/login", response.headers["Location"])
+        self.assertEqual(self.client.get("/admin").status_code, 200)
+
     def test_codirector_workspace_shows_only_own_tasks(self):
         self.set_session(admin=True, role="codirector", user_id=27,
                          full_name="Ko-direktris", authenticated_at=1)
