@@ -2238,9 +2238,12 @@ def order(product_id):
     if request.method == "POST":
         customer = request.form.get("customer", "").strip()[:100]
         phone = request.form.get("phone", "").strip()[:40]
+        delivery_option = request.form.get("delivery_option", "delivery").strip()
         locality = request.form.get("locality", "").strip()[:120]
         address_detail = request.form.get("address_detail", "").strip()[:300]
-        address = f"{locality} — {address_detail}" if locality and address_detail else ""
+        address = ("Pran nan lokal JAMES BUSINESS" if delivery_option == "pickup"
+                   else f"Livrezon — {locality} — {address_detail}" if delivery_option == "delivery" and locality and address_detail
+                   else "")
         color = request.form.get("color", "").strip()[:80]
         customer_message = request.form.get("customer_message", "").strip()[:1000]
         method = request.form.get("method", "").strip()
