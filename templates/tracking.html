@@ -31,6 +31,9 @@
       <div><small>{{ t('order_status') }}</small><b>{{ display_text(order.status) }}</b></div>
       <div><small>{{ t('payment_status') }}</small><b>{{ display_text(order.payment_status or 'An atant') }}</b></div>
     </div>
+    {% if order.status == 'Livre' and order.payment_status == 'Verifye' and order.final_price and order.receipt_token %}
+      <p style="margin-top:18px;text-align:center;"><a class="admin-submit" style="display:inline-block;text-decoration:none;padding:12px 18px;" href="{{ url_for('customer_receipt', token=order.receipt_token) }}">{{ t('receipt_title') }} · JB-{{ "%06d"|format(order.id) }} ↗</a></p>
+    {% endif %}
     <p style="margin-top:16px;">{{ t('contact_question') }}</p>
   </section>
   {% endif %}
