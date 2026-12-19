@@ -286,3 +286,9 @@ select:focus-visible{
   object-fit:contain;
   background:#071b36;
 }
+
+
+/* Souleve logo JB la pou flèch retou a pa kouvri li sou telefòn. */
+@media (max-width: 600px) {
+  .top .brand { margin-left: 50px; }
+}
