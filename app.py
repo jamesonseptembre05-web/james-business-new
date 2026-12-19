@@ -2510,7 +2510,29 @@ def manager_dashboard():
             WHERE staff_accounts.department=? AND staff_accounts.role='employee'
             ORDER BY staff_tasks.id DESC LIMIT 100
         """, (department,)).fetchall()
-    return render_template("manager.html", staff=staff, tasks=tasks, department=department)
+        own_tasks = c.execute(
+            "SELECT * FROM staff_tasks WHERE assigned_to=? ORDER BY id DESC LIMIT 100",
+            (session.get("user_id"),),
+        ).fetchall()
+    return render_template("manager.html", staff=staff, tasks=tasks,
+                           own_tasks=own_tasks, department=department)
+
+
+@app.post("/responsab/task/<int:task_id>")
+@manager_required
+def manager_update_assigned_task(task_id):
+    status = request.form.get("status", "")
+    if status not in ("An atant", "An kou", "Fini"):
+        abort(400)
+    with connect() as c:
+        result = c.execute(
+            "UPDATE staff_tasks SET status=? WHERE id=? AND assigned_to=?",
+            (status, task_id, session.get("user_id")),
+        )
+        if result.rowcount == 0:
+            abort(404)
+    flash("Eta travay ou resevwa a mete ajou.", "success")
+    return redirect(url_for("manager_dashboard"))
 
 
 @app.post("/responsab/staff")
