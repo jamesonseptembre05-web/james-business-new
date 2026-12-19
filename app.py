@@ -3006,9 +3006,19 @@ def staff_task_report_evidence(report_id):
 
 @app.get("/logout")
 def logout():
+    # Kenbe wòl kont lan anvan netwaye sesyon an pou voye moun nan
+    # dirèkteman sou bon paj koneksyon an apre dekoneksyon.
+    role = session.get("role")
     session.clear()
     flash("Ou dekonekte.", "success")
-    return redirect(url_for("home"))
+    login_routes = {
+        "owner": "login",
+        "codirector": "codirector_login",
+        "manager": "manager_login",
+        "employee": "employee_login",
+    }
+    destination = login_routes.get(role)
+    return redirect(url_for(destination) if destination else url_for("home"))
 
 
 @app.get("/admin/order/<int:oid>/payment-proof")
