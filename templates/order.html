@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('order_title') }} - JAMES BUSINESS{% endblock %}
 {% block content %}
+<style>@keyframes jbOrderSpin{to{transform:rotate(360deg)}} .jb-order-loading{opacity:.78;cursor:wait!important} .jb-order-loading:before{content:"";display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.45);border-top-color:currentColor;border-radius:50%;margin-right:9px;vertical-align:-2px;animation:jbOrderSpin .7s linear infinite}</style>
 <div style="max-width:650px;margin:30px auto;background:white;padding:25px;border-radius:15px;">
   <h1>{{ t('place_order') }}</h1>
   <h2>{{ p.name }}</h2>
@@ -11,7 +12,7 @@
     <p>{{ t('price_confirm') }}</p>
   {% endif %}
   <p>{{ t('order_warning') }}</p>
-  <form method="POST" enctype="multipart/form-data">
+  <form id="orderForm" method="POST" enctype="multipart/form-data">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('fullname') }}</label>
     <input name="customer" required maxlength="100" placeholder="{{ t('your_name') }}" style="width:100%;padding:12px;margin:8px 0;">
@@ -62,9 +63,25 @@
       <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
       <small>{{ t('proof_note') }}</small>
     </div>
-    <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">{{ t('confirm_order') }}</button>
+    <button id="orderSubmitButton" type="submit" data-loading="{{ t('processing_order') }}" data-wait="{{ t('please_wait_order') }}" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;cursor:pointer;">{{ t('confirm_order') }}</button>
+    <p id="orderSubmitStatus" role="status" aria-live="polite" style="display:none;text-align:center;margin:10px 0;color:#176b45;font-weight:600;"></p>
     <script>
       (function(){
+ const orderForm=document.getElementById("orderForm");
+ const submitButton=document.getElementById("orderSubmitButton");
+ const submitStatus=document.getElementById("orderSubmitStatus");
+ let orderSubmitting=false;
+ orderForm.addEventListener("submit",function(event){
+   if(orderSubmitting){event.preventDefault();return;}
+   if(!orderForm.checkValidity())return;
+   orderSubmitting=true;
+   submitButton.disabled=true;
+   submitButton.classList.add("jb-order-loading");
+   submitButton.textContent=submitButton.dataset.loading;
+   submitStatus.textContent=submitButton.dataset.wait;
+   submitStatus.style.display="block";
+ });
+
         const method=document.getElementById("paymentMethod");
         const payer=document.getElementById("payerDetails");
         const accounts=document.getElementById("paymentAccounts");
