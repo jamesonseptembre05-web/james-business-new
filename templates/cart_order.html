@@ -10,16 +10,15 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('full_name') }}</label><input name="customer" required maxlength="100" style="width:100%;padding:12px;margin:8px 0;">
     <label>{{ t('phone') }}</label><input name="phone" required maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('whatsapp_different') }}</label><input name="whatsapp" id="cartWhatsapp" maxlength="40" style="width:100%;padding:12px;margin:8px 0;">
-    <label><input type="checkbox" name="whatsapp_same" id="cartWhatsappSame" style="width:auto;"> {{ t('same_phone') }}</label>
-    <label>{{ t('delivery_address') }}</label><textarea name="address" required maxlength="300" style="width:100%;padding:12px;margin:8px 0;"></textarea>
+    <label>{{ t('delivery_locality') }}</label><input name="locality" required maxlength="120" placeholder="{{ t('locality_hint') }}" style="width:100%;padding:12px;margin:8px 0;">
+    <label>{{ t('precise_address') }}</label><textarea name="address_detail" required maxlength="300" placeholder="{{ t('precise_address_hint') }}" style="width:100%;padding:12px;margin:8px 0;"></textarea>
     <label>{{ t('payment_method_planned') }}</label>
     <select name="method" id="cartPaymentMethod" required style="width:100%;padding:12px;margin:8px 0;">
       <option value="Apre validasyon">{{ t('pay_after_confirmation') }}</option>
       <option value="Lajan kach (nan men)">{{ t('cash_hand_short') }}</option>
       <option value="MonCash">MonCash</option><option value="NatCash">NatCash</option>
     </select>
-    <div style="background:#f3f7fb;padding:12px;border-radius:8px;margin:10px 0;">
+    <div id="cartPaymentAccounts" style="display:none;background:#f3f7fb;padding:12px;border-radius:8px;margin:10px 0;">
       <b>{{ t('payment_account') }}</b>
       <p>MonCash: <b>{{ biz.get('moncash','4782 71 34') }}</b></p>
       <p>NatCash: <b>{{ biz.get('natcash','3369 99 16') }}</b></p>
@@ -33,20 +32,16 @@
       <label>{{ t('payment_proof') }}</label><input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
     </div>
     <label>{{ t('order_message') }}</label><textarea name="customer_message" maxlength="1000" rows="4" style="width:100%;padding:12px;margin:8px 0;"></textarea>
-    <button class="btn" type="submit" style="width:100%;margin-top:12px;">{{ t('send_order_request') }}</button>
+    <button class="btn" type="submit" style="width:100%;margin-top:12px;">{{ t('confirm_order') }}</button>
   </form>
 </div>
 <script>
 (function(){
  const method=document.getElementById("cartPaymentMethod");
  const details=document.getElementById("cartPayerDetails");
- function sync(){details.style.display=(method.value==="MonCash"||method.value==="NatCash")?"block":"none";}
+ function sync(){const mobile=(method.value==="MonCash"||method.value==="NatCash");details.style.display=mobile?"block":"none";document.getElementById("cartPaymentAccounts").style.display=mobile?"block":"none";}
  method.addEventListener("change",sync);sync();
- const same=document.getElementById("cartWhatsappSame");
- const phone=document.querySelector('input[name="phone"]');
- const wa=document.getElementById("cartWhatsapp");
- same.addEventListener("change",function(){wa.readOnly=this.checked;if(this.checked)wa.value=phone.value;});
- phone.addEventListener("input",function(){if(same.checked)wa.value=this.value;});
+
 })();
 </script>
 {% endblock %}
