@@ -52,6 +52,9 @@
       <a href="{{ url_for('team') }}">{{ t("team") }}</a>
       <a href="{{ url_for('special_gallery') }}">{{ t('special_gallery') }}</a>
       <a href="{{ url_for('contact') }}">{{ t("contact") }}</a>
+      {% if session.get("role") == "codirector" and session.get("admin") %}
+        <a href="{{ url_for('codirector_dashboard') }}" style="font-weight:800;color:#168653">↩ Espas Ko-direktris mwen</a>
+      {% endif %}
       {% if admin_logged %}
         <a href="/logout">{{ t("logout") }}</a>
       {% endif %}
