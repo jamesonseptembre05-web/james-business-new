@@ -193,6 +193,16 @@ window.addEventListener('appinstalled',()=>{if(banner){banner.remove();banner=nu
  else setTimeout(showBanner,1800);
 })();
 </script>
+<script>
+// Enskri service worker la sou paj piblik yo pou Chrome ka verifye PWA a.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function (error) {
+      console.warn('JAMES BUSINESS service worker:', error);
+    });
+  }, { once: true });
+}
+</script>
 </body>
 
 {% if session.get('role') == 'owner' and admin_logged and request.path == '/admin' %}
