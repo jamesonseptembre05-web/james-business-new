@@ -11,6 +11,33 @@
   </div>
 
   <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">TRAVAY MWEN</span><h2>Travay direksyon an ba ou</h2>
+      <p>Travay Ko-direktris oswa Direktè prensipal la ba ou parèt isit la.</p></div>
+      <span class="admin-count">{{ own_tasks|length }} travay</span>
+    </div>
+    <div class="admin-order-list">
+      {% for task in own_tasks %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
+        <p><b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
+        <p>{{ task.description or 'Pa gen detay.' }}</p>
+        <form class="admin-form compact" method="POST" action="{{ url_for('manager_update_assigned_task', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Eta travay la
+            <select name="status" required>
+              {% for state in ['An atant','An kou','Fini'] %}
+              <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="admin-secondary" type="submit">Mete eta ajou</button>
+        </form>
+      </article>
+      {% else %}<p class="admin-empty">Pa gen travay pèsonèl ki ba ou pou kounye a.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section">
     <div class="admin-section-head"><div><span class="eyebrow">EKIP OU</span><h2>Anplwaye depatman an</h2>
       <p>Kreye kont, reset modpas, oswa bloke/debloke kont anplwaye nan depatman ou sèlman.</p></div>
       <span class="admin-count">{{ staff|length }} anplwaye</span>
