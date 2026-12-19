@@ -909,6 +909,8 @@ def init_db():
             add_column(c, "orders", "delivered_by", "TEXT DEFAULT ''")
             add_column(c, "orders", "delivered_at", "TEXT DEFAULT ''")
             add_column(c, "staff_accounts", "password_changed_at", "TEXT DEFAULT ''")
+            add_column(c, "staff_accounts", "whatsapp", "TEXT NOT NULL DEFAULT ''")
+            add_column(c, "staff_accounts", "contact_available", "INTEGER NOT NULL DEFAULT 0")
             # Migrate older databases whose role constraint did not include managers.
             table_sql = c.execute(
                 "SELECT sql FROM sqlite_master WHERE type='table' AND name='staff_accounts'"
@@ -924,19 +926,23 @@ def init_db():
                         password_hash TEXT NOT NULL,
                         active INTEGER NOT NULL DEFAULT 1,
                         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                        password_changed_at TEXT DEFAULT ''
+                        password_changed_at TEXT DEFAULT '',
+                        whatsapp TEXT NOT NULL DEFAULT '',
+                        contact_available INTEGER NOT NULL DEFAULT 0
                     )
                 """)
                 c.execute("""
                     INSERT INTO staff_accounts_new
-                    (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at)
-                    SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at
+                    (id, username, full_name, role, department, password_hash, active, created_at, password_changed_at, whatsapp, contact_available)
+                    SELECT id, username, full_name, role, department, password_hash, active, created_at, password_changed_at, whatsapp, contact_available
                     FROM staff_accounts
                 """)
                 c.execute("DROP TABLE staff_accounts")
                 c.execute("ALTER TABLE staff_accounts_new RENAME TO staff_accounts")
 
         else:
+            c.execute("ALTER TABLE staff_accounts ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT ''")
+            c.execute("ALTER TABLE staff_accounts ADD COLUMN IF NOT EXISTS contact_available INTEGER NOT NULL DEFAULT 0")
             from migrations.validate_postgres_schema import validate_postgres_schema
             validate_postgres_schema(c)
 
