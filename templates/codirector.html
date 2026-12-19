@@ -53,11 +53,42 @@
         <div class="admin-product-summary">
           <h3>{{ person.full_name }}</h3>
           <p>{% if person.role == 'manager' %}Responsab jeneral / depatman{% else %}Anplwaye{% endif %} · {{ person.department }}</p>
-          <span class="status-chip is-visible">Kont aktif</span>
+          <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">{% if person.active %}Kont aktif{% else %}Kont bloke{% endif %}</span>
         </div>
+        <form class="admin-form compact" method="POST" action="{{ url_for('codirector_reset_staff_password', staff_id=person.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Nouvo modpas (omwen 10 karaktè)
+            <input type="password" name="password" minlength="10" required autocomplete="new-password">
+          </label>
+          <button class="admin-secondary" type="submit">Reyinisyalize modpas</button>
+        </form>
+        <form method="POST" action="{{ url_for('codirector_toggle_staff', staff_id=person.id) }}" onsubmit="return confirm('Ou vle chanje aksè kont sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="{% if person.active %}admin-danger{% else %}admin-secondary{% endif %}" type="submit">
+            {% if person.active %}Bloke kont{% else %}Debloke kont{% endif %}
+          </button>
+        </form>
       </article>
       {% else %}<p class="admin-empty">Pa gen lòt manm ekip aktif pou kounye a.</p>{% endfor %}
     </div>
+    <form class="admin-form" method="POST" action="{{ url_for('codirector_create_task') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h3>+ Bay yon travay nan nenpòt depatman</h3>
+      <div class="admin-fields">
+        <label>Tit travay la <input name="title" required maxlength="160" placeholder="Egzanp: Verifye envantè depatman an"></label>
+        <label>Responsab travay la
+          <select name="assigned_to" required>
+            <option value="">Chwazi yon responsab oswa anplwaye</option>
+            {% for person in oversight_staff if person.active %}
+            <option value="{{ person.id }}">{{ person.full_name }} — {% if person.role == 'manager' %}Responsab jeneral{% else %}{{ person.department }}{% endif %}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>Dat limit <input type="date" name="due_date"></label>
+        <label class="wide">Detay travay la <textarea name="description" maxlength="1000" rows="3" placeholder="Eksplike sa moun nan dwe fè..."></textarea></label>
+      </div>
+      <button class="admin-submit" type="submit">Bay travay la</button>
+    </form>
     <h3>Travay tout depatman yo</h3>
     <div class="admin-order-list">
       {% for task in oversight_tasks %}
@@ -66,6 +97,17 @@
         <p><b>Responsab:</b> {{ task.assignee }} · <b>Depatman:</b> {{ task.assignee_department }}</p>
         <p><b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
         <p>{{ task.description or 'Pa gen lòt detay.' }}</p>
+        <form class="admin-form compact" method="POST" action="{{ url_for('codirector_manage_task', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Eta travay la
+            <select name="status" required>
+              {% for state in ['An atant','An kou','Fini'] %}
+              <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <button class="admin-secondary" type="submit">Mete eta ajou</button>
+        </form>
       </article>
       {% else %}<p class="admin-empty">Poko gen travay nan ekip la.</p>{% endfor %}
     </div>
