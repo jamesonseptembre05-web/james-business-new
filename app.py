@@ -968,6 +968,48 @@ def init_db():
 init_db()
 
 
+def send_admin_push(title, body, url="/admin#koman"):
+    """Send a best-effort Web Push alert to subscribed owner devices."""
+    public_key = os.environ.get("VAPID_PUBLIC_KEY", "").strip()
+    private_key = os.environ.get("VAPID_PRIVATE_KEY", "").strip()
+    if not public_key or not private_key:
+        app.logger.warning("Web Push is not configured; VAPID keys are missing.")
+        return
+    try:
+        from pywebpush import webpush, WebPushException
+    except ImportError:
+        app.logger.exception("pywebpush dependency is unavailable")
+        return
+    with connect() as c:
+        row = c.execute("SELECT value FROM settings WHERE key='admin_push_subscriptions'").fetchone()
+        subscriptions = json.loads(row["value"]) if row and row["value"] else []
+    remaining = []
+    changed = False
+    for subscription in subscriptions:
+        try:
+            webpush(
+                subscription_info=subscription,
+                data=json.dumps({"title": title, "body": body, "url": url}),
+                vapid_private_key=private_key,
+                vapid_claims={"sub": os.environ.get("VAPID_SUBJECT", "mailto:admin@james-business-new.onrender.com")},
+            )
+            remaining.append(subscription)
+        except WebPushException as exc:
+            status = getattr(getattr(exc, "response", None), "status_code", None)
+            if status not in (404, 410):
+                remaining.append(subscription)
+                app.logger.warning("Web Push delivery failed: %s", exc)
+            else:
+                changed = True
+        except Exception:
+            remaining.append(subscription)
+            app.logger.exception("Unexpected Web Push delivery error")
+    if changed:
+        with connect() as c:
+            c.execute("UPDATE settings SET value=? WHERE key='admin_push_subscriptions'", (json.dumps(remaining),))
+
+
+
 def account_is_active():
     now = datetime.now(timezone.utc).timestamp()
     authenticated_at = session.get("authenticated_at")
@@ -2115,6 +2157,7 @@ def cart_checkout():
                     whatsapp,
                 ))
                 order_id = order_result.fetchone()[0]
+            send_admin_push("Nouvo kòmand JAMES BUSINESS", f"Kòmand #{order_id} — {customer} — {item_text}")
             session["cart"] = {}
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Nou anrejistre tout pwodwi ki nan panye ou. Tann ekip JAMES BUSINESS konfime pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Tous les produits de votre panier ont été enregistrés. Attendez que l’équipe JAMES BUSINESS confirme le prix final et les prochaines étapes.", f"ORDER #{order_id} RECEIVED! All products in your cart have been recorded. Please wait for the JAMES BUSINESS team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Hemos registrado todos los productos de su carrito. Espere a que el equipo de JAMES BUSINESS confirme el precio final y los siguientes pasos."), "success")
             return redirect(url_for("customer_receipt", token=receipt_token))
@@ -2235,6 +2278,7 @@ def order(product_id):
                     whatsapp, discovery_source, customer_rating, testimonial, testimonial_consent, would_recommend,
                 ))
                 order_id = order_result.fetchone()[0]
+            send_admin_push("Nouvo kòmand JAMES BUSINESS", f"Kòmand #{order_id} — {customer} — {product['name']} x {quantity}")
             flash(localized_message(f"KÒMANN #{order_id} RESEVWA! Mèsi paske ou chwazi JAMES BUSINESS. Nou anrejistre demann ou an. Tanpri tann repons ekip nou an pou konfimasyon pri final la ak pwochen etap yo.", f"COMMANDE N° {order_id} REÇUE ! Merci d’avoir choisi JAMES BUSINESS. Votre demande a été enregistrée. Veuillez attendre la réponse de notre équipe pour la confirmation du prix final et des prochaines étapes.", f"ORDER #{order_id} RECEIVED! Thank you for choosing JAMES BUSINESS. Your request has been recorded. Please wait for our team to confirm the final price and next steps.", f"¡PEDIDO N.º {order_id} RECIBIDO! Gracias por elegir JAMES BUSINESS. Hemos registrado su solicitud. Espere la respuesta de nuestro equipo para confirmar el precio final y los siguientes pasos."), "success")
             return redirect(url_for("home"))
     return render_template("order.html", p=product)
@@ -3829,6 +3873,40 @@ def health():
         app.logger.exception("Health check could not connect to the application database")
         return {"status": "error", "database": "unavailable"}, 503
     return {"status": "ok"}
+
+
+@app.get("/admin/push/public-key")
+@admin_required
+def admin_push_public_key():
+    return {"publicKey": os.environ.get("VAPID_PUBLIC_KEY", "")}
+
+
+@app.post("/admin/push/subscribe")
+@admin_required
+def admin_push_subscribe():
+    if session.get("role") != "owner":
+        abort(403)
+    subscription = request.get_json(silent=True) or {}
+    if not isinstance(subscription, dict) or not isinstance(subscription.get("endpoint"), str):
+        return {"error": "Invalid subscription"}, 400
+    keys = subscription.get("keys")
+    if not isinstance(keys, dict) or not keys.get("p256dh") or not keys.get("auth"):
+        return {"error": "Invalid subscription keys"}, 400
+    with connect() as c:
+        row = c.execute("SELECT value FROM settings WHERE key='admin_push_subscriptions'").fetchone()
+        subscriptions = json.loads(row["value"]) if row and row["value"] else []
+        subscriptions = [item for item in subscriptions if item.get("endpoint") != subscription["endpoint"]]
+        subscriptions.append(subscription)
+        c.execute("INSERT INTO settings(key,value) VALUES('admin_push_subscriptions',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(subscriptions),))
+    return {"ok": True}
+
+
+@app.get("/sw.js")
+def service_worker():
+    response = app.make_response(send_file(ROOT / "static" / "sw.js", mimetype="application/javascript"))
+    response.headers["Service-Worker-Allowed"] = "/"
+    response.headers["Cache-Control"] = "no-cache"
+    return response
 
 
 @app.get("/manifest.json")
