@@ -5,7 +5,14 @@
   <div class="admin-hero">
     <div>
       <span class="eyebrow">JAMES BUSINESS · DIREKSYON</span>
-      <h1>Bonjou {{ session.get('full_name', 'Ko-direktris') }}</h1>
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+      {% if codirector_photos %}
+      <img src="{{ image_url(codirector_photos[0].image) }}" alt="Foto pwofil {{ session.get('full_name', 'Ko-direktris') }}" style="width:88px;height:88px;object-fit:cover;border-radius:50%;border:3px solid #32a36b;box-shadow:0 3px 12px #071b3622">
+      {% else %}
+      <div aria-label="Pa gen foto pwofil" style="width:88px;height:88px;border-radius:50%;display:grid;place-items:center;background:#e8eef5;color:#071b36;font-size:30px;font-weight:800;border:3px solid #32a36b">JB</div>
+      {% endif %}
+      <h1 style="margin:0">Bonjou {{ session.get('full_name', 'Ko-direktris') }}</h1>
+    </div>
       <p>Men espas travay pèsonèl ou. Ou ka konsilte travay yo ba ou, mete pwogrè yo ajou, epi chanje modpas ou.</p>
     </div>
     <a class="btn" href="{{ url_for('codirector_logout') }}">Dekonekte</a>
