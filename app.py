@@ -3975,12 +3975,12 @@ def service_worker():
 def manifest():
     return {
         "name": "JAMES BUSINESS",
-        "short_name": "JAMES BIZ",
+        "short_name": "JB",
         "start_url": "/",
         "display": "standalone",
         "background_color": "#f4f7fb",
         "theme_color": "#071b36",
-        "icons": [{"src": "/static/james-business-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}],
+        "icons": [{"src": "/static/james-business-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}],
     }
 
 
