@@ -54,11 +54,19 @@ class RoleScopedSessionInterface(SecureCookieSessionInterface):
     def get_cookie_name(self, app):
         if request.path.startswith("/ko-direktris"):
             return "james_business_codirector_session"
+        if request.path.startswith("/anplwaye"):
+            return "james_business_employee_session"
+        if request.path.startswith("/responsab"):
+            return "james_business_manager_session"
         return super().get_cookie_name(app)
 
     def get_cookie_path(self, app):
         if request.path.startswith("/ko-direktris"):
             return "/ko-direktris"
+        if request.path.startswith("/anplwaye"):
+            return "/anplwaye"
+        if request.path.startswith("/responsab"):
+            return "/responsab"
         return super().get_cookie_path(app)
 
 
@@ -1010,7 +1018,7 @@ def manager_required(fn):
     def wrapper(*args, **kwargs):
         if not session.get("admin") or not account_is_active():
             session.clear()
-            return redirect(url_for("employee_login"))
+            return redirect(url_for("manager_login"))
         if session.get("role") != "manager":
             abort(403)
         return fn(*args, **kwargs)
@@ -2228,18 +2236,21 @@ def order(product_id):
 
 
 @app.route("/anplwaye/login", methods=["GET", "POST"], endpoint="employee_login")
+@app.route("/responsab/login", methods=["GET", "POST"], endpoint="manager_login")
 @app.route("/ko-direktris/login", methods=["GET", "POST"], endpoint="codirector_login")
 @app.route("/login", methods=["GET", "POST"])
 @limiter.limit("15 per 5 minutes")
 def login():
     codirector_login_mode = request.path.startswith("/ko-direktris/")
+    employee_login_mode = request.path.startswith("/anplwaye/")
+    manager_login_mode = request.path.startswith("/responsab/")
     if request.method == "POST":
         username = request.form.get("username", "").strip().lower()[:60]
         password = request.form.get("password", "")
         if username == "directeur" and ADMIN_PASSWORD and secrets.compare_digest(password, ADMIN_PASSWORD):
-            if codirector_login_mode:
-                flash("Cette page est réservée au compte de la co-directrice.", "error")
-                return redirect(url_for("codirector_login"))
+            if codirector_login_mode or employee_login_mode or manager_login_mode:
+                flash("Cette page est réservée à un compte du personnel.", "error")
+                return redirect(url_for("login"))
             session.clear()
             session.update({"admin": True, "role": "owner",
                             "full_name": "Direktè prensipal",
@@ -2253,12 +2264,26 @@ def login():
                 (username,),
             ).fetchone()
         if account and check_password_hash(account["password_hash"], password):
-            if codirector_login_mode and account["role"] != "codirector":
-                flash("Cette page est réservée au compte de la co-directrice.", "error")
-                return redirect(url_for("codirector_login"))
-            if account["role"] == "codirector" and not codirector_login_mode:
-                flash("Connectez-vous depuis l’espace sécurisé de la co-directrice.", "info")
-                return redirect(url_for("codirector_login"))
+            expected_role = (
+                "codirector" if codirector_login_mode else
+                "employee" if employee_login_mode else
+                "manager" if manager_login_mode else None
+            )
+            if expected_role and account["role"] != expected_role:
+                flash("Ce compte n’a pas accès à cet espace de travail.", "error")
+                return redirect(url_for(
+                    "codirector_login" if codirector_login_mode else
+                    "employee_login" if employee_login_mode else
+                    "manager_login"
+                ))
+            if account["role"] in ("codirector", "employee", "manager") and not expected_role:
+                target = {
+                    "codirector": "codirector_login",
+                    "employee": "employee_login",
+                    "manager": "manager_login",
+                }[account["role"]]
+                flash("Connectez-vous depuis l’espace sécurisé correspondant à votre rôle.", "info")
+                return redirect(url_for(target))
             session.clear()
             session.update({
                 "admin": True, "role": account["role"],
@@ -2277,7 +2302,12 @@ def login():
                 return redirect(url_for("codirector_dashboard"))
             return redirect(url_for("admin"))
         flash("Non itilizatè a oswa modpas la pa kòrèk.", "error")
-    return render_template("login.html", codirector_login_mode=codirector_login_mode)
+    return render_template(
+        "login.html",
+        codirector_login_mode=codirector_login_mode,
+        employee_login_mode=employee_login_mode,
+        manager_login_mode=manager_login_mode,
+    )
 
 
 def codirector_required(fn):
@@ -2363,6 +2393,13 @@ def codirector_change_password():
     session["password_changed_at"] = changed["password_changed_at"]
     flash("Modpas ou chanje avèk siksè.", "success")
     return redirect(url_for("codirector_dashboard"))
+
+
+@app.get("/responsab/logout")
+def manager_logout():
+    session.clear()
+    flash("Ou dekonekte.", "success")
+    return redirect(url_for("manager_login"))
 
 
 @app.get("/responsab")
@@ -2480,6 +2517,13 @@ def manager_create_task():
     return redirect(url_for("manager_dashboard"))
 
 
+@app.get("/anplwaye/logout")
+def employee_logout():
+    session.clear()
+    flash("Ou dekonekte.", "success")
+    return redirect(url_for("employee_login"))
+
+
 @app.get("/anplwaye")
 def employee_dashboard():
     if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
@@ -2501,7 +2545,7 @@ def employee_dashboard():
 def employee_change_password():
     if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
         session.clear()
-        return redirect(url_for("login"))
+        return redirect(url_for("employee_login"))
     current_password = request.form.get("current_password", "")
     new_password = request.form.get("new_password", "")
     confirm_password = request.form.get("confirm_password", "")
@@ -2536,7 +2580,7 @@ def employee_change_password():
 def employee_update_task(task_id):
     if not session.get("admin") or session.get("role") != "employee" or not account_is_active():
         session.clear()
-        return redirect(url_for("login"))
+        return redirect(url_for("employee_login"))
     status = request.form.get("status", "")
     if status not in ("An atant", "An kou", "Fini"):
         abort(400)
