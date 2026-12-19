@@ -47,21 +47,25 @@
       <p style="margin:6px 0;">{{ t('account_names') }}: <b>{{ biz.get('account_name','Septembre Jameson') }}</b></p>
       <small>{{ t('payment_warning') }}</small>
     </div>
-    <label>{{ t('reference_optional') }}</label>
-    <input name="reference" maxlength="100" placeholder="{{ t('reference_number') }}" style="width:100%;padding:12px;margin:8px 0;">
-    <label>{{ t('payment_proof') }}</label>
-    <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
-    <small>{{ t('proof_note') }}</small>
+    <div id="mobilePaymentFields" style="display:none;">
+      <label>{{ t('reference_optional') }}</label>
+      <input name="reference" maxlength="100" placeholder="{{ t('reference_number') }}" style="width:100%;padding:12px;margin:8px 0;">
+      <label>{{ t('payment_proof') }}</label>
+      <input type="file" name="proof_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" style="width:100%;padding:12px;margin:8px 0;">
+      <small>{{ t('proof_note') }}</small>
+    </div>
     <button type="submit" style="width:100%;padding:14px;background:#128653;color:white;border:0;border-radius:8px;">{{ t('confirm_order') }}</button>
     <script>
       (function(){
         const method=document.getElementById("paymentMethod");
         const payer=document.getElementById("payerDetails");
         const accounts=document.getElementById("paymentAccounts");
+        const mobileFields=document.getElementById("mobilePaymentFields");
         function syncPayment(){
           const mobile=method.value==="MonCash"||method.value==="NatCash";
           payer.style.display=mobile?"block":"none";
           accounts.style.display=mobile?"block":"none";
+          mobileFields.style.display=mobile?"block":"none";
         }
         method.addEventListener("change",syncPayment);syncPayment();
       })();
