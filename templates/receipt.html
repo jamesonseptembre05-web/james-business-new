@@ -15,7 +15,7 @@
   <p><b>{{ t('product') }}:</b> {{ order.items }}</p>
   <p><b>{{ t('color_question') }}:</b> {{ order.color or t('not_specified') }}</p>
   <p><b>{{ t('order_date') }}:</b> {{ order.created_at }}</p>
-  <p><b>{{ t('delivery_date') }}:</b> {{ order.updated_at or t('delivery_confirmed_by_team') }}</p>
+  <p><b>{{ t('delivery_date') }}:</b> {{ order.delivered_at or t('delivery_confirmed_by_team') }}</p>
   <hr>
   <p><b>{{ t('payment_method_label') }}:</b> {{ display_text(order.method) }}</p>
   <p><b>{{ t('reference') }}:</b> {{ order.reference or t('not_specified') }}</p>
@@ -25,7 +25,7 @@
   <p style="text-align:center;">{{ t('thank_you_trust') }}</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:22px;">
     <button onclick="window.print()" style="padding:12px 18px;background:#0b3158;color:white;border:0;border-radius:8px;">{{ t('print_save') }}</button>
-    <a href="https://wa.me/{{ order.phone|replace('+','')|replace(' ','')|replace('-','') }}?text={{ (t('receipt_whatsapp_message').replace('{{ customer }}', order.customer).replace('{{ order_id }}', '%06d'|format(order.id)).replace('{{ url }}', request.url))|urlencode }}" target="_blank" rel="noopener" style="padding:12px 18px;background:#16834b;color:white;border-radius:8px;text-decoration:none;">{{ t('send_receipt') }}</a>
+    <a href="https://wa.me/{{ (order.whatsapp or order.phone)|replace('+','')|replace(' ','')|replace('-','') }}?text={{ (t('receipt_whatsapp_message').replace('{{ customer }}', order.customer).replace('{{ order_id }}', '%06d'|format(order.id)).replace('{{ url }}', request.url))|urlencode }}" target="_blank" rel="noopener" style="padding:12px 18px;background:#16834b;color:white;border-radius:8px;text-decoration:none;">{{ t('send_receipt') }}</a>
   </div>
 </div>
 <style>@media print{header,footer,.messages,button,a{display:none!important}body{background:#fff}.main{margin:0}}</style>
