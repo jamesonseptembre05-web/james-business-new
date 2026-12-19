@@ -377,6 +377,8 @@
               <label>Non konplè <input name="full_name" required maxlength="120" value="{{ person.full_name }}"></label>
               <label>Non itilizatè / imel <input name="username" required maxlength="60" value="{{ person.username }}"></label>
               <label class="wide">Depatman / responsablite <input name="department" maxlength="80" value="{{ person.department }}"></label>
+              <label>WhatsApp ajan an <input name="whatsapp" inputmode="tel" maxlength="30" value="{{ person.whatsapp or '' }}" placeholder="+509 0000 0000"></label>
+              <label class="wide"><input type="checkbox" name="contact_available" {% if person.contact_available %}checked{% endif %}> Disponib pou kliyan kontakte sou WhatsApp</label>
             </div>
             <button class="admin-secondary" type="submit">Anrejistre chanjman yo</button>
           </form>
@@ -423,6 +425,8 @@
           </select>
         </label>
         <label>Depatman / responsablite <input name="department" maxlength="80" placeholder="Egzanp: Lavant, Livrezon, Kontablite"></label>
+        <label>WhatsApp ajan an <input name="whatsapp" inputmode="tel" maxlength="30" placeholder="+509 0000 0000"></label>
+        <label class="wide"><input type="checkbox" name="contact_available"> Disponib pou kliyan kontakte sou WhatsApp</label>
         <label class="wide">Modpas inisyal (omwen 10 karaktè)
           <input type="password" name="password" required minlength="10" autocomplete="new-password">
         </label>
@@ -448,6 +452,8 @@
               <label>Non konplè <input name="full_name" required maxlength="120" value="{{ person.full_name }}"></label>
               <label>Non itilizatè / imel <input name="username" required maxlength="60" value="{{ person.username }}"></label>
               <label class="wide">Depatman / responsablite <input name="department" maxlength="80" value="{{ person.department }}"></label>
+              <label>WhatsApp ajan an <input name="whatsapp" inputmode="tel" maxlength="30" value="{{ person.whatsapp or '' }}" placeholder="+509 0000 0000"></label>
+              <label class="wide"><input type="checkbox" name="contact_available" {% if person.contact_available %}checked{% endif %}> Disponib pou kliyan kontakte sou WhatsApp</label>
             </div>
             <button class="admin-secondary" type="submit">Anrejistre chanjman yo</button>
           </form>
