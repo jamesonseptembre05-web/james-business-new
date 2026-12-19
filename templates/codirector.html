@@ -122,7 +122,8 @@
       <article class="admin-order">
         <div class="admin-order-head"><h3>{{ report.task_title }}</h3><small>{{ report.created_at }}</small></div>
         <p><b>Anplwaye:</b> {{ report.employee_name }} · <b>Depatman:</b> {{ report.employee_department }}</p>
-        <p>{{ report.report }}</p>
+        <p>{{ report.report.split('\\n\\n[PRÈV-JB:')[0] }}</p>
+        {% if '[PRÈV-JB:' in report.report %}<p><a href="{{ url_for('staff_task_report_evidence', report_id=report.id) }}" target="_blank" rel="noopener">Gade foto prèv la</a></p>{% endif %}
       </article>
       {% else %}<p class="admin-empty">Poko gen rapò anplwaye.</p>{% endfor %}
     </div>
