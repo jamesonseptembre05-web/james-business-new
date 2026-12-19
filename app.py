@@ -893,6 +893,7 @@ def init_db():
             );
             """)
             add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
+            add_column(c, "products", "price_currency", "TEXT NOT NULL DEFAULT 'GDS'")
             add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
             add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
             add_column(c, "orders", "color", "TEXT DEFAULT ''")
@@ -3797,9 +3798,12 @@ def save_product():
         flash("Non pwodwi a obligatwa.", "error")
         return redirect(url_for("admin"))
     try:
-        price = max(0, int(request.form.get("price", "0")))
+        price = max(0, float(request.form.get("price", "0")))
     except ValueError:
         price = 0
+    price_currency = request.form.get("price_currency", "GDS").upper()
+    if price_currency not in ("GDS", "USD"):
+        price_currency = "GDS"
     try:
         stock = max(0, int(request.form.get("stock", "0")))
     except ValueError:
@@ -3817,14 +3821,15 @@ def save_product():
     with connect() as c:
         result = c.execute("""
             INSERT INTO products
-            (name, category, description, price, stock, image, visible, price_visible)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+            (name, category, description, price, stock, image, visible, price_visible, price_currency)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
             RETURNING id
         """, (
             name, request.form.get("category", "")[:80],
             request.form.get("description", "")[:1000],
             price, stock, image,
             1 if request.form.get("price_visible") == "on" else 0,
+            price_currency,
         ))
         try:
             save_product_media(c, result.fetchone()[0])
@@ -3844,9 +3849,12 @@ def edit_product(pid):
         flash("Non pwodwi a obligatwa.", "error")
         return redirect(url_for("admin"))
     try:
-        price = max(0, int(request.form.get("price", "0")))
+        price = max(0, float(request.form.get("price", "0")))
     except ValueError:
         price = 0
+    price_currency = request.form.get("price_currency", "GDS").upper()
+    if price_currency not in ("GDS", "USD"):
+        price_currency = "GDS"
     try:
         stock = max(0, int(request.form.get("stock", "0")))
     except ValueError:
@@ -3868,14 +3876,14 @@ def edit_product(pid):
             return redirect(url_for("admin"))
         c.execute("""
             UPDATE products
-            SET name=?, category=?, description=?, price=?, stock=?, image=?, price_visible=?
+            SET name=?, category=?, description=?, price=?, stock=?, image=?, price_visible=?, price_currency=?
             WHERE id=?
         """, (
             name, request.form.get("category", "")[:80],
             request.form.get("description", "")[:1000],
             price, stock, image,
             1 if request.form.get("price_visible") == "on" else 0,
-            pid,
+            price_currency, pid,
         ))
         try:
             save_product_media(c, pid)
