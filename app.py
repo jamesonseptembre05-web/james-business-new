@@ -3980,7 +3980,11 @@ def manifest():
         "display": "standalone",
         "background_color": "#f4f7fb",
         "theme_color": "#071b36",
-        "icons": [{"src": "/static/james-business-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}],
+        "icons": [
+            {"src": "/static/james-business-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+            {"src": "/static/james-business-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+            {"src": "/static/james-business-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+        ],
     }
 
 
