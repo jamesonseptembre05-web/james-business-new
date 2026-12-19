@@ -399,7 +399,7 @@
         <label>Fonksyon ak nivo aksè
           <select name="role" required>
             <option value="employee">Anplwaye</option>
-            <option value="manager">Responsab depatman</option>
+            <option value="manager">Responsab jeneral / Responsab depatman</option>
           </select>
         </label>
         <label>Depatman / responsablite <input name="department" maxlength="80" placeholder="Egzanp: Lavant, Livrezon, Kontablite"></label>
@@ -415,7 +415,7 @@
       <article class="admin-product">
         <div class="admin-product-summary">
           <h3>{{ person.full_name }}</h3>
-          <p>@{{ person.username }} · {% if person.role == 'manager' %}Responsab depatman{% else %}Anplwaye{% endif %}</p>
+          <p>@{{ person.username }} · {% if person.role == 'manager' %}Responsab jeneral / Responsab depatman{% else %}Anplwaye{% endif %}</p>
           <p>Responsablite: {{ person.department }}</p>
           <p><b>Dènye chanjman modpas:</b> {{ person.password_changed_at or 'Pa anrejistre' }}</p>
           <span class="status-chip {% if person.active %}is-visible{% else %}is-hidden{% endif %}">{% if person.active %}Kont aktif{% else %}Aksè revoke{% endif %}</span>
