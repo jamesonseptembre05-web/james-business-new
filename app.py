@@ -3768,7 +3768,7 @@ def health():
     required_tables = (
         "products", "special_gallery", "product_media", "orders",
         "settings", "team_members", "staff_accounts", "staff_tasks",
-        "staff_notifications",
+        "staff_notifications", "staff_task_reports",
     )
     try:
         with connect() as c:
