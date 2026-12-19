@@ -2281,7 +2281,7 @@ def login():
                     "employee_login" if employee_login_mode else
                     "manager_login"
                 ))
-            if account["role"] in ("codirector", "employee", "manager") and not expected_role:
+            if account["role"] in ("codirector", "employee", "manager") and not expected_roles:
                 target = {
                     "codirector": "codirector_login",
                     "employee": "employee_login",
