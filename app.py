@@ -86,10 +86,12 @@ def handle_csrf_error(error):
         flash("Sesyon administrasyon an ekspire oswa fòm nan pa ajou. Rafrechi paj Admin lan, konekte ankò si sa nesesè, epi rekòmanse aksyon an.", "error")
         return redirect(url_for("admin"))
     return "Demann lan pa valab. Rafrechi paj la epi eseye ankò.", 400
+_rate_limit_storage_uri = os.environ.get("RATELIMIT_STORAGE_URI", "memory://").strip() or "memory://"
 limiter = Limiter(
     get_remote_address,
     app=app,
-    storage_uri=os.environ.get("RATELIMIT_STORAGE_URI", "memory://"),
+    storage_uri=_rate_limit_storage_uri,
+    strategy="fixed-window",
     default_limits=["200 per day", "50 per hour"],
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
