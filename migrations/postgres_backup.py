@@ -28,6 +28,7 @@ TABLE_ORDER = (
     "staff_accounts",
     "staff_tasks",
     "staff_notifications",
+    "staff_task_reports",
 )
 IDENTITY_TABLES = tuple(table for table in TABLE_ORDER if table != "settings")
 
@@ -41,7 +42,7 @@ def _canonical_json(value) -> bytes:
 def build_backup_document(rows_by_table, created_at=None) -> bytes:
     """Build a deterministic JSON document and per-table SHA-256 checksums."""
     if set(rows_by_table) != set(TABLE_ORDER):
-        raise ValueError("Backup must contain exactly the nine application tables.")
+        raise ValueError("Backup must contain exactly the ten application tables.")
 
     tables = {}
     for table in TABLE_ORDER:
@@ -136,7 +137,7 @@ def validate_backup_document(data: bytes) -> dict:
 
 
 def export_postgres_backup(connection, created_at=None) -> bytes:
-    """Read all nine tables and return a checksummed JSON backup."""
+    """Read all ten tables and return a checksummed JSON backup."""
     from psycopg import sql
 
     rows_by_table = {}

@@ -35,6 +35,7 @@ TABLES = (
     "staff_accounts",
     "staff_tasks",
     "staff_notifications",
+    "staff_task_reports",
 )
 IDENTITY_TABLES = tuple(t for t in TABLES if t != "settings")
 

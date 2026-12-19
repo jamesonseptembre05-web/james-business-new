@@ -48,6 +48,9 @@ EXPECTED_COLUMNS = {
     "staff_notifications": (
         "id", "staff_id", "message", "task_id", "created_at",
     ),
+    "staff_task_reports": (
+        "id", "task_id", "staff_id", "report", "created_at",
+    ),
 }
 
 
