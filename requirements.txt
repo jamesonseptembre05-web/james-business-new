@@ -3,4 +3,4 @@ Flask-WTF==1.2.2
 Flask-Limiter==3.12
 gunicorn==23.0.0
 psycopg[binary]>=3.2,<4
-cryptography==51.0.1
+cryptography==51.0.1\npywebpush==2.0.3\n
