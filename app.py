@@ -2808,7 +2808,7 @@ def staff_task_report_evidence(report_id):
         abort(403)
     if role == "manager" and report_row["department"] != session.get("department"):
         abort(403)
-    match = re.search(r"\\[PRÈV-JB:(private-supabase:payments/[^\\]]+)\\]$", report_row["report"])
+    match = re.search(r"\[PRÈV-JB:(private-supabase:payments/[^\]]+)\]$", report_row["report"])
     if not match:
         abort(404)
     try:
