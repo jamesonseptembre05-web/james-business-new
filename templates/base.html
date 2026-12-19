@@ -22,6 +22,9 @@
 
 <body>
 <header class="top">
+  {% if request.path != '/' %}
+  <button type="button" class="jb-back-button" aria-label="Retounen" title="Retounen" onclick="(function(){if(document.referrer && new URL(document.referrer).origin===location.origin && history.length>1){history.back();}else{location.href='/';}})()" style="display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;margin-right:8px;border:1px solid #d7e1e8;border-radius:50%;background:#fff;color:#071b36;font-size:19px;line-height:1;cursor:pointer" >‹</button>
+  {% endif %}
   <a class="brand" href="/">
     <span class="mark">JB</span>
     <span>
