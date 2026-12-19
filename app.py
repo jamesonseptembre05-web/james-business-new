@@ -2497,9 +2497,12 @@ def codirector_dashboard():
             WHERE staff_accounts.role='employee'
             ORDER BY staff_task_reports.id DESC LIMIT 150
         """).fetchall()
+        codirector_photos = c.execute(
+            "SELECT * FROM special_gallery WHERE category='codirector' ORDER BY id DESC"
+        ).fetchall()
     return render_template("codirector.html", tasks=tasks, notifications=notifications,
                            oversight_staff=oversight_staff, oversight_tasks=oversight_tasks,
-                           reports=reports)
+                           reports=reports, codirector_photos=codirector_photos)
 
 
 @app.post("/ko-direktris/photos")
