@@ -114,6 +114,21 @@
   </section>
 
   <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">RAPÒ EKIP LA</span><h2>Rapò anplwaye tout depatman yo</h2>
+      <p>Ko-direktris la ka konsilte rapò anplwaye yo nan tout depatman.</p></div>
+      <span class="admin-count">{{ reports|length }} rapò</span></div>
+    <div class="admin-order-list">
+      {% for report in reports %}
+      <article class="admin-order">
+        <div class="admin-order-head"><h3>{{ report.task_title }}</h3><small>{{ report.created_at }}</small></div>
+        <p><b>Anplwaye:</b> {{ report.employee_name }} · <b>Depatman:</b> {{ report.employee_department }}</p>
+        <p>{{ report.report }}</p>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen rapò anplwaye.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="admin-section">
     <div class="admin-section-head">
       <div><span class="eyebrow">NOTIFIKASYON</span><h2>Mesaj travay</h2>
         <p>Notifikasyon ki asosye ak kont ou.</p></div>
