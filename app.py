@@ -2110,7 +2110,9 @@ def cart_checkout():
         whatsapp = request.form.get("whatsapp", "").strip()[:40]
         if request.form.get("whatsapp_same") == "on":
             whatsapp = phone
-        address = request.form.get("address", "").strip()[:300]
+        locality = request.form.get("locality", "").strip()[:120]
+        address_detail = request.form.get("address_detail", "").strip()[:300]
+        address = f"{locality} — {address_detail}" if locality and address_detail else ""
         method = request.form.get("method", "").strip()
         reference = request.form.get("reference", "").strip()[:100]
         payer_name = request.form.get("payer_name", "").strip()[:100]
@@ -2197,7 +2199,9 @@ def order(product_id):
     if request.method == "POST":
         customer = request.form.get("customer", "").strip()[:100]
         phone = request.form.get("phone", "").strip()[:40]
-        address = request.form.get("address", "").strip()[:300]
+        locality = request.form.get("locality", "").strip()[:120]
+        address_detail = request.form.get("address_detail", "").strip()[:300]
+        address = f"{locality} — {address_detail}" if locality and address_detail else ""
         color = request.form.get("color", "").strip()[:80]
         customer_message = request.form.get("customer_message", "").strip()[:1000]
         method = request.form.get("method", "").strip()
