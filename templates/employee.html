@@ -59,8 +59,29 @@
           </label>
           <button class="admin-submit" type="submit">Mete travay la ajou</button>
         </form>
+        <form class="admin-form compact" method="POST" action="{{ url_for('employee_submit_task_report', task_id=task.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Voye rapò sou travay sa a
+            <textarea name="report" rows="3" maxlength="2000" required placeholder="Eksplike sa ou deja fè, sa ki rete, oswa difikilte ou rankontre..."></textarea>
+          </label>
+          <button class="admin-secondary" type="submit">Voye rapò bay responsab yo</button>
+        </form>
       </article>
       {% else %}<p class="admin-empty">Ou poko resevwa okenn travay. Kontakte responsab ou.</p>{% endfor %}
+    </div>
+  </section>
+  <section class="admin-section">
+    <div class="admin-section-head"><div><span class="eyebrow">RAPÒ MWEN</span><h2>Istwa rapò mwen yo</h2>
+      <p>Tout rapò ou te voye sou travay ou yo rete disponib isit la.</p></div>
+      <span class="admin-count">{{ reports|length }} rapò</span></div>
+    <div class="admin-order-list">
+      {% for report in reports %}
+      <article class="admin-order">
+        <h3>{{ report.task_title }}</h3>
+        <p>{{ report.report }}</p>
+        <small>{{ report.created_at }}</small>
+      </article>
+      {% else %}<p class="admin-empty">Ou poko voye okenn rapò.</p>{% endfor %}
     </div>
   </section>
 </section>
