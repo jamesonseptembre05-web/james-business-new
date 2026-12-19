@@ -78,6 +78,10 @@ def validate(path: Path) -> dict[str, int]:
                 row[1] for row in db.execute(f'PRAGMA table_info("{table}")')
             )
             missing = set(expected) - set(actual)
+            # Older encrypted backups predate the optional agent contact fields;
+            # the application startup migration adds them after a restore.
+            if table == "staff_accounts":
+                missing -= {"whatsapp", "contact_available"}
             unexpected = set(actual) - set(expected)
             if missing or unexpected:
                 details = []
