@@ -8,7 +8,7 @@
       <h1>Byenveni, {{ current_name }}</h1>
       <p>Kont ou konekte kòm anplwaye. Responsablite ou: {{ session.get('department', 'Jeneral') }}.</p>
     </div>
-    <a class="btn" href="{{ url_for('logout') }}">Dekonekte</a>
+    <a class="btn" href="{{ url_for('employee_logout') }}">Dekonekte</a>
   </div>
   <section class="admin-section">
     <div class="admin-section-head"><div><span class="eyebrow">SEKIRITE KONT</span><h2>Chanje modpas mwen</h2>
