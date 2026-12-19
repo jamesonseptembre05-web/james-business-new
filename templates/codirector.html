@@ -19,6 +19,44 @@
     </div>
   </section>
 
+  <section class="admin-section" id="foto-mwen">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">ESPAS FOTO MWEN</span><h2>Ajoute ak jere foto mwen</h2>
+        <p>Ou ka pibliye foto nan galri espesyal JAMES BUSINESS epi retire foto ou ajoute yo nenpòt lè.</p></div>
+      <span class="admin-count">{{ codirector_photos|length }} foto</span>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('codirector_add_photo') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-fields">
+        <label>Tit foto a <input name="title" maxlength="140" required placeholder="Bay foto a yon tit"></label>
+        <label>Dat (si genyen) <input type="date" name="event_date"></label>
+        <label class="wide">Deskripsyon (opsyonèl) <textarea name="description" maxlength="1200" rows="3" placeholder="Ajoute yon ti deskripsyon..."></textarea></label>
+        <label class="wide">Chwazi foto (JPG, PNG oswa WEBP; maksimòm 5 MB)
+          <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+        </label>
+      </div>
+      <button class="admin-submit" type="submit">+ Pibliye foto</button>
+    </form>
+    <div class="admin-product-list">
+      {% for photo in codirector_photos %}
+      <article class="admin-product">
+        <div class="admin-product-top">
+          <img class="admin-product-image" src="{{ image_url(photo.image) }}" alt="{{ photo.title }}">
+          <div class="admin-product-summary"><h3>{{ photo.title }}</h3>
+            <p>{{ photo.description or '' }}</p><small>{{ photo.event_date or '' }}</small>
+          </div>
+        </div>
+        <form method="POST" action="{{ url_for('codirector_delete_photo', item_id=photo.id) }}" onsubmit="return confirm('Ou sèten ou vle retire foto sa a?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="admin-danger" type="submit">Retire foto sa a</button>
+        </form>
+      </article>
+      {% else %}
+      <p class="admin-empty">Ou poko ajoute foto nan espas sa a.</p>
+      {% endfor %}
+    </div>
+  </section>
+
   <section class="admin-section">
     <div class="admin-section-head">
       <div><span class="eyebrow">TRAVAY MWEN</span><h2>Travay yo ba ou</h2>
