@@ -21,7 +21,13 @@
     {% endif %}
   </section>
   <div class="contact-grid">
-    <section class="contact-card"><b>{{ t('phone_whatsapp') }}</b><p>+509 {{ biz.get('whatsapp','4782 71 34') }}</p><a class="btn" href="https://wa.me/509{{ biz.get('whatsapp','4782 71 34').replace(' ','').replace('-','') }}" target="_blank" rel="noopener">{{ t('write_whatsapp') }} ↗</a></section>
+    {% for key, label in [('whatsapp','WhatsApp 1'),('whatsapp_2','WhatsApp 2'),('whatsapp_3','WhatsApp 3')] %}
+    {% set raw_number = biz.get(key, '4782 71 34' if key == 'whatsapp' else '') %}
+    {% set digits = raw_number|replace('+','')|replace(' ','')|replace('-','')|replace('(','')|replace(')','') %}
+    {% if digits %}
+    <section class="contact-card"><b>{{ label }}</b><p>{{ raw_number }}</p><a class="btn" href="https://wa.me/{{ digits if digits.startswith('509') else '509' ~ digits }}" target="_blank" rel="noopener">{{ t('write_whatsapp') }} ↗</a></section>
+    {% endif %}
+    {% endfor %}
     <section class="contact-card"><b>{{ t('address_label') }}</b><p>{{ display_text(biz.get('address') or t('default_business_address')) }}</p></section>
     <section class="contact-card"><b>MonCash</b><p>{{ biz.get('moncash','4782 71 34') }}<br>{{ t('footer_account') }}: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
     <section class="contact-card"><b>NatCash</b><p>{{ biz.get('natcash','3369 99 16') }}<br>{{ t('footer_account') }}: {{ biz.get('account_name','Septembre Jameson') }}</p></section>
