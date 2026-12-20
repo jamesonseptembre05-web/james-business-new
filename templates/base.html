@@ -52,18 +52,6 @@
       <a href="{{ url_for('team') }}">{{ t("team") }}</a>
       <a href="{{ url_for('special_gallery') }}">{{ t('special_gallery') }}</a>
       <a href="{{ url_for('contact') }}">{{ t("contact") }}</a>
-      {% if admin_logged %}
-        {% if current_role == "owner" %}
-          <a href="{{ url_for('admin') }}" style="font-weight:800;color:#168653">↩ Espas Administratè mwen</a>
-        {% elif current_role == "codirector" %}
-          <a href="{{ url_for('codirector_dashboard') }}" style="font-weight:800;color:#168653">↩ Espas Ko-direktris mwen</a>
-        {% elif current_role == "manager" %}
-          <a href="{{ url_for('manager_dashboard') }}" style="font-weight:800;color:#168653">↩ Espas Responsab mwen</a>
-        {% elif current_role == "employee" %}
-          <a href="{{ url_for('employee_dashboard') }}" style="font-weight:800;color:#168653">↩ Espas Travay mwen</a>
-        {% endif %}
-        <a href="/logout">{{ t("logout") }}</a>
-      {% endif %}
     </nav>
   </details>
 </header>
