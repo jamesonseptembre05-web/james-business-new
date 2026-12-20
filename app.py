@@ -894,6 +894,7 @@ def init_db():
             """)
             add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
             add_column(c, "products", "price_currency", "TEXT NOT NULL DEFAULT 'GDS'")
+            add_column(c, "products", "approval_status", "TEXT NOT NULL DEFAULT 'approved'")
             add_column(c, "orders", "payment_status", "TEXT NOT NULL DEFAULT 'An atant'")
             add_column(c, "orders", "proof_image", "TEXT DEFAULT ''")
             add_column(c, "orders", "color", "TEXT DEFAULT ''")
@@ -2550,8 +2551,8 @@ def codirector_add_product():
     with connect() as c:
         result = c.execute("""
             INSERT INTO products
-            (name, category, description, price, stock, image, visible, price_visible, price_currency)
-            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+            (name, category, description, price, stock, image, visible, price_visible, price_currency, approval_status)
+            VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, 'pending')
             RETURNING id
         """, (
             name, request.form.get("category", "")[:80],
@@ -2566,7 +2567,8 @@ def codirector_add_product():
             c.rollback()
             flash(str(error), "error")
             return redirect(url_for("codirector_dashboard") + "#pwodwi")
-    flash("Nouvo pwodwi a ajoute. Ou ka verifye li nan lis pwodwi yo.", "success")
+    send_admin_push("Nouvo pwodwi pou verifye", f"{name} ap tann apwobasyon ou.", "/admin#apwobasyon")
+    flash("Pwodwi a voye bay administrasyon an. Li ap parèt sou sit la sèlman apre apwobasyon.", "success")
     return redirect(url_for("codirector_dashboard") + "#pwodwi")
 
 
@@ -3440,6 +3442,7 @@ def restore_storage_backup():
 def admin():
     with connect() as c:
         products = c.execute("SELECT * FROM products ORDER BY id DESC").fetchall()
+        pending_products = c.execute("SELECT * FROM products WHERE approval_status='pending' ORDER BY id DESC").fetchall()
         all_product_media = c.execute("SELECT * FROM product_media ORDER BY sort_order,id").fetchall()
         product_media_by_id = {}
         for media_item in all_product_media:
@@ -3475,7 +3478,7 @@ def admin():
                            members=members, staff=staff, active_staff=active_staff,
                            tasks=tasks, task_reports=task_reports, new_orders_count=new_orders_count,
                            product_media_by_id=product_media_by_id,
-                           special_items=special_items)
+                           special_items=special_items, pending_products=pending_products)
 
 
 @app.post("/admin/tasks")
@@ -3911,6 +3914,28 @@ def save_product():
             return redirect(url_for("admin") + "#ajoute")
     flash("Pwodwi ajoute. Ou ka verifye li nan lis pwodwi yo.", "success")
     return redirect(url_for("admin") + "#pwodwi")
+
+
+@app.post("/admin/product/<int:pid>/approve")
+@admin_required
+def approve_codirector_product(pid):
+    with connect() as c:
+        result = c.execute("UPDATE products SET approval_status='approved', visible=1 WHERE id=? AND approval_status='pending'", (pid,))
+        if not result.rowcount:
+            abort(404)
+    flash("Pwodwi a apwouve epi li pibliye sou sit la.", "success")
+    return redirect(url_for("admin") + "#apwobasyon")
+
+
+@app.post("/admin/product/<int:pid>/reject")
+@admin_required
+def reject_codirector_product(pid):
+    with connect() as c:
+        result = c.execute("UPDATE products SET approval_status='rejected', visible=0 WHERE id=? AND approval_status='pending'", (pid,))
+        if not result.rowcount:
+            abort(404)
+    flash("Pwodwi a pa apwouve. Li pap parèt sou sit la.", "success")
+    return redirect(url_for("admin") + "#apwobasyon")
 
 
 @app.post("/admin/product/<int:pid>/edit")
