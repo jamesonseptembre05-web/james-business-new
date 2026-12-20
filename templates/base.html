@@ -229,7 +229,10 @@ button.jb-is-loading .jb-loader{display:inline-block;vertical-align:middle;width
     progress.style.display='block';
     progress.style.width='65%';
   });
+  function closeSiteMenu(){const menu=document.querySelector('.site-menu');if(menu)menu.open=false;}
+  window.addEventListener('pagehide',closeSiteMenu);
   window.addEventListener('pageshow',function(){
+    closeSiteMenu();
     active=false;overlay.style.display='none';progress.style.display='none';progress.style.width='0';
     document.querySelectorAll('.jb-is-loading').forEach(function(button){
       button.disabled=false;button.classList.remove('jb-is-loading');button.removeAttribute('aria-busy');
