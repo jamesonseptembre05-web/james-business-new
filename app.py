@@ -2382,7 +2382,7 @@ def order(product_id):
 @app.route("/responsab/login", methods=["GET", "POST"], endpoint="manager_login")
 @app.route("/ko-direktris/login", methods=["GET", "POST"], endpoint="codirector_login")
 @app.route("/login", methods=["GET", "POST"])
-@limiter.limit("15 per 5 minutes")
+@limiter.limit("15 per 5 minutes", key_func=lambda: f"{get_remote_address()}:{request.path}")
 def login():
     codirector_login_mode = request.path.startswith("/ko-direktris/")
     employee_login_mode = request.path.startswith("/anplwaye/")
