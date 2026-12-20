@@ -1087,9 +1087,10 @@ def account_is_active():
         row = c.execute(
             "SELECT active, role, password_changed_at FROM staff_accounts WHERE id=?", (user_id,)
         ).fetchone()
+    # Normalize PostgreSQL datetime and signed-cookie string values before comparing.
     active = bool(
         row and row["active"] and row["role"] == session.get("role")
-        and row["password_changed_at"] == session.get("password_changed_at")
+        and str(row["password_changed_at"]) == str(session.get("password_changed_at"))
     )
     if active:
         session["last_activity_at"] = now
