@@ -60,6 +60,7 @@
   {% endif %}
 
   <nav class="admin-tabs" aria-label="Seksyon administrasyon">
+    {% if current_role == 'owner' %}<a href="#apwobasyon">Pwodwi pou apwouve {% if pending_products %}<span class="status-chip">{{ pending_products|length }}</span>{% endif %}</a>{% endif %}
     <a href="#ajoute">Ajoute pwodwi</a>
     <a href="#pwodwi">Pwodwi yo</a>
     <a href="#ekip">Ekip nou</a>
@@ -69,6 +70,17 @@
     <a href="#koman">Kòmann ak peman {% if new_orders_count %}<span class="status-chip">{{ new_orders_count }} nouvo</span>{% endif %}</a>
     <a href="#biznis">Enfòmasyon biznis</a>
   </nav>
+
+  {% if current_role == 'owner' %}
+  <section class="admin-section" id="apwobasyon">
+    <div class="admin-section-head"><div><span class="eyebrow">KONTWÒL PIBLIKASYON</span><h2>Pwodwi ko-direktris la voye pou apwobasyon</h2><p>Verifye enfòmasyon yo. Se ou menm sèlman ki ka pibliye pwodwi sa yo.</p></div><span class="admin-count">{{ pending_products|length }} an atant</span></div>
+    {% for product in pending_products %}
+    <article class="admin-product"><div class="admin-product-top">{% if product.image %}<img class="admin-product-image" src="{{ image_url(product.image) }}" alt="{{ product.name }}">{% endif %}<div class="admin-product-summary"><h3>{{ product.name }}</h3><p>{{ product.category or 'San kategori' }} · {{ "{:,.2f}".format(product.price).rstrip("0").rstrip(".") if product.price_currency == "USD" else "{:,.0f}".format(product.price) }} {{ product.price_currency or "GDS" }}</p><p>{{ product.description or 'Pa gen deskripsyon.' }}</p><small>Stok: {{ product.stock }}</small></div></div>
+      <div class="admin-actions"><form method="POST" action="{{ url_for('approve_codirector_product', pid=product.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="admin-submit" type="submit">Verifye epi aksepte / Pibliye</button></form>
+      <form method="POST" action="{{ url_for('reject_codirector_product', pid=product.id) }}" onsubmit="return confirm('Ou sèten ou pa apwouve pwodwi sa a?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="admin-secondary" type="submit">Refize</button></form></div></article>
+    {% else %}<p class="admin-empty">Pa gen nouvo pwodwi k ap tann apwobasyon.</p>{% endfor %}
+  </section>
+  {% endif %}
 
   <section class="admin-section" id="ajoute">
     <div class="admin-section-head">
@@ -666,8 +678,8 @@
         <label>Slogan <input name="slogan" value="{{ biz.get('slogan','La puissance au service de votre récolte') }}" maxlength="250"></label>
         <label>Adrès <input name="address" value="{{ biz.get('address','Delmas 33, toupre Hôpital La Paix') }}" maxlength="250"></label>
         <label>WhatsApp ekip — nimewo 1 <input name="whatsapp" value="{{ biz.get('whatsapp','4782 71 34') }}" maxlength="40" placeholder="+509 0000 0000"></label>
-        <label>WhatsApp ekip — nimewo 2 <input name="whatsapp_2" value="{{ biz.get('whatsapp_2','') }}" maxlength="40" placeholder="+509 0000 0000"></label>
-        <label>WhatsApp ekip — nimewo 3 <input name="whatsapp_3" value="{{ biz.get('whatsapp_3','') }}" maxlength="40" placeholder="+509 0000 0000"></label>
+        <label>WhatsApp ekip — nimewo 2 <input name="whatsapp_2" value="{{ biz.get('whatsapp_2','+509 3369 99 16') }}" maxlength="40" placeholder="+509 3369 99 16"></label>
+        <label>WhatsApp ekip — nimewo 3 <input name="whatsapp_3" value="{{ biz.get('whatsapp_3','+509 5659 71 18') }}" maxlength="40" placeholder="+509 5659 71 18"></label>
         <label>MonCash <input name="moncash" value="{{ biz.get('moncash','4782 71 34') }}" maxlength="250"></label>
         <label>NatCash <input name="natcash" value="{{ biz.get('natcash','3369 99 16') }}" maxlength="250"></label>
         <label>Non sou kont yo <input name="account_name" value="{{ biz.get('account_name','Septembre Jameson') }}" maxlength="250"></label>
