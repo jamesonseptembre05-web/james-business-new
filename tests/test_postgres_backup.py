@@ -76,7 +76,9 @@ class PostgresBackupDocumentTests(unittest.TestCase):
         document = json.loads(encoded)
         document["tables"]["products"]["rows"].append({
             "id": 1, "name": "Tampered", "category": "", "description": "",
-            "price": 1, "stock": 1, "image": "", "visible": 1, "price_visible": 1,
+            "price": 1, "stock": 1, "image": "", "visible": 1,
+            "price_visible": 1, "price_currency": "GDS",
+            "approval_status": "approved",
         })
         document["tables"]["products"]["row_count"] = 1
         with self.assertRaisesRegex(ValueError, "checksum"):
