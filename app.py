@@ -1231,9 +1231,17 @@ def save_image(file, folder="misc"):
             data, name, file.mimetype or "application/octet-stream"
         )
 
-    supabase_url = os.environ.get("SUPABASE_URL", "").rstrip("/")
-    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-    bucket = os.environ.get("SUPABASE_BUCKET", "")
+    # Public business photos must live in Supabase, not Render's temporary
+    # filesystem. Use this project's known URL/bucket if optional values are blank.
+    supabase_url = (os.environ.get(
+        "SUPABASE_URL", "https://bqvgdibcrfckupqcsbvu.supabase.co"
+    ).strip() or "https://bqvgdibcrfckupqcsbvu.supabase.co").rstrip("/")
+    supabase_key = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+    bucket = (os.environ.get("SUPABASE_BUCKET", "").strip() or "james-business-photos")
+    if not supabase_key and folder in {"products", "special-gallery", "team"}:
+        raise ValueError(
+            "Depo foto Supabase la pa konekte sou Render. Verifye SUPABASE_SERVICE_ROLE_KEY."
+        )
     if supabase_url and supabase_key and bucket:
         object_path = f"{folder}/{name}"
         endpoint = f"{supabase_url}/storage/v1/object/{bucket}/{object_path}"
