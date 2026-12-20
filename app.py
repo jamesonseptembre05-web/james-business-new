@@ -1910,9 +1910,7 @@ def set_language(language):
 @app.get("/")
 @limiter.exempt
 def home():
-    # Lè ko-direktè a peze logo oswa retounen nan akèy, mennen l nan espas travay li.
-    if session.get("admin") and session.get("role") == "codirector":
-        return redirect(url_for("codirector_dashboard"))
+    # Akèy dwe rete aksesib pou tout wòl; lyen prive retou yo nan meni an.
     with connect() as c:
         featured = c.execute(
             "SELECT * FROM products WHERE visible=1 ORDER BY id DESC LIMIT 3"
