@@ -2510,9 +2510,64 @@ def codirector_dashboard():
         codirector_photos = c.execute(
             "SELECT * FROM special_gallery WHERE category='codirector' ORDER BY id DESC"
         ).fetchall()
+        products = c.execute(
+            "SELECT id, name, category, price, price_currency, visible FROM products ORDER BY id DESC LIMIT 30"
+        ).fetchall()
     return render_template("codirector.html", tasks=tasks, notifications=notifications,
                            oversight_staff=oversight_staff, oversight_tasks=oversight_tasks,
-                           reports=reports, codirector_photos=codirector_photos)
+                           reports=reports, codirector_photos=codirector_photos,
+                           products=products)
+
+
+@app.post("/ko-direktris/product")
+@codirector_required
+def codirector_add_product():
+    name = request.form.get("name", "").strip()[:120]
+    if not name:
+        flash("Non pwodwi a obligatwa.", "error")
+        return redirect(url_for("codirector_dashboard") + "#pwodwi")
+    try:
+        price = max(0, float(request.form.get("price", "0")))
+    except (TypeError, ValueError):
+        price = 0
+    price_currency = request.form.get("price_currency", "GDS").upper()
+    if price_currency not in ("GDS", "USD"):
+        price_currency = "GDS"
+    try:
+        stock = max(0, int(request.form.get("stock", "0")))
+    except (TypeError, ValueError):
+        stock = 0
+    image_file = request.files.get("image")
+    upload_error = check_image_upload(image_file)
+    if upload_error:
+        flash(upload_error, "error")
+        return redirect(url_for("codirector_dashboard") + "#pwodwi")
+    try:
+        image = save_image(image_file, "products")
+    except ValueError as error:
+        flash(str(error), "error")
+        return redirect(url_for("codirector_dashboard") + "#pwodwi")
+    with connect() as c:
+        result = c.execute("""
+            INSERT INTO products
+            (name, category, description, price, stock, image, visible, price_visible, price_currency)
+            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)
+            RETURNING id
+        """, (
+            name, request.form.get("category", "")[:80],
+            request.form.get("description", "")[:1000],
+            price, stock, image,
+            1 if request.form.get("price_visible") == "on" else 0,
+            price_currency,
+        ))
+        try:
+            save_product_media(c, result.fetchone()[0])
+        except ValueError as error:
+            c.rollback()
+            flash(str(error), "error")
+            return redirect(url_for("codirector_dashboard") + "#pwodwi")
+    flash("Nouvo pwodwi a ajoute. Ou ka verifye li nan lis pwodwi yo.", "success")
+    return redirect(url_for("codirector_dashboard") + "#pwodwi")
 
 
 @app.post("/ko-direktris/photos")
@@ -4047,7 +4102,7 @@ def order_status(oid):
 @admin_required
 def save_settings():
     allowed = {
-        "business_name", "slogan", "address", "whatsapp",
+        "business_name", "slogan", "address", "whatsapp", "whatsapp_2", "whatsapp_3",
         "moncash", "natcash", "account_name", "special_offer",
     }
     image_file = request.files.get("special_offer_image")
