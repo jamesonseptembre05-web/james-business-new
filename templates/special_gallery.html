@@ -13,7 +13,7 @@
       <div><span class="eyebrow">{{ t('special_memories') }}</span><h2>{{ section.label }}</h2></div>
     </div>
     <div class="special-gallery-grid">
-      {% for item in section.items %}
+      {% for item in section['items'] %}
       <article class="special-gallery-card {% if item.is_featured %}is-featured{% endif %}">
         <img src="{{ image_url(item.image) }}" alt="{{ item.title }}">
         <div class="special-gallery-copy">
