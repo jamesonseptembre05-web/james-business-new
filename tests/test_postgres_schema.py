@@ -89,7 +89,7 @@ class PostgresSchemaSafetyTests(unittest.TestCase):
         app_source = (ROOT / "app.py").read_text(encoding="utf-8")
         self.assertNotIn("last_insert_rowid()", app_source)
         self.assertNotIn(".lastrowid", app_source)
-        self.assertEqual(len(re.findall(r"\bRETURNING\s+id\b", app_source, re.I)), 6)
+        self.assertEqual(len(re.findall(r"\bRETURNING\s+id\b", app_source, re.I)), 7)
         self.assertEqual(len(re.findall(r"order_id\s*=\s*order_result\.fetchone\(\)\[0\]", app_source)), 2)
         self.assertEqual(len(re.findall(r"task_id\s*=\s*task_result\.fetchone\(\)\[0\]", app_source)), 2)
 
