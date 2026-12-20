@@ -182,6 +182,77 @@ if ('serviceWorker' in navigator) {
   }, { once: true });
 }
 </script>
+
+<style id="jb-global-loading-style">
+#jb-page-progress{position:fixed;z-index:20000;top:0;left:0;width:0;height:4px;background:#32a36b;box-shadow:0 0 9px #32a36b88;transition:width .25s ease;display:none}
+#jb-loading-screen{position:fixed;inset:0;z-index:19999;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(7,27,54,.28);backdrop-filter:blur(2px)}
+#jb-loading-screen .jb-loading-card{display:flex;align-items:center;gap:13px;max-width:90vw;padding:17px 21px;border:1px solid #dbe5ed;border-radius:16px;background:#fff;color:#071b36;box-shadow:0 12px 38px #071b3640;font:700 15px system-ui}
+.jb-loader{width:25px;height:25px;flex:0 0 25px;border:3px solid #dce8e1;border-top-color:#168653;border-radius:50%;animation:jbspin .75s linear infinite}
+@keyframes jbspin{to{transform:rotate(360deg)}}
+button.jb-is-loading{opacity:.82!important;cursor:wait!important}
+button.jb-is-loading .jb-loader{display:inline-block;vertical-align:middle;width:16px;height:16px;min-width:16px;border-width:2px;margin-right:8px}
+</style>
+<div id="jb-page-progress" aria-hidden="true"></div>
+<div id="jb-loading-screen" role="status" aria-live="polite" aria-label="Sit la ap travay">
+  <div class="jb-loading-card"><span class="jb-loader" aria-hidden="true"></span><span id="jb-loading-message">Tanpri tann… sit la ap travay.</span></div>
+</div>
+<script>
+(function(){
+  const overlay=document.getElementById('jb-loading-screen');
+  const message=document.getElementById('jb-loading-message');
+  const progress=document.getElementById('jb-page-progress');
+  if(!overlay||!message||!progress)return;
+  let active=false;
+  function start(text,button){
+    if(active)return;
+    active=true;
+    message.textContent=text||'Tanpri tann… sit la ap travay.';
+    overlay.style.display='flex';
+    progress.style.display='block';
+    progress.style.width='72%';
+    if(button){
+      button.classList.add('jb-is-loading');
+      button.disabled=true;
+      button.setAttribute('aria-busy','true');
+      if(button.tagName==='INPUT'){button.dataset.jbOldValue=button.value;button.value='Ap travay…';}
+      else{
+        button.dataset.jbOldHtml=button.innerHTML;
+        button.innerHTML='<span class="jb-loader" aria-hidden="true"></span>Ap travay…';
+      }
+    }
+  }
+  document.addEventListener('submit',function(event){
+    const form=event.target;
+    if(!(form instanceof HTMLFormElement)||event.defaultPrevented)return;
+    if((form.method||'get').toLowerCase()==='get')return;
+    if(form.dataset.jbSubmitting==='1'){event.preventDefault();return;}
+    form.dataset.jbSubmitting='1';
+    const submitter=event.submitter||form.querySelector('button[type="submit"],button:not([type]),input[type="submit"]');
+    start('Tanpri tann… n ap anrejistre chanjman ou yo.',submitter);
+  });
+  document.addEventListener('click',function(event){
+    const link=event.target.closest&&event.target.closest('a[href]');
+    if(!link||event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    if(link.target==='_blank'||link.hasAttribute('download'))return;
+    const href=link.getAttribute('href')||'';
+    if(!href||href.startsWith('#')||href.startsWith('javascript:'))return;
+    let url;try{url=new URL(link.href,location.href);}catch(e){return;}
+    if(url.origin!==location.origin||url.href===location.href)return;
+    progress.style.display='block';
+    progress.style.width='65%';
+  });
+  window.addEventListener('pageshow',function(){
+    active=false;overlay.style.display='none';progress.style.display='none';progress.style.width='0';
+    document.querySelectorAll('.jb-is-loading').forEach(function(button){
+      button.disabled=false;button.classList.remove('jb-is-loading');button.removeAttribute('aria-busy');
+      if(button.dataset.jbOldHtml){button.innerHTML=button.dataset.jbOldHtml;delete button.dataset.jbOldHtml;}
+      if(button.dataset.jbOldValue){button.value=button.dataset.jbOldValue;delete button.dataset.jbOldValue;}
+    });
+    document.querySelectorAll('form[data-jb-submitting="1"]').forEach(function(form){delete form.dataset.jbSubmitting;});
+  });
+})();
+</script>
+
 </body>
 
 {% if session.get('role') == 'owner' and admin_logged and request.path == '/admin' %}
