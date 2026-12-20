@@ -11,9 +11,18 @@
 </div>
 <script>
 (function () {
+  var splash = document.getElementById('jb-welcome-splash');
+  if (!splash) return;
+  try {
+    if (sessionStorage.getItem('jbWelcomeShown') === '1') {
+      splash.remove();
+      return;
+    }
+    sessionStorage.setItem('jbWelcomeShown', '1');
+  } catch (error) {
+    // If browser storage is unavailable, keep the normal one-time page display.
+  }
   function closeWelcomeSplash() {
-    var splash = document.getElementById('jb-welcome-splash');
-    if (!splash) return;
     window.setTimeout(function () {
       splash.style.opacity = '0';
       window.setTimeout(function () { splash.remove(); }, 600);
