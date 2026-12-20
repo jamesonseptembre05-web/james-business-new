@@ -19,7 +19,7 @@ from pathlib import Path
 EXPECTED_COLUMNS = {
     "products": (
         "id", "name", "category", "description", "price", "stock",
-        "image", "visible", "price_visible", "price_currency",
+        "image", "visible", "price_visible", "price_currency", "approval_status",
     ),
     "special_gallery": (
         "id", "category", "title", "description", "event_date", "image",
@@ -82,6 +82,8 @@ def validate(path: Path) -> dict[str, int]:
             # the application startup migration adds them after a restore.
             if table == "staff_accounts":
                 missing -= {"whatsapp", "contact_available"}
+            if table == "products":
+                missing -= {"approval_status"}
             unexpected = set(actual) - set(expected)
             if missing or unexpected:
                 details = []
