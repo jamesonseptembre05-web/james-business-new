@@ -27,6 +27,7 @@ class PostgresBackupDocumentTests(unittest.TestCase):
             "id": 4, "name": "Moulin 180", "category": "Moulin",
             "description": "Moulin agricole", "price": 14000, "stock": 2,
             "image": "photo.jpg", "visible": 1, "price_visible": 1,
+            "price_currency": "GDS", "approval_status": "approved",
         }]
         encoded = build_backup_document(rows)
         decoded = validate_backup_document(encoded)
