@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS products (
     stock BIGINT NOT NULL DEFAULT 0,
     image TEXT DEFAULT '',
     visible INTEGER DEFAULT 1,
-    price_visible INTEGER NOT NULL DEFAULT 1
+    price_visible INTEGER NOT NULL DEFAULT 1,
+    price_currency TEXT NOT NULL DEFAULT 'GDS',
+    approval_status TEXT NOT NULL DEFAULT 'approved'
 );
 
 CREATE TABLE IF NOT EXISTS special_gallery (
