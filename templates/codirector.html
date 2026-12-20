@@ -26,6 +26,51 @@
     </div>
   </section>
 
+  <section class="admin-section" id="pwodwi">
+    <div class="admin-section-head">
+      <div><span class="eyebrow">KATALÒG JAMES BUSINESS</span><h2>Ajoute yon nouvo pwodwi</h2>
+        <p>Ou gen dwa ajoute pwodwi ak foto, videyo, pri an GDS oswa USD, ak kantite nan stok. Ou pa gen aksè pou efase oswa modifye pwodwi ki deja pibliye yo.</p></div>
+      <span class="admin-count">{{ products|length }} dènye pwodwi</span>
+    </div>
+    <form class="admin-form" method="POST" action="{{ url_for('codirector_add_product') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="admin-fields">
+        <label>Non pwodwi <input name="name" required maxlength="120" placeholder="Non pwodwi a"></label>
+        <label>Kalite pwodwi <input name="category" maxlength="80" placeholder="Kategori pwodwi a"></label>
+        <label>Pri pwodwi a <input type="number" name="price" min="0" step="0.01" required value="0"></label>
+        <label>Lajan pri a <select name="price_currency" required><option value="GDS">GDS — Goud ayisyen</option><option value="USD">USD — Dola ameriken</option></select></label>
+        <label>Kantite nan stok <input type="number" name="stock" min="0" step="1" value="0"></label>
+        <label class="wide">Deskripsyon <textarea name="description" maxlength="1000" rows="3" placeholder="Detay sou pwodwi a..."></textarea></label>
+        <label class="wide">Foto prensipal (JPG, PNG oswa WEBP; 5 MB maksimòm)
+          <input type="file" name="image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
+        </label>
+        <label class="wide">Lòt foto (jiska 10)
+          <input type="file" name="extra_images" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" multiple>
+        </label>
+        <label class="wide">Videyo (MP4, WEBM oswa MOV; 45 MB maksimòm chak)
+          <input type="file" name="video_files" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" multiple>
+        </label>
+        <label class="wide">Lyen YouTube oswa Facebook (yon lyen sou chak liy)
+          <textarea name="video_links" rows="2" placeholder="https://youtu.be/..."></textarea>
+        </label>
+      </div>
+      <label class="check-line"><input type="checkbox" name="price_visible" checked> Montre pri a sou sit la</label>
+      <button class="admin-submit" type="submit">+ Ajoute pwodwi</button>
+    </form>
+    <h3>Dènye pwodwi yo</h3>
+    <div class="admin-product-list">
+      {% for product in products %}
+      <article class="admin-product">
+        <div class="admin-product-summary">
+          <h3>{{ product.name }}</h3>
+          <p>{{ product.category or 'San kategori' }} · {{ "{:,.2f}".format(product.price).rstrip("0").rstrip(".") if product.price_currency == "USD" else "{:,.0f}".format(product.price) }} {{ product.price_currency or "GDS" }}</p>
+          <span class="status-chip {% if product.visible %}is-visible{% else %}is-hidden{% endif %}">{% if product.visible %}Vizib sou sit la{% else %}Kache sou sit la{% endif %}</span>
+        </div>
+      </article>
+      {% else %}<p class="admin-empty">Poko gen pwodwi.</p>{% endfor %}
+    </div>
+  </section>
+
   <section class="admin-section" id="foto-mwen">
     <div class="admin-section-head">
       <div><span class="eyebrow">ESPAS FOTO MWEN</span><h2>Ajoute ak jere foto mwen</h2>
