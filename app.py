@@ -2930,7 +2930,7 @@ def manager_create_task():
         return redirect(url_for("manager_dashboard"))
     with connect() as c:
         person = c.execute("""
-            SELECT id FROM staff_accounts
+            SELECT id, full_name FROM staff_accounts
             WHERE id=? AND active=1 AND role='employee' AND department=?
         """, (assigned_to, session.get("department", ""))).fetchone()
         if not person:
