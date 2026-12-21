@@ -292,3 +292,57 @@ select:focus-visible{
 @media (max-width: 600px) {
   .top .brand { margin-left: 50px; }
 }
+
+
+/* Mesaj enpòtan yo dwe parèt byen klè nan mitan ekran an. */
+.messages{
+  position:fixed;
+  top:78px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:15000;
+  width:min(760px,calc(100vw - 28px));
+  max-width:none;
+  margin:0;
+  padding:0;
+  pointer-events:none;
+}
+.messages .msg{
+  pointer-events:auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:64px;
+  padding:18px 22px;
+  border:2px solid #e5a000;
+  border-radius:15px;
+  background:#fff3a6;
+  color:#382600;
+  box-shadow:0 12px 34px #071b3655;
+  font-size:16px;
+  font-weight:800;
+  line-height:1.55;
+  text-align:center;
+  animation:jb-message-pop .28s ease-out both;
+}
+.messages .msg::before{
+  content:"⚠";
+  flex:0 0 auto;
+  font-size:23px;
+}
+.messages .msg.error{
+  border-color:#c62828;
+  background:#ffe1df;
+  color:#7d1010;
+}
+.messages .msg.error::before{content:"✖";}
+@keyframes jb-message-pop{
+  from{opacity:0;transform:translateY(-12px) scale(.98)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:600px){
+  .messages{top:70px;width:calc(100vw - 20px)}
+  .messages .msg{min-height:60px;padding:15px 14px;font-size:14px;border-radius:12px}
+  .messages .msg::before{font-size:20px}
+}
