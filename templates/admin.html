@@ -8,11 +8,14 @@
       <h1>Tablo administrasyon</h1>
       <p>Jere pwodwi, foto, kòmann ak verifikasyon peman yo nan menm espas la.</p>
     </div>
-    {% if current_role == 'codirector' %}
-    <a class="btn" href="{{ url_for('admin') }}">Retounen nan administrasyon</a>
-    {% else %}
-    <a class="btn" href="{{ url_for('home') }}">Wè sit piblik la ↗</a>
-    {% endif %}
+    <div class="admin-hero-actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      {% if current_role == 'codirector' %}
+      <a class="btn" href="{{ url_for('admin') }}">Retounen nan administrasyon</a>
+      {% else %}
+      <a class="btn" href="{{ url_for('home') }}">Wè sit piblik la ↗</a>
+      {% endif %}
+      <a class="admin-secondary" href="{{ url_for('logout') }}" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">Dekonekte</a>
+    </div>
   </div>
 
   {% if current_role == 'owner' %}
