@@ -110,7 +110,7 @@ limiter = Limiter(
     default_limits=["200 per day", "50 per hour"],
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
-AUTH_SESSION_VERSION = "2026-12-20-reauth1"
+AUTH_SESSION_VERSION = "2026-12-21-require-code1"
 
 
 LANGUAGES = ("ht", "fr", "en", "es")
