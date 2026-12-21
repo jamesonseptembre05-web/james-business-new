@@ -17,9 +17,9 @@
         <input id="username" type="{% if employee_login_mode %}email{% else %}text{% endif %}" name="username" placeholder="{% if employee_login_mode %}Antre imèl ou{% else %}{{ t('username') }}{% endif %}" autocomplete="username" required
         style="box-sizing:border-box;width:100%;padding:13px;margin:12px 0;border:1px solid #ccc;border-radius:8px;">
 
-        <label for="password"> {{ t('admin_password') }}</label>
+        <label for="password">{% if codirector_login_mode %}Kòd pèsonèl Ko-direktris{% elif manager_login_mode %}Kòd pèsonèl Responsab{% elif employee_login_mode %}Kòd pèsonèl Anplwaye{% else %}Kòd administratè{% endif %}</label>
         <div style="position:relative;margin:12px 0;">
-            <input id="password" type="password" name="password" placeholder="{{ t('enter_password') }}" autocomplete="current-password" required
+            <input id="password" type="password" name="password" placeholder="Antre kòd oswa modpas ou" autocomplete="current-password" required
             style="box-sizing:border-box;width:100%;padding:13px 58px 13px 13px;border:1px solid #ccc;border-radius:8px;margin:0;">
 
         </div>
