@@ -655,6 +655,12 @@
           <p><a class="admin-submit" style="display:inline-block;text-decoration:none;margin:8px 0;padding:10px 14px;" href="{{ url_for('customer_receipt', token=order.receipt_token, _external=True) }}" target="_blank" rel="noopener">Gade resi kliyan an ↗</a></p>
           <p><a class="admin-secondary" style="display:inline-block;text-decoration:none;margin:4px 0;padding:10px 14px;" href="https://wa.me/{{ (order.whatsapp or order.phone)|replace('+','')|replace(' ','')|replace('-','') }}?text={{ ('Bonjou ' ~ order.customer ~ ', men resi elektwonik JAMES BUSINESS pou kòmann JB-' ~ ('%06d'|format(order.id)) ~ ': ' ~ url_for('customer_receipt', token=order.receipt_token, _external=True))|urlencode }}" target="_blank" rel="noopener">Voye lyen resi a sou WhatsApp ↗</a></p>
         {% endif %}
+        {% if session.get('role') == 'owner' and order.status != 'Livre' %}
+        <form method="POST" action="{{ url_for('delete_order', oid=order.id) }}" style="margin-top:14px;" onsubmit="return confirm('ATANSYON: Ou sèten ou vle efase kòmann #{{ order.id }}? Aksyon sa a definitif epi li pa ka retounen. Kòmann ki deja Livre pa ka efase.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="admin-danger" type="submit">Efase kòmann ki poko fini</button>
+        </form>
+        {% endif %}
         <div class="admin-order-controls">
           <form method="POST" action="{{ url_for('payment_status', oid=order.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
