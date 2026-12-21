@@ -302,7 +302,7 @@
         <div class="admin-actions">
           <form method="POST" action="{{ url_for('toggle_special_gallery_visibility', item_id=item.id) }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="admin-secondary" type="submit">{% if item.visible %}Kache{% else %}Pibliye{% endif %}</button>
+            <button class="admin-secondary" type="submit">{% if item.visible %}Kache{% elif item.category == 'codirector' %}Apwouve epi pibliye{% else %}Pibliye{% endif %}</button>
           </form>
           <form method="POST" action="{{ url_for('delete_special_gallery_item', item_id=item.id) }}" onsubmit="return confirm('Ou vle efase foto espesyal sa a?');">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
