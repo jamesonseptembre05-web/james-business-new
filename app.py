@@ -2593,10 +2593,10 @@ def codirector_add_photo():
         return redirect(url_for("codirector_dashboard") + "#foto-mwen")
     with connect() as c:
         c.execute(
-            "INSERT INTO special_gallery(category,title,description,event_date,image,is_featured) VALUES('codirector',?,?,?,?,0)",
+            "INSERT INTO special_gallery(category,title,description,event_date,image,visible,is_featured) VALUES('codirector',?,?,?,?,0,0)",
             (title, description, event_date, image),
         )
-    flash("Foto ou a ajoute nan espas Ko-direktris la.", "success")
+    flash("Foto ou a byen resevwa. Tanpri tann administrasyon an verifye epi apwouve li anvan li parèt piblikman.", "success")
     return redirect(url_for("codirector_dashboard") + "#foto-mwen")
 
 
