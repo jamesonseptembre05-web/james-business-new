@@ -22,7 +22,7 @@
 
 <body>
 <header class="top">
-  <button type="button" class="jb-back-button" aria-label="Retounen" title="Retounen" onclick="(function(){const menu=document.querySelector('.site-menu');if(menu&&menu.open){menu.open=false;return;}if(history.length>1){history.back();}else{location.href='/';}})()" style="position:fixed;left:12px;top:18px;z-index:1101;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #cbd7e2;border-radius:50%;background:#fff;color:#071b36;font-size:28px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 9px #071b3622">←</button>
+  <button type="button" class="jb-back-button" aria-label="Retounen" title="Retounen" onclick="(function(){const menu=document.querySelector('.site-menu');if(menu&&menu.open){menu.open=false;return;}if(history.length>1){history.back();}else{let staffReturn=null;try{staffReturn=sessionStorage.getItem('jbStaffReturnPath');}catch(e){}if(staffReturn&&['/admin','/ko-direktris','/responsab','/anplwaye'].includes(staffReturn)){location.href=staffReturn;}else{location.href='/';}}})()" style="position:fixed;left:12px;top:18px;z-index:1101;display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #cbd7e2;border-radius:50%;background:#fff;color:#071b36;font-size:28px;font-weight:700;line-height:1;cursor:pointer;box-shadow:0 2px 9px #071b3622">←</button>
   <a class="brand" href="/">
     <span class="mark">JB</span>
     <span>
@@ -191,6 +191,11 @@ button.jb-is-loading .jb-loader{display:inline-block;vertical-align:middle;width
   const progress=document.getElementById('jb-page-progress');
   if(!overlay||!message||!progress)return;
   let active=false;
+  try {
+    if (['/admin','/ko-direktris','/responsab','/anplwaye'].includes(location.pathname)) {
+      sessionStorage.setItem('jbStaffReturnPath', location.pathname);
+    }
+  } catch (error) {}
   function start(text,button){
     if(active)return;
     active=true;
