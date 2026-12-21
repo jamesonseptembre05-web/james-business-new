@@ -14,13 +14,19 @@
   var splash = document.getElementById('jb-welcome-splash');
   if (!splash) return;
   try {
+    // Pa repete ekran Byenveni lè direksyon/anplwaye retounen sou Akèy.
+    var staffReturn = sessionStorage.getItem('jbStaffReturnPath');
+    if (staffReturn && ['/admin','/ko-direktris','/responsab','/anplwaye'].includes(staffReturn)) {
+      splash.remove();
+      return;
+    }
     if (sessionStorage.getItem('jbWelcomeShown') === '1') {
       splash.remove();
       return;
     }
     sessionStorage.setItem('jbWelcomeShown', '1');
   } catch (error) {
-    // If browser storage is unavailable, keep the normal one-time page display.
+    // Si depo navigatè a pa disponib, kite mesaj la parèt yon sèl fwa sou paj sa a.
   }
   function closeWelcomeSplash() {
     window.setTimeout(function () {
