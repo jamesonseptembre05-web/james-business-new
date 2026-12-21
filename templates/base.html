@@ -52,7 +52,9 @@
       <a href="{{ url_for('team') }}">{{ t("team") }}</a>
       <a href="{{ url_for('special_gallery') }}">{{ t('special_gallery') }}</a>
       <a href="{{ url_for('contact') }}">{{ t("contact") }}</a>
-      {% if admin_logged and current_role == 'codirector' %}
+      {% if admin_logged and current_role == 'owner' %}
+      <a href="{{ url_for('admin') }}">Administrasyon direktè</a>
+      {% elif admin_logged and current_role == 'codirector' %}
       <a href="{{ url_for('codirector_dashboard') }}">Administrasyon ko-direktris</a>
       {% elif admin_logged and current_role == 'manager' %}
       <a href="{{ url_for('manager_dashboard') }}">Administrasyon responsab</a>
