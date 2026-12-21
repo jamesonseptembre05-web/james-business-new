@@ -516,7 +516,8 @@
             {% endfor %}
           </select>
         </label>
-        <label>Dat ak lè travay la (si genyen) <input type="datetime-local" name="due_date"></label>
+        <label>Kantite tan pou fini <input type="number" name="deadline_amount" min="0" max="10000" value="1"></label>
+        <label>Inite delè <select name="deadline_unit"><option value="hours">Èdtan</option><option value="days" selected>Jou</option><option value="weeks">Semèn</option><option value="months">Mwa</option></select></label>
         <label class="wide">Detay travay la <textarea name="description" maxlength="1000" rows="3" placeholder="Eksplike sa anplwaye a dwe fè..."></textarea></label>
       </div>
       <button class="admin-submit" type="submit">Bay travay la</button>
@@ -527,17 +528,7 @@
         <div class="admin-order-head"><h3>{{ task.title }}</h3><span class="status-chip">{{ task.status }}</span></div>
         <p><b>Responsab:</b> {{ task.assignee }} · <b>Dat limit:</b> {{ task.due_date or 'Pa fikse' }}</p>
         <p>{{ task.description or 'Pa gen lòt detay.' }}</p>
-        <form class="admin-form compact" method="POST" action="{{ url_for('admin_update_task', task_id=task.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <label>Eta travay la
-            <select name="status">
-              {% for state in ['An atant','An kou','Fini'] %}
-              <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
-              {% endfor %}
-            </select>
-          </label>
-          <button class="admin-secondary" type="submit">Mete eta ajou</button>
-        </form>
+        <p><b>Estati:</b> {{ task.status }}</p>
         <form method="POST" action="{{ url_for('admin_delete_task', task_id=task.id) }}" onsubmit="return confirm('Èske ou sèten ou vle efase travay sa a ak rapò ki asosye avè l?');">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button class="admin-secondary" type="submit">Efase travay sa a</button>
@@ -555,13 +546,34 @@
       {% for report in task_reports %}
       <article class="admin-order">
         <div class="admin-order-head"><h3>{{ report.task_title }}</h3><small>{{ report.created_at }}</small></div>
-        <p><b>Anplwaye:</b> {{ report.staff_name }}</p>
-        <p>{{ report.report }}</p>
-        {% if '[PRÈV-JB:' in report.report %}
-        <p><a href="{{ url_for('staff_task_report_evidence', report_id=report.id) }}" target="_blank" rel="noopener">Gade foto prèv la</a></p>
+        <p><b>Anplwaye:</b> {{ report.staff_name }} · <b>Revizyon:</b> {{ report.review_status }}</p>
+        <p>{{ report.report.split('\\n\\n[PRÈV-JB:')[0] }}</p>
+        {% if '[PRÈV-JB:' in report.report %}<p><a href="{{ url_for('staff_task_report_evidence', report_id=report.id) }}" target="_blank" rel="noopener">Gade foto prèv la</a></p>{% endif %}
+        {% if report.review_note %}<p><b>Nòt:</b> {{ report.review_note }}</p>{% endif %}
+        {% if report.review_status == 'An atant' %}
+        <form class="admin-form compact" method="POST" action="{{ url_for('owner_review_task_report', task_id=report.task_id, report_id=report.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Rezon / nòt <textarea name="note" rows="2" maxlength="1000"></textarea></label>
+          <div class="admin-fields">
+            <label>Kantite delè anplis <input type="number" name="extension_amount" min="1" max="10000" value="1"></label>
+            <label>Inite <select name="extension_unit"><option value="hours">Èdtan</option><option value="days" selected>Jou</option><option value="weeks">Semèn</option><option value="months">Mwa</option></select></label>
+          </div>
+          <div class="admin-actions">
+            <button class="admin-submit" name="action" value="accept" type="submit">Aksepte</button>
+            <button class="admin-secondary" name="action" value="refuse" type="submit">Refize</button>
+            <button class="admin-secondary" name="action" value="reprimand" type="submit">Reprimande</button>
+            <button class="admin-secondary" name="action" value="extend" type="submit">Ogmante delè</button>
+          </div>
+        </form>
         {% endif %}
       </article>
       {% else %}<p class="admin-empty">Poko gen rapò anplwaye voye.</p>{% endfor %}
+    </div>
+    <h3>Istwa alèt travay yo</h3>
+    <div class="admin-order-list">
+      {% for event in task_events %}
+      <article class="admin-order"><p><b>{{ event.event_type }}:</b> {{ event.message }}</p><small>{{ event.created_at }}</small></article>
+      {% else %}<p class="admin-empty">Pa gen alèt travay pou kounye a.</p>{% endfor %}
     </div>
   </section>
 
