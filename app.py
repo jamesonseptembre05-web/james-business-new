@@ -2906,7 +2906,7 @@ def manager_create_task():
     unit = request.form.get("deadline_unit", "days")
     if amount < 0 or amount > 10000 or unit not in ("hours", "days", "weeks", "months"):
         flash("Verifye kantite ak inite delè a.", "error")
-        return redirect(url_for("admin") + "#travay-ekip")
+        return redirect(url_for("manager_dashboard"))
     if amount:
         now_local = datetime.now(ZoneInfo("America/Port-au-Prince"))
         if unit == "hours":
