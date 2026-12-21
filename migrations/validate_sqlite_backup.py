@@ -50,6 +50,7 @@ EXPECTED_COLUMNS = {
     ),
     "staff_task_reports": (
         "id", "task_id", "staff_id", "report", "created_at",
+        "review_status", "review_note", "reviewed_at",
     ),
 }
 
