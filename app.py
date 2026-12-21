@@ -3846,9 +3846,29 @@ def edit_special_gallery_item(item_id):
 @admin_required
 def toggle_special_gallery_visibility(item_id):
     with connect() as c:
-        result = c.execute("UPDATE special_gallery SET visible=CASE visible WHEN 1 THEN 0 ELSE 1 END WHERE id=?", (item_id,))
-        if not result.rowcount:
+        item = c.execute(
+            "SELECT category, visible, title FROM special_gallery WHERE id=?",
+            (item_id,),
+        ).fetchone()
+        if not item:
             abort(404)
+        new_visible = 0 if item["visible"] else 1
+        c.execute(
+            "UPDATE special_gallery SET visible=? WHERE id=?",
+            (new_visible, item_id),
+        )
+        if item["category"] == "codirector" and new_visible == 1:
+            codirector = c.execute(
+                "SELECT id FROM staff_accounts WHERE role='codirector' AND active=1 ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+            if codirector:
+                c.execute(
+                    "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,0)",
+                    (
+                        codirector["id"],
+                        f"Bon nouvèl! Foto ou a «{item['title']}» apwouve epi pibliye pa administrasyon an.",
+                    ),
+                )
     return redirect(url_for("admin") + "#galri-espesyal")
 
 
