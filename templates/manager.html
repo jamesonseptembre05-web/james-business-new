@@ -98,7 +98,8 @@
             {% endfor %}
           </select>
         </label>
-        <label>Dat limit <input type="date" name="due_date"></label>
+        <label>Kantite tan pou fini <input type="number" name="deadline_amount" min="0" max="10000" value="1"></label>
+        <label>Inite delè <select name="deadline_unit"><option value="hours">Èdtan</option><option value="days" selected>Jou</option><option value="weeks">Semèn</option><option value="months">Mwa</option></select></label>
         <label class="wide">Detay <textarea name="description" maxlength="1000" rows="3"></textarea></label>
       </div>
       <button class="admin-submit" type="submit">Bay travay la</button>
