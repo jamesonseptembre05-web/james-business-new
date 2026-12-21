@@ -98,6 +98,7 @@ limiter = Limiter(
     default_limits=["200 per day", "50 per hour"],
 )
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+AUTH_SESSION_VERSION = "2026-12-20-reauth1"
 
 
 LANGUAGES = ("ht", "fr", "en", "es")
@@ -1094,7 +1095,8 @@ def account_is_active():
     last_activity_at = session.get("last_activity_at", authenticated_at)
     # Fèmen sesyon an apre 2 èdtan san aktivite, ak yon limit jeneral 8 èdtan.
     if (
-        not authenticated_at
+        session.get("auth_session_version") != AUTH_SESSION_VERSION
+        or not authenticated_at
         or now - float(authenticated_at) > 8 * 60 * 60
         or not last_activity_at
         or now - float(last_activity_at) > 2 * 60 * 60
@@ -2420,9 +2422,10 @@ def login():
             session.clear()
             session.update({"admin": True, "role": "owner",
                             "full_name": "Direktè prensipal",
+                            "auth_session_version": AUTH_SESSION_VERSION,
                             "authenticated_at": datetime.now(timezone.utc).timestamp(),
                             "last_activity_at": datetime.now(timezone.utc).timestamp()})
-            session.permanent = True
+            session.permanent = False
             return redirect(url_for("admin"))
         with connect() as c:
             account = c.execute(
@@ -2456,10 +2459,11 @@ def login():
                 "user_id": account["id"], "full_name": account["full_name"],
                 "department": account["department"],
                 "password_changed_at": account["password_changed_at"],
+                "auth_session_version": AUTH_SESSION_VERSION,
                 "authenticated_at": datetime.now(timezone.utc).timestamp(),
                 "last_activity_at": datetime.now(timezone.utc).timestamp(),
             })
-            session.permanent = True
+            session.permanent = False
             if account["role"] == "employee":
                 return redirect(url_for("employee_dashboard"))
             if account["role"] == "manager":
