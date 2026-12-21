@@ -81,6 +81,18 @@ app.config.update(
 CSRFProtect(app)
 
 
+@app.after_request
+def prevent_private_page_caching(response):
+    # Admin and authentication pages must never be restored from browser cache
+    # after logout; every return to /admin must pass through admin_required.
+    if request.path == "/admin" or request.path.startswith("/admin/") or request.path in ("/login", "/logout"):
+        response.headers["Cache-Control"] = "private, no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+        response.headers["Vary"] = "Cookie"
+    return response
+
+
 @app.errorhandler(CSRFError)
 def handle_csrf_error(error):
     # Admin form tokens can expire while the admin page stays open on a phone.
