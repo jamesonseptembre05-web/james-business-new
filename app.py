@@ -3542,7 +3542,26 @@ def admin():
 def create_staff_task():
     title = request.form.get("title", "").strip()[:160]
     description = request.form.get("description", "").strip()[:1000]
-    due_date = request.form.get("due_date", "").strip()[:10]
+    due_date = ""
+    try:
+        amount = int(request.form.get("deadline_amount", "0"))
+    except (TypeError, ValueError):
+        amount = 0
+    unit = request.form.get("deadline_unit", "days")
+    if amount < 0 or amount > 10000 or unit not in ("hours", "days", "weeks", "months"):
+        flash("Verifye kantite ak inite delè a.", "error")
+        return redirect(url_for("admin") + "#travay-ekip")
+    if amount:
+        now_local = datetime.now(ZoneInfo("America/Port-au-Prince"))
+        if unit == "hours": deadline = now_local + timedelta(hours=amount)
+        elif unit == "days": deadline = now_local + timedelta(days=amount)
+        elif unit == "weeks": deadline = now_local + timedelta(weeks=amount)
+        else:
+            month_index = now_local.month - 1 + amount
+            year, month = now_local.year + month_index // 12, month_index % 12 + 1
+            import calendar
+            deadline = now_local.replace(year=year, month=month, day=min(now_local.day, calendar.monthrange(year, month)[1]))
+        due_date = deadline.isoformat(timespec="minutes")
     try:
         assigned_to = int(request.form.get("assigned_to", "0"))
     except ValueError:
@@ -3565,9 +3584,13 @@ def create_staff_task():
         task_id = task_result.fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
-            (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
+            (assigned_to, f"Nouvo travay: {title}. Delè: {due_date or 'Pa fikse'}.", task_id),
         )
-    flash("Travay la bay anplwaye a.", "success")
+        c.execute(
+            "INSERT INTO staff_task_events(task_id, event_type, message) VALUES(?,?,?)",
+            (task_id, "Bay travay", f"Nouvo travay bay {person['full_name']}: {title}. Dat limit: {due_date or 'Pa fikse'}."),
+        )
+    flash(f"Travay « {title} » bay {person['full_name']}. Dat limit: {due_date or 'Pa fikse'}.", "success")
     return redirect(url_for("admin") + "#travay-ekip")
 
 
@@ -3648,6 +3671,7 @@ def admin_delete_task(task_id):
             abort(404)
         # Remove dependent records first to respect foreign-key constraints.
         c.execute("DELETE FROM staff_task_reports WHERE task_id=?", (task_id,))
+        c.execute("DELETE FROM staff_task_events WHERE task_id=?", (task_id,))
         c.execute("DELETE FROM staff_notifications WHERE task_id=?", (task_id,))
         c.execute("DELETE FROM staff_tasks WHERE id=?", (task_id,))
     flash("Travay la ak rapò ki te asosye avè l efase.", "success")
