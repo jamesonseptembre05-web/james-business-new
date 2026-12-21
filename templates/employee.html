@@ -40,7 +40,7 @@
   {% endif %}
   <section class="admin-section">
     <div class="admin-section-head"><div><span class="eyebrow">TRAVAY OU</span><h2>Travay mwen</h2>
-      <p>Men travay Direktè oswa Ko-direktris la ba ou. Ou ka mete eta chak travay ajou.</p></div>
+      <p>Men travay yo ba ou. Mete travay la an kou epi voye rapò pou administrasyon an verifye.</p></div>
       <span class="admin-count">{{ tasks|length }} travay</span></div>
     <div class="admin-order-list">
       {% for task in tasks %}
@@ -52,7 +52,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label>Eta travay la
             <select name="status">
-              {% for state in ['An atant','An kou','Fini'] %}
+              {% for state in ['An atant','An kou'] %}
               <option value="{{ state }}" {% if task.status == state %}selected{% endif %}>{{ state }}</option>
               {% endfor %}
             </select>
@@ -67,7 +67,7 @@
           <label>Foto prèv (JPG, PNG oswa WEBP; 5 MB maksimòm)
             <input type="file" name="evidence" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp">
           </label>
-          <button class="admin-secondary" type="submit">Voye rapò bay responsab yo</button>
+          <button class="admin-secondary" type="submit">Voye rapò bay administrasyon</button>
         </form>
       </article>
       {% else %}<p class="admin-empty">Ou poko resevwa okenn travay. Kontakte responsab ou.</p>{% endfor %}
@@ -83,7 +83,8 @@
         <h3>{{ report.task_title }}</h3>
         <p>{{ report.report.split('\\n\\n[PRÈV-JB:')[0] }}</p>
         {% if '[PRÈV-JB:' in report.report %}<p><a href="{{ url_for('staff_task_report_evidence', report_id=report.id) }}" target="_blank" rel="noopener">Gade foto prèv la</a></p>{% endif %}
-        <small>{{ report.created_at }}</small>
+        <small>{{ report.created_at }} · {{ report.review_status }}</small>
+        {% if report.review_note %}<p><b>Repons administrasyon:</b> {{ report.review_note }}</p>{% endif %}
       </article>
       {% else %}<p class="admin-empty">Ou poko voye okenn rapò.</p>{% endfor %}
     </div>
