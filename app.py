@@ -9,6 +9,7 @@ import shutil
 import hmac
 import re
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
 from functools import wraps
 from pathlib import Path
 from urllib.request import Request, urlopen
@@ -891,7 +892,18 @@ def init_db():
                 FOREIGN KEY(task_id) REFERENCES staff_tasks(id),
                 FOREIGN KEY(staff_id) REFERENCES staff_accounts(id)
             );
+            CREATE TABLE IF NOT EXISTS staff_task_events(
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                task_id INTEGER NOT NULL,
+                event_type TEXT NOT NULL,
+                message TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(task_id) REFERENCES staff_tasks(id)
+            );
             """)
+            add_column(c, "staff_task_reports", "review_status", "TEXT NOT NULL DEFAULT 'An atant'")
+            add_column(c, "staff_task_reports", "review_note", "TEXT DEFAULT ''")
+            add_column(c, "staff_task_reports", "reviewed_at", "TEXT DEFAULT ''")
             add_column(c, "products", "price_visible", "INTEGER NOT NULL DEFAULT 1")
             add_column(c, "products", "price_currency", "TEXT NOT NULL DEFAULT 'GDS'")
             add_column(c, "products", "approval_status", "TEXT NOT NULL DEFAULT 'approved'")
@@ -947,6 +959,16 @@ def init_db():
         else:
             c.execute("ALTER TABLE staff_accounts ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT ''")
             c.execute("ALTER TABLE staff_accounts ADD COLUMN IF NOT EXISTS contact_available INTEGER NOT NULL DEFAULT 0")
+            c.execute("ALTER TABLE staff_task_reports ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'An atant'")
+            c.execute("ALTER TABLE staff_task_reports ADD COLUMN IF NOT EXISTS review_note TEXT DEFAULT ''")
+            c.execute("ALTER TABLE staff_task_reports ADD COLUMN IF NOT EXISTS reviewed_at TEXT DEFAULT ''")
+            c.execute("""CREATE TABLE IF NOT EXISTS staff_task_events(
+                id BIGSERIAL PRIMARY KEY,
+                task_id BIGINT NOT NULL REFERENCES staff_tasks(id),
+                event_type TEXT NOT NULL,
+                message TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )""")
             from migrations.validate_postgres_schema import validate_postgres_schema
             validate_postgres_schema(c)
 
@@ -2876,7 +2898,29 @@ def manager_toggle_staff(staff_id):
 def manager_create_task():
     title = request.form.get("title", "").strip()[:160]
     description = request.form.get("description", "").strip()[:1000]
-    due_date = request.form.get("due_date", "").strip()[:10]
+    due_date = ""
+    try:
+        amount = int(request.form.get("deadline_amount", "0"))
+    except (TypeError, ValueError):
+        amount = 0
+    unit = request.form.get("deadline_unit", "days")
+    if amount < 0 or amount > 10000 or unit not in ("hours", "days", "weeks", "months"):
+        flash("Verifye kantite ak inite delè a.", "error")
+        return redirect(url_for("admin") + "#travay-ekip")
+    if amount:
+        now_local = datetime.now(ZoneInfo("America/Port-au-Prince"))
+        if unit == "hours":
+            deadline = now_local + timedelta(hours=amount)
+        elif unit == "days":
+            deadline = now_local + timedelta(days=amount)
+        elif unit == "weeks":
+            deadline = now_local + timedelta(weeks=amount)
+        else:
+            month_index = now_local.month - 1 + amount
+            year, month = now_local.year + month_index // 12, month_index % 12 + 1
+            import calendar
+            deadline = now_local.replace(year=year, month=month, day=min(now_local.day, calendar.monthrange(year, month)[1]))
+        due_date = deadline.isoformat(timespec="minutes")
     try:
         assigned_to = int(request.form.get("assigned_to", "0"))
     except ValueError:
@@ -2899,9 +2943,13 @@ def manager_create_task():
         task_id = task_result.fetchone()[0]
         c.execute(
             "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
-            (assigned_to, f"Yo ba ou yon nouvo travay: {title}", task_id),
+            (assigned_to, f"Nouvo travay: {title}. Delè: {due_date or 'Pa fikse'}.", task_id),
         )
-    flash("Travay la bay anplwaye a.", "success")
+        c.execute(
+            "INSERT INTO staff_task_events(task_id, event_type, message) VALUES(?,?,?)",
+            (task_id, "Bay travay", f"Nouvo travay bay {person['full_name']}: {title}. Dat limit: {due_date or 'Pa fikse'}."),
+        )
+    flash(f"Travay « {title} » bay {person['full_name']}. Dat limit: {due_date or 'Pa fikse'}.", "success")
     return redirect(url_for("manager_dashboard"))
 
 
@@ -2975,11 +3023,11 @@ def employee_update_task(task_id):
         session.clear()
         return redirect(url_for("employee_login"))
     status = request.form.get("status", "")
-    if status not in ("An atant", "An kou", "Fini"):
+    if status not in ("An atant", "An kou"):
         abort(400)
     with connect() as c:
         result = c.execute(
-            "UPDATE staff_tasks SET status=? WHERE id=? AND assigned_to=?",
+            "UPDATE staff_tasks SET status=? WHERE id=? AND assigned_to=? AND status<>'Terminé'",
             (status, task_id, session["user_id"]),
         )
         if result.rowcount == 0:
@@ -3021,6 +3069,9 @@ def employee_submit_task_report(task_id):
             "INSERT INTO staff_task_reports(task_id, staff_id, report) VALUES(?,?,?)",
             (task_id, session["user_id"], stored_report),
         )
+        c.execute("UPDATE staff_tasks SET status='Ap tann verifikasyon' WHERE id=? AND status<>'Terminé'", (task_id,))
+        c.execute("INSERT INTO staff_task_events(task_id, event_type, message) VALUES(?,?,?)",
+                  (task_id, "Nouvo rapò", f"Nouvo rapò resevwa sou travay « {task['title']} ». Administrasyon an dwe verifye li."))
         supervisors = c.execute(
             "SELECT id FROM staff_accounts WHERE active=1 AND role IN ('manager','codirector') "
             "AND (role='codirector' OR department=?)",
@@ -3031,7 +3082,7 @@ def employee_submit_task_report(task_id):
                 "INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)",
                 (supervisor["id"], f"Nouvo rapò sou travay: {task['title']}", task_id),
             )
-    flash("Rapò travay ou a voye bay responsab yo.", "success")
+    flash("Rapò ou a voye bay administrasyon an. Tann verifikasyon; travay la poko make fini.", "success")
     return redirect(url_for("employee_dashboard"))
 
 
@@ -3468,15 +3519,20 @@ def admin():
         """).fetchall()
         task_reports = c.execute("""
             SELECT staff_task_reports.*, staff_tasks.title AS task_title,
-                   staff_accounts.full_name AS staff_name
+                   staff_accounts.full_name AS staff_name, staff_tasks.status AS task_status
             FROM staff_task_reports
             JOIN staff_tasks ON staff_tasks.id=staff_task_reports.task_id
             JOIN staff_accounts ON staff_accounts.id=staff_task_reports.staff_id
             ORDER BY staff_task_reports.id DESC LIMIT 150
         """).fetchall()
+        task_events = c.execute("""
+            SELECT staff_task_events.*, staff_tasks.title AS task_title
+            FROM staff_task_events JOIN staff_tasks ON staff_tasks.id=staff_task_events.task_id
+            ORDER BY staff_task_events.id DESC LIMIT 50
+        """).fetchall()
     return render_template("admin.html", products=products, orders=orders,
                            members=members, staff=staff, active_staff=active_staff,
-                           tasks=tasks, task_reports=task_reports, new_orders_count=new_orders_count,
+                           tasks=tasks, task_reports=task_reports, task_events=task_events, new_orders_count=new_orders_count,
                            product_media_by_id=product_media_by_id,
                            special_items=special_items, pending_products=pending_products)
 
@@ -3496,7 +3552,7 @@ def create_staff_task():
         return redirect(url_for("admin") + "#travay-ekip")
     with connect() as c:
         person = c.execute(
-            "SELECT id FROM staff_accounts WHERE id=? AND active=1 AND role IN ('employee','codirector')",
+            "SELECT id, full_name FROM staff_accounts WHERE id=? AND active=1 AND role IN ('employee','codirector')",
             (assigned_to,),
         ).fetchone()
         if not person:
@@ -3515,18 +3571,72 @@ def create_staff_task():
     return redirect(url_for("admin") + "#travay-ekip")
 
 
-@app.post("/admin/tasks/<int:task_id>")
-@admin_required
-def admin_update_task(task_id):
-    status = request.form.get("status", "")
-    if status not in ("An atant", "An kou", "Fini"):
+@app.post("/admin/tasks/<int:task_id>/review/<int:report_id>")
+@owner_required
+def owner_review_task_report(task_id, report_id):
+    action = request.form.get("action", "")
+    note = request.form.get("note", "").strip()[:1000]
+    if action not in ("accept", "refuse", "reprimand", "extend"):
         abort(400)
+    if action in ("refuse", "reprimand") and len(note) < 3:
+        flash("Bay yon rezon anvan ou refize oswa bay reprimand.", "error")
+        return redirect(url_for("admin") + "#rapo-travay")
     with connect() as c:
-        result = c.execute("UPDATE staff_tasks SET status=? WHERE id=?", (status, task_id))
-        if result.rowcount == 0:
+        report_row = c.execute("""
+            SELECT r.id, r.staff_id, a.full_name, t.title, t.due_date
+            FROM staff_task_reports r
+            JOIN staff_accounts a ON a.id=r.staff_id
+            JOIN staff_tasks t ON t.id=r.task_id
+            WHERE r.id=? AND r.task_id=?
+        """, (report_id, task_id)).fetchone()
+        if not report_row:
             abort(404)
-    flash("Eta travay la modifye.", "success")
-    return redirect(url_for("admin") + "#travay-ekip")
+        if action == "accept":
+            c.execute("UPDATE staff_task_reports SET review_status='Aksepte', review_note=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=?", (note, report_id))
+            c.execute("UPDATE staff_tasks SET status='Terminé' WHERE id=?", (task_id,))
+            message, event_type = f"Rapò ou sou « {report_row['title']} » aksepte. Travay la make Terminé.", "Aksepte"
+        elif action == "refuse":
+            c.execute("UPDATE staff_task_reports SET review_status='Refize', review_note=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=?", (note, report_id))
+            c.execute("UPDATE staff_tasks SET status='An kou' WHERE id=? AND status<>'Terminé'", (task_id,))
+            message, event_type = f"Rapò ou sou « {report_row['title']} » refize. Rezon: {note}", "Refize"
+        elif action == "reprimand":
+            c.execute("UPDATE staff_task_reports SET review_status='Reprimande', review_note=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=?", (note, report_id))
+            c.execute("UPDATE staff_tasks SET status='An kou' WHERE id=? AND status<>'Terminé'", (task_id,))
+            message, event_type = f"Avètisman ofisyèl pou travay « {report_row['title']} »: {note}", "Reprimande"
+        else:
+            try:
+                amount = int(request.form.get("extension_amount", "0"))
+            except (TypeError, ValueError):
+                amount = 0
+            unit = request.form.get("extension_unit", "days")
+            if amount < 1 or amount > 10000 or unit not in ("hours", "days", "weeks", "months"):
+                flash("Antre yon kantite delè valab.", "error")
+                return redirect(url_for("admin") + "#rapo-travay")
+            zone = ZoneInfo("America/Port-au-Prince")
+            base = datetime.now(zone)
+            if report_row["due_date"]:
+                try:
+                    base = datetime.fromisoformat(report_row["due_date"])
+                    if base.tzinfo is None:
+                        base = base.replace(tzinfo=zone)
+                except ValueError:
+                    pass
+            if unit == "hours": extended = base + timedelta(hours=amount)
+            elif unit == "days": extended = base + timedelta(days=amount)
+            elif unit == "weeks": extended = base + timedelta(weeks=amount)
+            else:
+                month_index = base.month - 1 + amount
+                year, month = base.year + month_index // 12, month_index % 12 + 1
+                import calendar
+                extended = base.replace(year=year, month=month, day=min(base.day, calendar.monthrange(year, month)[1]))
+            new_due = extended.isoformat(timespec="minutes")
+            c.execute("UPDATE staff_tasks SET due_date=?, status='An kou' WHERE id=?", (new_due, task_id))
+            c.execute("UPDATE staff_task_reports SET review_status='Delè ogmante', review_note=?, reviewed_at=CURRENT_TIMESTAMP WHERE id=?", (f"Nouvo dat limit: {new_due}", report_id))
+            message, event_type = f"Nouvo delè pou « {report_row['title']} »: {new_due} (lè Ayiti).", "Ogmante delè"
+        c.execute("INSERT INTO staff_notifications(staff_id, message, task_id) VALUES(?,?,?)", (report_row["staff_id"], message, task_id))
+        c.execute("INSERT INTO staff_task_events(task_id, event_type, message) VALUES(?,?,?)", (task_id, event_type, f"{event_type} — {report_row['full_name']}: {note or message}"))
+    flash("Desizyon an anrejistre; anplwaye a resevwa notifikasyon.", "success")
+    return redirect(url_for("admin") + "#rapo-travay")
 
 
 @app.post("/admin/tasks/<int:task_id>/delete")
