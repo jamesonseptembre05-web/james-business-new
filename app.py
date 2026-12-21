@@ -4234,6 +4234,25 @@ def customer_receipt(token):
     return response
 
 
+@app.post("/admin/order/<int:oid>/delete")
+@owner_required
+def delete_order(oid):
+    """Allow only the owner to permanently delete an order that was not delivered."""
+    with connect() as c:
+        order = c.execute(
+            "SELECT status FROM orders WHERE id=?",
+            (oid,),
+        ).fetchone()
+        if not order:
+            abort(404)
+        if order["status"] == "Livre":
+            flash("Ou pa ka efase yon kòmann ki deja livre.", "error")
+            return redirect(url_for("admin") + "#koman")
+        c.execute("DELETE FROM orders WHERE id=?", (oid,))
+    flash(f"Kòmann #{oid} ki poko fini efase definitivman.", "success")
+    return redirect(url_for("admin") + "#koman")
+
+
 @app.post("/admin/order/<int:oid>/payment")
 @admin_required
 def payment_status(oid):
