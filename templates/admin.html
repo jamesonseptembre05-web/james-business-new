@@ -275,7 +275,11 @@
           <div class="admin-product-summary">
             <h3>{{ item.title }}</h3>
             <p>{{ category_labels.get(item.category, item.category) }}{% if item.event_date %} · {{ item.event_date }}{% endif %}</p>
+            {% if item.category == 'codirector' and not item.visible %}
+            <span class="status-chip is-hidden">An atant apwobasyon</span>
+            {% else %}
             <span class="status-chip {% if item.visible %}is-visible{% else %}is-hidden{% endif %}">{% if item.visible %}Piblik{% else %}Kache{% endif %}</span>
+            {% endif %}
             {% if item.is_featured %}<small>Foto prensipal seksyon an</small>{% endif %}
           </div>
         </div>
