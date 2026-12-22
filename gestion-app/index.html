@@ -17,6 +17,16 @@
       <button class="primary full" type="submit">Konekte</button>
       <p id="loginError" class="error" role="alert"></p>
     </form>
+    <button id="showSetupBtn" class="secondary full" type="button">Kreye premye kont administratè</button>
+    <form id="setupForm" class="hidden setup-form">
+      <label>Non konplè<input id="setupName" autocomplete="name" required placeholder="Non ou"></label>
+      <label>Imèl<input id="setupEmail" type="email" autocomplete="email" required placeholder="Imèl ou"></label>
+      <label>Kreye modpas<input id="setupPassword" type="password" minlength="10" autocomplete="new-password" required placeholder="Omwen 10 karaktè"></label>
+      <label>Konfime modpas<input id="setupPassword2" type="password" minlength="10" autocomplete="new-password" required placeholder="Ekri modpas la ankò"></label>
+      <button class="primary full" type="submit">Kreye kont administratè</button>
+      <button id="cancelSetupBtn" class="secondary full" type="button">Retounen koneksyon</button>
+      <p id="setupError" class="error" role="alert"></p>
+    </form>
     <small>Aksè rezève pou responsab otorize yo.</small>
   </div>
 </div>
